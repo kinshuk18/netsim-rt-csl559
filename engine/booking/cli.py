@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from pathlib import Path
 import sys
 from typing import Any, Optional
@@ -170,6 +171,7 @@ def run_cli(
     hotel: str,
     room_type: str,
     window_days: int = 7,
+    scarcity: float = 2.0,
     kappa: float = 2000.0,
     gateways: int = 8,
     pay_mean_s: float = 1.0,
@@ -184,6 +186,8 @@ def run_cli(
     custom_code: Optional[str] = None,
 ) -> tuple[int, int, float, dict[str, Any]]:
     """Load the trace slice, run the booking DES, and return summary counts and metrics."""
+    if scarcity <= 0.0:
+        raise ValueError(f"scarcity must be > 0, got {scarcity}")
     df = pd.read_parquet(requests_path)
     capacity = json.loads(capacity_path.read_text(encoding="utf-8"))
 
@@ -191,7 +195,7 @@ def run_cli(
         raise ValueError(f"Hotel '{hotel}' not found in {capacity_path}.")
     if room_type not in capacity[hotel]:
         raise ValueError(f"Room type '{room_type}' not found for hotel '{hotel}'.")
-    seats = int(capacity[hotel][room_type])
+    capacity_proxy = int(capacity[hotel][room_type])
 
     hotel_df = df[df["hotel"] == hotel]
     hotel_cancel_rate = float(hotel_df["is_canceled"].mean()) if not hotel_df.empty else 0.0
@@ -216,6 +220,8 @@ def run_cli(
         end_day = start_day + window_days - 1
 
     win_df = sub[(sub["created_day"] >= start_day) & (sub["created_day"] <= end_day)]
+    paying_demand_s = int((win_df["is_canceled"] == 0).sum())
+    seats = int(math.ceil(paying_demand_s / scarcity)) if paying_demand_s > 0 else 0
     cfg = BookingConfig(
         strategy=strategy,
         seats=seats,
@@ -240,6 +246,9 @@ def run_cli(
     metrics["window_days"] = window_days
     metrics["window_created_day_start"] = start_day
     metrics["window_created_day_end"] = end_day
+    metrics["scarcity"] = float(scarcity)
+    metrics["paying_demand_S"] = paying_demand_s
+    metrics["capacity_proxy"] = capacity_proxy
     metrics["hotel_cancel_rate"] = win_info["hotel_cancel_rate"]
     metrics["window_cancel_threshold"] = win_info["threshold"]
     metrics["window_top5"] = win_info["top_windows"]
@@ -285,6 +294,7 @@ def main() -> None:
     parser.add_argument("--hotel", default="City Hotel")
     parser.add_argument("--room-type", default="A")
     parser.add_argument("--window-days", type=int, default=7)
+    parser.add_argument("--scarcity", type=float, default=2.0)
     parser.add_argument("--kappa", type=float, default=2000.0)
     parser.add_argument("--gateways", type=int, default=8)
     parser.add_argument("--pay-mean-s", type=float, default=1.0)
@@ -310,6 +320,7 @@ def main() -> None:
         hotel=args.hotel,
         room_type=args.room_type,
         window_days=args.window_days,
+        scarcity=args.scarcity,
         kappa=args.kappa,
         gateways=args.gateways,
         pay_mean_s=args.pay_mean_s,
@@ -324,7 +335,11 @@ def main() -> None:
         custom_code=custom_code,
     )
     print_window_report(metrics)
-    print(f"R={demand_r} C={seats_c} R/C={r_over_c:.4f}")
+    print(
+        f"R={demand_r} S={metrics['paying_demand_S']} C={seats_c} "
+        f"(scarcity={metrics['scarcity']:.2f}, capacity_proxy={metrics['capacity_proxy']}) "
+        f"R/C={r_over_c:.4f}"
+    )
     print(json.dumps(metrics, indent=2))
 
 

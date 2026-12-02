@@ -18,4 +18,5 @@
 - Booking cancellation (`is_canceled`) is treated as a proxy for payment non-completion / abandoned hold during reservation settlement (`pay_success = (is_canceled == 0)`).
 - Payment duration is unobserved in the trace and modeled as a seeded `lognormal(pay_mean_s, pay_cv)` random variable (`np.random.default_rng(seed)`).
 - Room-type capacity (`hotel_capacity.json`) is inferred as the observed peak nightly occupancy across non-canceled stays (`arrival_date .. arrival_date + nights - 1`), floored at 1 for room types with zero non-canceled stays (e.g., `P`).
+- In the booking DES (`engine/booking/cli.py`), `seats = ceil(S / scarcity)` (default `scarcity = 2.0`, where `S` is the count of `is_canceled == 0` requests in the selected window) models a stylized release pool rather than per-night hotel inventory; `hotel_capacity.json` is retained as a printed reference capacity proxy only.
 

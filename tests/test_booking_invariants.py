@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 
 import numpy as np
@@ -284,7 +285,8 @@ def test_cli_runner_metrics_shape() -> None:
         kappa=2000.0,
     )
     assert demand_r > 0
-    assert seats_c == 217
+    assert seats_c == math.ceil(metrics["paying_demand_S"] / 2.0)
+    assert metrics["capacity_proxy"] == 217
     assert r_over_c == pytest.approx(demand_r / seats_c)
     for key in (
         "success_rate",
