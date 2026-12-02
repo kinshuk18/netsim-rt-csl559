@@ -41,3 +41,10 @@ In accordance with academic integrity and rigorous systems engineering practices
 
 ## Latency Floor
 DES matches throughput and ordering of policies; absolute latency differs by the measured floor (~1.0-1.8ms HTTP/IPC overhead not modeled in DES); tail diverges at saturation due to CFS preemption and OS scheduling jitter.
+
+## Booking Trace Limitations (Hotel Booking Demand)
+1. **Unobserved Intra-Day Timestamps**: The trace records only calendar dates (`arrival_date` and integer `lead_time` days), so intra-day arrival bursts and sub-day concurrency within a given `created_date` cannot be directly observed.
+2. **Removed User IDs (Cohort-Only Fairness)**: Customer identifiers were anonymized/removed from the public dataset, restricting fairness evaluation to observable cohorts (`deposit_type`, `customer_type`, `market_segment`, `is_repeated_guest`) rather than per-user equity.
+3. **Cancellation as Payment Non-Completion Proxy**: `is_canceled` conflates pre-arrival voluntary cancellations, no-shows, and failed/abandoned payment completions, serving only as an approximate proxy for payment non-completion.
+4. **Capacity as Observed Peak Occupancy**: True physical room inventory per room type is not published; capacity is lower-bounded by observed peak non-canceled nightly occupancy (and floored at 1 for room types with zero non-canceled bookings), which may underestimate unused capacity on off-peak room classes.
+

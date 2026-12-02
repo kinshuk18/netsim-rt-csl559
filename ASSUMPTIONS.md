@@ -11,3 +11,10 @@
 ## Trace Assumptions
 - NASA-HTTP 1995 & WorldCup98 traces do not record per-request service time. Service time is derived from payload byte size via calibrated transfer model (`transmission_time = bytes / bandwidth + base_latency`), matching empirical HTTP/1.0 server dynamics (Arlitt & Williamson 1996).
 - Synthetic data is strictly prohibited in real presets and evaluation; used only in isolated unit tests.
+
+## Booking Trace Assumptions (Hotel Booking Demand, Antonio et al. 2019)
+- Intra-day timestamps are unobserved: `created_date` is derived at daily resolution (`arrival_date - lead_time` days), with tie-breaking preserved via original CSV row order.
+- User IDs are removed in the public dataset, so fairness is evaluated by booking cohort (`deposit_type`, `customer_type`, `market_segment`, `is_repeated_guest`) rather than individual user identity.
+- Booking cancellation (`is_canceled`) is treated as a proxy for payment non-completion / abandoned hold during reservation settlement.
+- Room-type capacity (`hotel_capacity.json`) is inferred as the observed peak nightly occupancy across non-canceled stays (`arrival_date .. arrival_date + nights - 1`), floored at 1 for room types with zero non-canceled stays (e.g., `P`).
+
