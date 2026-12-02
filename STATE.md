@@ -45,3 +45,4 @@ D1-D6: DONE — Shootout metrics added (n_total, timeout_pct, slo_ok_pct, p50/p9
 P1.1: DONE — scripts/ingest_booking.py ingested 119390 rows (City Hotel=79330, Resort Hotel=40060) to data/processed/hotel_requests.parquet; pytest 18/18 passed.
 P1.2: DONE — data/processed/hotel_capacity.json written via scripts/compute_capacity.py (City Hotel total=325, Resort Hotel total=287, all room_types>=1); pytest 18/18 passed.
 P1.3: DONE — engine/booking/trace_analysis.py -> results/trace_analysis.json (City ptm=33.18 cancel=0.4173 mismatch=0.0907; Resort ptm=14.51 cancel=0.2776 mismatch=0.1928); pytest 18/18 passed.
+P1.4: DONE — tests/test_booking_ingest.py added (skipif when parquet absent, checks created_date==arrival_date-lead_time, row count, capacity>=1 + unit tests); pytest 23/23 passed.
