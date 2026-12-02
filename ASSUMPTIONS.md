@@ -13,8 +13,9 @@
 - Synthetic data is strictly prohibited in real presets and evaluation; used only in isolated unit tests.
 
 ## Booking Trace Assumptions (Hotel Booking Demand, Antonio et al. 2019)
-- Intra-day timestamps are unobserved: `created_date` is derived at daily resolution (`arrival_date - lead_time` days), with tie-breaking preserved via original CSV row order.
+- Intra-day timestamps are unobserved: `created_date` is derived at daily resolution (`arrival_date - lead_time` days), with tie-breaking preserved via original CSV row order. In the booking DES (`engine/booking/model.py`), requests sharing a `created_day` are spaced evenly across `[0, 1)` of that day in dataset order and mapped via `t = (created_day + frac) * 86400 / kappa`.
 - User IDs are removed in the public dataset, so fairness is evaluated by booking cohort (`deposit_type`, `customer_type`, `market_segment`, `is_repeated_guest`) rather than individual user identity.
-- Booking cancellation (`is_canceled`) is treated as a proxy for payment non-completion / abandoned hold during reservation settlement.
+- Booking cancellation (`is_canceled`) is treated as a proxy for payment non-completion / abandoned hold during reservation settlement (`pay_success = (is_canceled == 0)`).
+- Payment duration is unobserved in the trace and modeled as a seeded `lognormal(pay_mean_s, pay_cv)` random variable (`np.random.default_rng(seed)`).
 - Room-type capacity (`hotel_capacity.json`) is inferred as the observed peak nightly occupancy across non-canceled stays (`arrival_date .. arrival_date + nights - 1`), floored at 1 for room types with zero non-canceled stays (e.g., `P`).
 
