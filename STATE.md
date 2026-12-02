@@ -47,3 +47,4 @@ P1.2: DONE — data/processed/hotel_capacity.json written via scripts/compute_ca
 P1.3: DONE — engine/booking/trace_analysis.py -> results/trace_analysis.json (City ptm=33.18 cancel=0.4173 mismatch=0.0907; Resort ptm=14.51 cancel=0.2776 mismatch=0.1928); pytest 18/18 passed.
 P1.4: DONE — tests/test_booking_ingest.py added (skipif when parquet absent, checks created_date==arrival_date-lead_time, row count, capacity>=1 + unit tests); pytest 23/23 passed.
 P1.5: DONE — appended booking trace assumptions/limitations (unobserved intra-day timestamps, cohort-only fairness, cancellation proxy, observed peak occupancy capacity) to ASSUMPTIONS.md and docs/LIMITATIONS.md; pytest 23/23 passed.
+P2b.1: DONE — replaced densest-week default with max-R subject to cancel_rate<=hotel_overall+0.10 (736..742, R=1796, S=892, cr=0.5033<=0.5173); top-5 windows & 741..747 (R=2317, cr=0.7877, qualifies=False) printed; pytest 46/46 passed.

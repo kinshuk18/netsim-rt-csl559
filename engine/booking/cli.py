@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import sys
 from typing import Any, Optional
 
 import pandas as pd
@@ -14,6 +15,126 @@ from engine.booking.sim import simulate_booking
 
 DEFAULT_REQUESTS = Path("data/processed/hotel_requests.parquet")
 DEFAULT_CAPACITY = Path("data/processed/hotel_capacity.json")
+
+
+def _window_stats(
+    sub: pd.DataFrame,
+    start_day: int,
+    end_day: int,
+    threshold: float,
+) -> dict[str, Any]:
+    """Compute request count, S, cancel_rate, qualification, and deposit_type mix."""
+    win = sub[(sub["created_day"] >= start_day) & (sub["created_day"] <= end_day)]
+    r_cnt = int(len(win))
+    s_cnt = int((win["is_canceled"] == 0).sum()) if r_cnt > 0 else 0
+    cancel_rate = float((r_cnt - s_cnt) / r_cnt) if r_cnt > 0 else 0.0
+    dep_mix = (
+        {str(k): int(v) for k, v in win["deposit_type"].value_counts().items()}
+        if r_cnt > 0 and "deposit_type" in win.columns
+        else {}
+    )
+    return {
+        "start_day": int(start_day),
+        "end_day": int(end_day),
+        "R": r_cnt,
+        "S": s_cnt,
+        "cancel_rate": cancel_rate,
+        "qualifies": bool(r_cnt > 0 and cancel_rate <= threshold),
+        "deposit_type": dep_mix,
+    }
+
+
+def analyze_creation_windows(
+    sub: pd.DataFrame,
+    window_days: int,
+    hotel_cancel_rate: float,
+    max_cancel_slack: float = 0.10,
+    top_k: int = 5,
+) -> dict[str, Any]:
+    """Rank rolling creation-windows and select max-R qualifying window."""
+    if sub.empty:
+        raise ValueError("Cannot select window from empty DataFrame.")
+    if window_days < 1:
+        raise ValueError(f"window_days must be >= 1, got {window_days}")
+
+    threshold = float(hotel_cancel_rate + max_cancel_slack)
+    min_day = int(sub["created_day"].min())
+    max_day = int(sub["created_day"].max())
+
+    if max_day - min_day + 1 <= window_days:
+        w = _window_stats(sub, min_day, min_day + window_days - 1, threshold)
+        return {
+            "hotel_cancel_rate": float(hotel_cancel_rate),
+            "threshold": threshold,
+            "top_windows": [w],
+            "selected": w,
+            "relaxed": not w["qualifies"],
+            "window_741_747": _window_stats(sub, 741, 747, threshold),
+        }
+
+    idx = range(min_day, max_day + 1)
+    counts = sub.groupby("created_day").size().reindex(idx, fill_value=0)
+    cancels = sub.groupby("created_day")["is_canceled"].sum().reindex(idx, fill_value=0)
+    roll_r = counts.rolling(window=window_days, min_periods=window_days).sum().dropna()
+    roll_c = cancels.rolling(window=window_days, min_periods=window_days).sum().dropna()
+
+    candidates: list[tuple[int, int, int, float, bool]] = []
+    for end_d, r_val in roll_r.items():
+        r_int = int(r_val)
+        if r_int <= 0:
+            continue
+        start_d = int(end_d) - window_days + 1
+        c_int = int(roll_c.loc[end_d])
+        cr = c_int / r_int
+        candidates.append((r_int, start_d, int(end_d), cr, cr <= threshold))
+
+    if not candidates:
+        raise ValueError("No non-empty creation windows found.")
+
+    candidates.sort(key=lambda row: (-row[0], row[1]))
+    top_windows = [_window_stats(sub, sd, ed, threshold) for _, sd, ed, _, _ in candidates[:top_k]]
+
+    qualifying = [row for row in candidates if row[4]]
+    relaxed = False
+    pool = qualifying
+    if not pool:
+        relaxed = True
+        pool = candidates
+
+    best_r = pool[0][0]
+    tied = [row for row in pool if row[0] == best_r]
+    chosen = tied[0]
+    for row in tied:
+        if int(counts.loc[row[1]]) > 0:
+            chosen = row
+            break
+
+    selected = _window_stats(sub, chosen[1], chosen[2], threshold)
+    return {
+        "hotel_cancel_rate": float(hotel_cancel_rate),
+        "threshold": threshold,
+        "top_windows": top_windows,
+        "selected": selected,
+        "relaxed": relaxed,
+        "window_741_747": _window_stats(sub, 741, 747, threshold),
+    }
+
+
+def select_default_window(
+    sub: pd.DataFrame,
+    window_days: int,
+    hotel_cancel_rate: float,
+    max_cancel_slack: float = 0.10,
+) -> tuple[int, int, dict[str, Any]]:
+    """Select default window: max R with cancel_rate <= hotel_cancel_rate + slack."""
+    info = analyze_creation_windows(
+        sub,
+        window_days=window_days,
+        hotel_cancel_rate=hotel_cancel_rate,
+        max_cancel_slack=max_cancel_slack,
+    )
+    sel = info["selected"]
+    return int(sel["start_day"]), int(sel["end_day"]), info
 
 
 def select_peak_window(df: pd.DataFrame, window_days: int) -> tuple[int, int]:
@@ -72,12 +193,24 @@ def run_cli(
         raise ValueError(f"Room type '{room_type}' not found for hotel '{hotel}'.")
     seats = int(capacity[hotel][room_type])
 
-    sub = df[(df["hotel"] == hotel) & (df["room_type"] == room_type)]
+    hotel_df = df[df["hotel"] == hotel]
+    hotel_cancel_rate = float(hotel_df["is_canceled"].mean()) if not hotel_df.empty else 0.0
+    sub = hotel_df[hotel_df["room_type"] == room_type]
     if sub.empty:
         raise ValueError(f"No requests found for hotel='{hotel}', room_type='{room_type}'.")
 
+    win_info = analyze_creation_windows(sub, window_days, hotel_cancel_rate)
     if window_start_day is None:
-        start_day, end_day = select_peak_window(sub, window_days)
+        sel = win_info["selected"]
+        start_day = int(sel["start_day"])
+        end_day = int(sel["end_day"])
+        if win_info["relaxed"]:
+            print(
+                f"WARNING: No {window_days}-day window for {hotel}/{room_type} met "
+                f"cancel_rate <= {win_info['threshold']:.4f}; relaxed to max-R window "
+                f"{start_day}..{end_day} (cancel_rate={sel['cancel_rate']:.4f}).",
+                file=sys.stderr,
+            )
     else:
         start_day = int(window_start_day)
         end_day = start_day + window_days - 1
@@ -107,7 +240,41 @@ def run_cli(
     metrics["window_days"] = window_days
     metrics["window_created_day_start"] = start_day
     metrics["window_created_day_end"] = end_day
+    metrics["hotel_cancel_rate"] = win_info["hotel_cancel_rate"]
+    metrics["window_cancel_threshold"] = win_info["threshold"]
+    metrics["window_top5"] = win_info["top_windows"]
+    metrics["window_741_747"] = win_info["window_741_747"]
+    metrics["window_selection_relaxed"] = win_info["relaxed"]
     return demand_r, seats, r_over_c, metrics
+
+
+def print_window_report(metrics: dict[str, Any]) -> None:
+    """Print top-5 creation windows and qualification status for 741..747."""
+    hotel = metrics["hotel"]
+    room_type = metrics["room_type"]
+    h_cr = metrics["hotel_cancel_rate"]
+    thresh = metrics["window_cancel_threshold"]
+    print(
+        f"Creation windows for {hotel} / room_type={room_type} "
+        f"(hotel cancel_rate={h_cr:.4f}, threshold={thresh:.4f}):"
+    )
+    print(f"{'Window':<12} {'R':>6} {'cancel_rate':>11} {'S':>6} {'Qual':>5}  deposit_type")
+    for w in metrics["window_top5"]:
+        win_lbl = f"{w['start_day']}..{w['end_day']}"
+        dep_str = ", ".join(f"{k}:{v}" for k, v in sorted(w["deposit_type"].items()))
+        print(
+            f"{win_lbl:<12} {w['R']:>6d} {w['cancel_rate']:>11.4f} {w['S']:>6d} "
+            f"{'YES' if w['qualifies'] else 'NO':>5}  {dep_str}"
+        )
+    w741 = metrics["window_741_747"]
+    print(
+        f"Window 741..747: R={w741['R']}, S={w741['S']}, "
+        f"cancel_rate={w741['cancel_rate']:.4f}, qualifies={'YES' if w741['qualifies'] else 'NO'}"
+    )
+    print(
+        f"Selected window: {metrics['window_created_day_start']}.."
+        f"{metrics['window_created_day_end']} (relaxed={metrics['window_selection_relaxed']})"
+    )
 
 
 def main() -> None:
@@ -156,6 +323,7 @@ def main() -> None:
         capacity_path=args.capacity,
         custom_code=custom_code,
     )
+    print_window_report(metrics)
     print(f"R={demand_r} C={seats_c} R/C={r_over_c:.4f}")
     print(json.dumps(metrics, indent=2))
 
