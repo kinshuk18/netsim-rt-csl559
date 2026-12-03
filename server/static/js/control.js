@@ -34,6 +34,9 @@
     $("auth-state").textContent = ok ? "admin unlocked" : (msg || "locked");
     $("auth-state").className = "tag " + (ok ? "ok" : "held");
     document.querySelectorAll(".admin-only button").forEach((b) => { b.disabled = !ok; });
+    const wasLocked = document.body.classList.contains("locked");
+    document.body.classList.toggle("locked", !ok);
+    if (ok && wasLocked) window.dispatchEvent(new Event("resize"));   // charts drawn while hidden
   }
 
   async function loadSales() {
@@ -185,10 +188,13 @@
     $("replay-btn").onclick = () => { $("replay-confirm").classList.add("hidden"); replay(); };
     $("replay-ask").onclick = () => {
       const src = $("r-src");
-      $("replay-confirm-text").textContent = `${src.options[src.selectedIndex].text} to ${$("r-comp").value} s, mode ` +
+      $("replay-confirm-text").textContent = `${src.options[src.selectedIndex].text}, compressed to ${$("r-comp").value} s, mode ` +
         `${$("r-mode").options[$("r-mode").selectedIndex].text}. This creates a new live sale that becomes the current sale ` +
         "on the Book page.";
       $("replay-confirm").classList.remove("hidden");
+    };
+    $("r-src").onchange = () => {
+      $("replay-ask").textContent = $("r-src").value === "peak_day" ? "Replay real peak day" : "Replay real 7-day window";
     };
     $("replay-cancel").onclick = () => $("replay-confirm").classList.add("hidden");
     $("sale-select").onchange = (e) => { saleId = e.target.value || null; follow = !saleId; lastSaleId = null; connect(); };

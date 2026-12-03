@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="css/site.css">
   <script src="vendor/echarts.min.js"></script>
 </head>
-<body class="site">
+<body class="site locked">
   <header id="site-nav"></header>
   <main class="page">
     <div class="page-head row" style="align-items:flex-end">
@@ -60,21 +60,23 @@
         <span><i class="l-held"></i>Held</span><span><i class="l-sold"></i>Sold</span></div>
     </section>
 
-    <h2 style="font-size:18px;margin:24px 0 12px">Operator</h2>
+    <h2 class="op-head" style="font-size:18px;margin:24px 0 12px">Operator</h2>
     <section class="panel" id="auth-card">
       <div class="row" style="align-items:flex-end">
-        <label class="field grow">Admin token (from the server log or BOOKING_ADMIN_TOKEN)
+        <label class="field grow">Admin token
           <input id="token" type="password" autocomplete="off" placeholder="X-Admin-Token">
         </label>
         <button class="btn secondary" id="token-btn">Unlock</button>
         <span id="auth-state" class="tag">locked</span>
       </div>
+      <p class="small muted" style="margin-top:8px">The token is the value of BOOKING_ADMIN_TOKEN on the server; if that is not set, the server generates one at startup and prints it to its log.</p>
     </section>
 
     <div class="grid2">
       <section class="panel admin-only">
-        <h2 class="panel-title">Create a sale for people</h2>
-        <div class="form-grid">
+        <h2 class="panel-title">Demo sale for people</h2>
+        <p class="small muted">Opens a sale on the Book page with the parameters below (defaults unless you change them).</p>
+        <div class="form-grid" style="margin-top:12px">
           <label class="field">Name<input id="f-name" value="CSL559 live demo"></label>
           <label class="field">Mode<select id="f-mode">
             <option value="virtual_queue">Virtual queue (ST1)</option>
@@ -82,18 +84,23 @@
             <option value="leaky_bucket">Leaky bucket (ST3)</option>
             <option value="baseline_race">Race (no queue)</option></select></label>
           <label class="field">Hotel<select id="f-hotel"><option>City Hotel</option><option>Resort Hotel</option></select></label>
-          <label class="field">Rooms C<input id="f-seats" type="number" value="60" min="1"></label>
-          <label class="field">Gateways G<input id="f-g" type="number" value="4" min="1"></label>
-          <label class="field">Leak k<input id="f-k" type="number" placeholder="auto ceil(C/20)"></label>
-          <label class="field">Leak interval (s)<input id="f-dt" type="number" value="10" step="0.5"></label>
-          <label class="field">Hold time (s)<input id="f-hold" type="number" value="60"></label>
-          <label class="field">Max attempts<input id="f-att" type="number" value="3" min="1"></label>
-          <label class="field">Pay mean (s, modelled)<input id="f-pm" type="number" value="1.5" step="0.1"></label>
-          <label class="field">Pay cv (modelled)<input id="f-cv" type="number" value="0.5" step="0.1"></label>
-          <label class="field">Extra fail rate<input id="f-fr" type="number" value="0" step="0.05" min="0" max="1"></label>
         </div>
+        <details class="disclosure" style="margin-top:12px">
+          <summary>Advanced parameters</summary>
+          <div class="form-grid">
+            <label class="field">Rooms C (rooms)<input id="f-seats" type="number" value="60" min="1"></label>
+            <label class="field">Payment gateways G (count)<input id="f-g" type="number" value="4" min="1"></label>
+            <label class="field">Leak k (rooms per release)<input id="f-k" type="number" placeholder="auto ceil(C/20)"></label>
+            <label class="field">Leak interval (s)<input id="f-dt" type="number" value="10" step="0.5"></label>
+            <label class="field">Hold time (s)<input id="f-hold" type="number" value="60"></label>
+            <label class="field">Max payment attempts (count)<input id="f-att" type="number" value="3" min="1"></label>
+            <label class="field">Payment latency mean (s, modelled)<input id="f-pm" type="number" value="1.5" step="0.1"></label>
+            <label class="field">Payment latency cv (ratio, modelled)<input id="f-cv" type="number" value="0.5" step="0.1"></label>
+            <label class="field">Extra decline rate (fraction 0-1)<input id="f-fr" type="number" value="0" step="0.05" min="0" max="1"></label>
+          </div>
+        </details>
         <div class="row" style="margin-top:12px">
-          <button class="btn" id="create-btn">Create and start</button>
+          <button class="btn" id="create-btn">Start demo sale</button>
           <button class="btn danger" id="stop-btn">Stop current sale</button>
           <span id="admin-msg" class="small muted"></span>
         </div>
@@ -105,20 +112,25 @@
           (is_canceled = 0 means the payment succeeds), compressed in time; requests within one day are spaced evenly,
           as in the simulator. People can book on the same sale during a replay.</p>
         <div class="form-grid" style="margin-top:12px">
-          <label class="field">Real trace<select id="r-src">
-            <option value="peak_day">Real peak day: 2,509 hotel booking requests, compressed</option>
-            <option value="default_window">Default 7-day window: 1,796 hotel booking requests, compressed</option></select></label>
           <label class="field">Mode<select id="r-mode">
             <option value="virtual_queue">Virtual queue (ST1)</option>
             <option value="payment_queue">Payment queue (ST2)</option>
             <option value="leaky_bucket">Leaky bucket (ST3)</option>
             <option value="baseline_race">Race (no queue)</option></select></label>
-          <label class="field">Compress to (s)<input id="r-comp" type="number" value="150"></label>
-          <label class="field">Gateways G<input id="r-g" type="number" value="8"></label>
-          <label class="field">Rooms (blank = paying/2)<input id="r-seats" type="number"></label>
         </div>
+        <details class="disclosure" style="margin-top:12px">
+          <summary>Advanced parameters</summary>
+          <div class="form-grid">
+            <label class="field">Real trace<select id="r-src">
+              <option value="peak_day">Real peak day: 2,509 hotel booking requests</option>
+              <option value="default_window">Default 7-day window: 1,796 hotel booking requests</option></select></label>
+            <label class="field">Compress to (s)<input id="r-comp" type="number" value="150"></label>
+            <label class="field">Payment gateways G (count)<input id="r-g" type="number" value="8"></label>
+            <label class="field">Rooms (rooms; blank = paying/2)<input id="r-seats" type="number"></label>
+          </div>
+        </details>
         <div class="row" style="margin-top:12px">
-          <button class="btn secondary" id="replay-ask">Start replay...</button>
+          <button class="btn" id="replay-ask">Replay real peak day</button>
           <span id="replay-msg" class="small muted"></span>
         </div>
         <div class="alert info hidden" id="replay-confirm" role="dialog" aria-labelledby="replay-confirm-title">
