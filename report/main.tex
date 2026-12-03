@@ -221,7 +221,7 @@ Table~\ref{tab:csd-themes} maps the course themes to the project; themes we did 
 
 \textbf{Consistency.} In all replays and in the 500-client tests, every invariant counter (oversell, double booking, confirm without exactly one payment, confirm after expiry, unrefunded late payment, multiple outcomes, gateways over $G$, leaky-bucket over release, FIFO inversions, database unique violations) was 0, both in the engine and in the independent audit of the event log. One replay first showed a single engine-side ``confirm after expiry'': the gateway had answered 4.9\,ms before the hold expired, but the actor processed the answer 1.5\,ms after it because of queueing delay, while the audit (which follows event order) found no violation. The engine now checks the gateway answer time; we added a regression test and re-ran that replay.
 
-\textbf{Captured human trace.} During the class booking drive \capN{} people booked on a \capMode{} sale; \capConf{} rooms were confirmed, the median wait was \capWaitMed\,s ($p_{95}$ \capWaitPninetyfive\,s), and the invariant counters were \capViol. The anonymised trace is committed in \texttt{data/captured/} and is itself a replay source.
+\textbf{Captured human trace.} \capturedParagraph{}
 
 \textbf{Real trace characteristics.} Booking creation is extremely bursty: the peak day has 33.2$\times$ the mean daily requests at the city hotel (2,509 versus 75.6). Cancellation is 41.7\% overall but 99.8\% for non-refundable bookings against 30.5\% without deposit, and repeat guests cancel less (21.7\% versus 42.3\%). A different room than reserved is assigned to 9.1\% of city bookings, which is why we report requested versus assigned room type.
 

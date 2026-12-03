@@ -2,6 +2,8 @@
 import json
 from pathlib import Path
 
+import pandas as pd
+
 ROOT = Path(__file__).resolve().parent.parent
 BOOKING = ROOT / "results" / "booking"
 
@@ -253,20 +255,39 @@ else:
     print("validation.json missing")
 
 print("\n[live_capture]")
-if capture:
-    oc = capture.get("outcomes") or {}
-    w = ((capture.get("waits") or {}).get("admit_wait_s")) or {}
-    print(f"sale={capture['sale_id']} n={capture['n_requests']} mode={capture['mode']} outcomes={oc} "
-          f"wait_p50={fmt(w.get('p50'))} wait_p95={fmt(w.get('p95'))} audit={capture.get('audit')}")
-    mac("capN", _t(capture["n_requests"]))
+# A capture counts only if results/live/capture.json exists AND its anonymised
+# CSV is present under data/captured/. All numbers come from that human-only CSV
+# (plus the sale's audit counters); nothing is filled in otherwise.
+cap_csv = None
+if capture and capture.get("anon_csv"):
+    p = ROOT / capture["anon_csv"]
+    if p.exists() and p.resolve().parent == (ROOT / "data" / "captured").resolve():
+        cap_csv = p
+if capture and cap_csv is not None:
+    cdf = pd.read_csv(cap_csv)
+    n_cap = int(len(cdf))
+    conf_cap = int((cdf["outcome"] == "confirmed").sum()) if "outcome" in cdf else 0
+    wcol = pd.to_numeric(cdf.get("wait_admit_s"), errors="coerce").dropna() if "wait_admit_s" in cdf else pd.Series(dtype=float)
+    w50 = float(wcol.quantile(0.5)) if len(wcol) else None
+    w95 = float(wcol.quantile(0.95)) if len(wcol) else None
+    viol = sum(v or 0 for v in (capture.get("audit") or {}).values())
+    print(f"sale={capture['sale_id']} csv={capture['anon_csv']} n={n_cap} mode={capture['mode']} "
+          f"confirmed={conf_cap} wait_admit_p50={fmt(w50)} wait_admit_p95={fmt(w95)} audit_sum={viol}")
+    mac("capN", _t(n_cap))
     mac("capMode", MODE_NAME.get(capture["mode"], capture["mode"]))
-    mac("capConf", _t(oc.get("confirmed", 0)))
-    mac("capWaitMed", _t(w.get("p50")))
-    mac("capWaitPninetyfive", _t(w.get("p95")))
-    mac("capViol", _t(sum(v or 0 for v in (capture.get("audit") or {}).values())))
+    mac("capConf", _t(conf_cap))
+    mac("capWaitMed", _t(w50) if w50 is not None else "--")
+    mac("capWaitPninetyfive", _t(w95) if w95 is not None else "--")
+    mac("capViol", _t(viol))
+    mac("capturedParagraph",
+        r"During the class booking drive, people made \capN{} requests on a \capMode{} sale; \capConf{} rooms "
+        r"were confirmed, the median wait for admission was \capWaitMed\,s ($p_{95}$ \capWaitPninetyfive\,s), "
+        r"and the sum of the invariant counters was \capViol. The anonymised trace is committed in "
+        r"\texttt{data/captured/} and is itself a replay source.")
 else:
-    print("capture.json missing (TODO_CAPTURE)")
-    for k in ("capN", "capMode", "capConf", "capWaitMed", "capWaitPninetyfive", "capViol"):
-        mac(k, "TODO\\_CAPTURE")
+    print("no capture in data/captured/ -> report states that campus booking-drive data is not included")
+    mac("capturedParagraph",
+        r"Data from a campus booking drive is not included in this submission; all live results above come "
+        r"from replays of the real hotel trace.")
 macros = [m for m in macros if m]
 (TABLES / "live_numbers.tex").write_text("\n".join(macros) + "\n", encoding="utf-8")

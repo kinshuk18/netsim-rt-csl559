@@ -130,4 +130,4 @@ n_runs=8 mean_abs_rel_diff_fill_time=0.01466 mean_abs_rel_diff_wait_p95=0.02653 
   default_window leaky_bucket: fill=0.0144 wait_p95=0.02263 rejects=0 agreement=1
 
 [live_capture]
-capture.json missing (TODO_CAPTURE)
+no capture in data/captured/ -> report states that campus booking-drive data is not included

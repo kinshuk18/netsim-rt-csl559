@@ -16,7 +16,7 @@
 - [ ] Optionally press "Replay real surge" during the drive
 - [ ] Stop the sale; `python scripts/export_capture.py --base http://10.1.75.40:3507 --sale <id>`
 - [ ] Commit only `data/captured/<id>_requests_anon.csv` and `results/live/capture.json`
-- [ ] `python scripts/report_numbers.py`; replace the `TODO_CAPTURE` placeholders in `report/main.tex`
+- [ ] `python scripts/report_numbers.py` (the captured-trace paragraph is generated from the capture; without one it states that drive data is not included)
 
 ## Report
 - [ ] `report/main.tex` ≤ 10 pages body; replace `AI_PCT` with the agreed percentage

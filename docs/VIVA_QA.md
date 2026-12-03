@@ -158,7 +158,9 @@ The course server may have no internet, so nothing is loaded from a CDN; ECharts
 step keeps deployment to "copy files and run".
 
 **27. What did the live human trace show?**
-See `results/live/capture.json` (filled after the class booking drive; TODO_CAPTURE in the report until then).
+Only if a drive was captured: `results/live/capture.json` plus `data/captured/<sale>_requests_anon.csv`, and the
+report numbers come from that CSV. Without a capture the report says plainly that campus booking-drive data
+is not included; no numbers are filled in.
 
 **28. What is the main systems lesson?**
 Under surge, admission control converts rejections into waiting. Race mode wastes capacity on whoever
