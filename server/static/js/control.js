@@ -32,7 +32,7 @@
   }
   function setAuth(ok, msg) {
     $("auth-state").textContent = ok ? "admin unlocked" : (msg || "locked");
-    $("auth-state").className = "status-pill " + (ok ? "ok" : "warn");
+    $("auth-state").className = "tag " + (ok ? "ok" : "held");
     document.querySelectorAll(".admin-only button").forEach((b) => { b.disabled = !ok; });
   }
 
@@ -88,9 +88,20 @@
     ];
     if (s.mode === "leaky_bucket") items.splice(5, 0, ["Released", k.released]);
     $("kpis").innerHTML = items.map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+    const attempts = (k.pay_ok || 0) + (k.pay_fail || 0);
+    const primary = [
+      ["Queue length", k.queue, ""], ["Active holds", k.held, ""],
+      ["Confirmed / capacity", `${k.sold}<span class="u">/ ${k.seats}</span>`, ""],
+      ["Payment success", attempts ? RT.fmt(100 * k.pay_ok / attempts, 0) : "–", attempts ? "%" : ""],
+      ["p95 wait", RT.fmt(k.wait_p95, 1), "s"], ["Throughput", RT.fmt(k.throughput, 2), "/s"],
+    ];
+    $("kpi-primary").innerHTML = primary.map(([l, v, u]) =>
+      `<div class="kpi"><div class="v">${v}${u ? `<span class="u">${u}</span>` : ""}</div><div class="l">${l}</div></div>`).join("");
+    document.querySelectorAll(".src-cap").forEach((el) => { el.textContent = `Source: live event log, sale ${s.sale_id}. x axis: seconds since the sale opened.`; });
     const v = s.violations || {};
     $("consistency").innerHTML = Object.keys(INV_LABEL).map((key) =>
-      `<div class="inv${v[key] ? " bad" : ""}"><span>${INV_LABEL[key]}</span><b>${v[key] || 0}</b></div>`).join("");
+      `<tr class="inv${v[key] ? " bad" : ""}"><td>${INV_LABEL[key]}</td><td class="r">${v[key] || 0}</td>
+        <td class="status"><span class="dot ${v[key] ? "bad" : "ok"}"></span>${v[key] ? "VIOLATION" : "OK"}</td></tr>`).join("");
     renderCharts(s);
     renderMap();
   }
@@ -99,18 +110,19 @@
     const t = series.map((x) => x.t);
     const line = (name, key, color, area) => ({ name, type: "line", showSymbol: false, data: series.map((x) => [x.t, x[key]]),
       lineStyle: { width: 2, color }, itemStyle: { color }, areaStyle: area ? { opacity: 0.12, color } : undefined, step: "end" });
-    const base = { animation: false, grid: { left: 44, right: 12, top: 30, bottom: 28 }, tooltip: { trigger: "axis" },
-      legend: { textStyle: { color: "#9fb0cc" }, top: 0 },
-      xAxis: Object.assign({ type: "value", name: "t (s)", min: 0 }, RT.baseAxis),
-      yAxis: Object.assign({ type: "value" }, RT.baseAxis) };
+    const base = { animation: false, grid: { left: 52, right: 16, top: 34, bottom: 40 }, tooltip: { trigger: "axis" },
+      legend: { top: 0 },
+      xAxis: Object.assign({ type: "value", name: "time (s)", nameLocation: "middle", nameGap: 26, min: 0 }, RT.baseAxis),
+      yAxis: Object.assign({ type: "value", name: "rooms / requests" }, RT.baseAxis) };
     RT.chart("ch-queue", Object.assign({}, base, { series: [
-      line("queue", "queue", "#f5a524", true), line("held", "held", "#ffd27a"), line("sold", "sold", "#e5484d"),
-      line("available", "available", "#2f6fed")] }));
-    RT.chart("ch-rate", Object.assign({}, base, { series: [
-      line("arrivals/s", "arrival_rate", "#2f6fed", true), line("confirms/s", "throughput", "#22c08a", true)] }));
+      line("queue", "queue", RT.C.brand, true), line("held", "held", RT.C.held), line("sold", "sold", RT.C.ok),
+      line("available", "available", RT.C.na)] }));
+    RT.chart("ch-rate", Object.assign({}, base, {
+      yAxis: Object.assign({ type: "value", name: "per second" }, RT.baseAxis),
+      series: [line("arrivals/s", "arrival_rate", RT.C.brand, true), line("confirms/s", "throughput", RT.C.ok, true)] }));
     RT.chart("ch-gw", Object.assign({}, base, {
-      yAxis: Object.assign({ type: "value", max: s.params.gateways }, RT.baseAxis),
-      series: [line(`busy (G=${s.params.gateways})`, "busy", "#a78bfa", true)] }));
+      yAxis: Object.assign({ type: "value", name: "gateways", max: s.params.gateways }, RT.baseAxis),
+      series: [line(`busy (G=${s.params.gateways})`, "busy", RT.MODE_COLOR.payment_queue, true)] }));
   }
 
   function renderMap() {
@@ -159,6 +171,9 @@
       const d = await RT.api("/api/live/replay/status");
       $("replay-log").textContent = d.log_tail || "";
       if (d.running) $("replay-msg").textContent = "Replay running…";
+      const m = (d.log_tail || "").match(/done=(\d+)\/(\d+)(?![\s\S]*done=)/);
+      $("replay-meter").classList.toggle("hidden", !m);
+      if (m) $("replay-bar").style.width = (100 * Number(m[1]) / Number(m[2])) + "%";
     } catch (e) { /* ignore */ }
   }
 
@@ -167,7 +182,15 @@
     $("token-btn").onclick = () => { token = $("token").value.trim(); RT.storeSet("rtbs_admin", token); checkToken(); };
     $("create-btn").onclick = createSale;
     $("stop-btn").onclick = stopSale;
-    $("replay-btn").onclick = replay;
+    $("replay-btn").onclick = () => { $("replay-confirm").classList.add("hidden"); replay(); };
+    $("replay-ask").onclick = () => {
+      const src = $("r-src");
+      $("replay-confirm-text").textContent = `${src.options[src.selectedIndex].text} to ${$("r-comp").value} s, mode ` +
+        `${$("r-mode").options[$("r-mode").selectedIndex].text}. This creates a new live sale that becomes the current sale ` +
+        "on the Book page.";
+      $("replay-confirm").classList.remove("hidden");
+    };
+    $("replay-cancel").onclick = () => $("replay-confirm").classList.add("hidden");
     $("sale-select").onchange = (e) => { saleId = e.target.value || null; follow = !saleId; lastSaleId = null; connect(); };
     const q = new URLSearchParams(location.search).get("sale");
     if (q) { saleId = q; follow = false; }
