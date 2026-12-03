@@ -1,0 +1,12 @@
+\small
+\begin{tabular}{lrrrrr}
+\toprule
+    Strategy & p99 wait / mean pay & fill ratio & eligible reject rate & mean queue & Jain fairness \\
+\midrule
+baseline_race & 0 & 0.668161 & 0.662027 & 0 & 0.422241 \\
+virtual_queue & 54.801 & 1 & 0 & 286.98 & 0.358346 \\
+payment_queue & 54.801 & 1 & 0 & 286.98 & 0.358346 \\
+leaky_bucket & 101.4 & 1 & 0 & 587.812 & 0.358346 \\
+custom & 54.801 & 1 & 0 & 286.98 & 0.358346 \\
+\bottomrule
+\end{tabular}
