@@ -160,7 +160,7 @@ def build_headline_booking(
 ) -> dict[str, Any]:
     """Assemble headline_booking.json from sweep, shootout, and sensitivity outputs."""
     cfg = default_base_config()
-    _, start_day, end_day, paying_s, seats_c, _, _ = _load_window_slice(
+    win_df, start_day, end_day, paying_s, seats_c, _, _ = _load_window_slice(
         hotel="City Hotel",
         room_type="A",
         window_days=7,
@@ -171,13 +171,22 @@ def build_headline_booking(
     )
     slo_wait_s = default_slo_wait_s(cfg.pay_mean_s)
 
+    day_range = list(range(int(start_day), int(end_day) + 1))
+    day_counts_series = win_df.groupby("created_day").size().reindex(day_range, fill_value=0)
+    requests_per_day = {str(int(d)): int(c) for d, c in day_counts_series.items()}
+    mean_per_day = float(day_counts_series.mean())
+    max_per_day = int(day_counts_series.max())
+    pmr_day = float(max_per_day / mean_per_day) if mean_per_day > 0.0 else 0.0
+
     detections: dict[str, Any] = {}
     for s in STRATEGIES:
         det = sweep_data["strategies"][s]["detections"]
-        detections[s] = {
-            k: {"rho": det[k]["rho"], "reason": det[k]["reason"]}
-            for k in ("knee", "inflection", "breaking")
-        }
+        detections[s] = {}
+        for k in ("knee", "inflection", "breaking"):
+            entry = {"rho": det[k]["rho"], "reason": det[k]["reason"]}
+            if "knee_status" in det[k]:
+                entry["knee_status"] = det[k]["knee_status"]
+            detections[s][k] = entry
 
     best_worst = {
         "0.7": _best_worst_for_rho(shootout_data["by_rho"]["0.7"]["strategies"]),
@@ -219,6 +228,13 @@ def build_headline_booking(
             "hold_timeout_s": cfg.hold_timeout_s,
             "pay_deadline_s": cfg.pay_deadline_s,
             "slo_wait_s": slo_wait_s,
+        },
+        "window_burstiness": {
+            "requests_per_created_day": requests_per_day,
+            "max_per_day": max_per_day,
+            "mean_per_day": round(mean_per_day, 4),
+            "pmr_day": round(pmr_day, 4),
+            "note": "effective peak rho ~ rho * pmr_day",
         },
         "detections": detections,
         "best_worst": best_worst,

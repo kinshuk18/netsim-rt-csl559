@@ -1,11 +1,18 @@
 {
   "default_config": {"hotel": "City Hotel", "room_type": "A", "window": "736..742", "R": 1796, "S": 892, "C": 446, "G": 8, "pay_mean_s": 1.0, "pay_cv": 0.5, "scarcity": 2.0, "kappa": 2000.0, "leak_k": 23, "leak_dt_s": 7.56, "hold_timeout_s": 30.0, "pay_deadline_s": null, "slo_wait_s": 10.0},
+  "window_burstiness": {
+    "requests_per_created_day": {"736": 306, "737": 112, "738": 528, "739": 116, "740": 0, "741": 1, "742": 733},
+    "max_per_day": 733,
+    "mean_per_day": 256.5714,
+    "pmr_day": 2.8569,
+    "note": "effective peak rho ~ rho * pmr_day"
+  },
   "detections": {
     "baseline_race": {"knee": {"rho": null, "reason": "wait_p99 is constant across rho_grid; no convex increasing knee"}, "inflection": {"rho": null, "reason": "wait_p99 is constant across rho_grid; no inflection point"}, "breaking": {"rho": 0.5015491248392776, "reason": "eligible_reject_rate > 0.05"}},
-    "virtual_queue": {"knee": {"rho": 20.000000000000004, "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"}, "inflection": {"rho": 0.6314780502357333, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}},
-    "payment_queue": {"knee": {"rho": 20.000000000000004, "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"}, "inflection": {"rho": 0.6314780502357333, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}},
-    "leaky_bucket": {"knee": {"rho": 20.000000000000004, "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"}, "inflection": {"rho": 0.7950657436742776, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}},
-    "custom": {"knee": {"rho": 20.000000000000004, "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"}, "inflection": {"rho": 0.6314780502357333, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}}
+    "virtual_queue": {"knee": {"rho": null, "reason": "boundary artifact: wait_p99 saturates after sell-out; no interior convex knee", "knee_status": "undefined"}, "inflection": {"rho": 0.6314780502357333, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}},
+    "payment_queue": {"knee": {"rho": null, "reason": "boundary artifact: wait_p99 saturates after sell-out; no interior convex knee", "knee_status": "undefined"}, "inflection": {"rho": 0.6314780502357333, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}},
+    "leaky_bucket": {"knee": {"rho": null, "reason": "boundary artifact: wait_p99 saturates after sell-out; no interior convex knee", "knee_status": "undefined"}, "inflection": {"rho": 0.7950657436742776, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}},
+    "custom": {"knee": {"rho": null, "reason": "boundary artifact: wait_p99 saturates after sell-out; no interior convex knee", "knee_status": "undefined"}, "inflection": {"rho": 0.6314780502357333, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}}
   },
   "best_worst": {
     "0.7": {

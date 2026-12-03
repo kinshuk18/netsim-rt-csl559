@@ -1091,10 +1091,9 @@
       ],
       "detections": {
         "knee": {
-          "rho": 20.000000000000004,
-          "wait_p99_s": 94.40717604131034,
-          "kappa": 53879.73273942094,
-          "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"
+          "rho": null,
+          "knee_status": "undefined",
+          "reason": "boundary artifact: wait_p99 saturates after sell-out; no interior convex knee"
         },
         "inflection": {
           "rho": 0.6314780502357333,
@@ -1635,10 +1634,9 @@
       ],
       "detections": {
         "knee": {
-          "rho": 20.000000000000004,
-          "wait_p99_s": 94.40717604131034,
-          "kappa": 53879.73273942094,
-          "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"
+          "rho": null,
+          "knee_status": "undefined",
+          "reason": "boundary artifact: wait_p99 saturates after sell-out; no interior convex knee"
         },
         "inflection": {
           "rho": 0.6314780502357333,
@@ -2179,10 +2177,9 @@
       ],
       "detections": {
         "knee": {
-          "rho": 20.000000000000004,
-          "wait_p99_s": 141.16881920312517,
-          "kappa": 53879.73273942094,
-          "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"
+          "rho": null,
+          "knee_status": "undefined",
+          "reason": "boundary artifact: wait_p99 saturates after sell-out; no interior convex knee"
         },
         "inflection": {
           "rho": 0.7950657436742776,
@@ -2723,10 +2720,9 @@
       ],
       "detections": {
         "knee": {
-          "rho": 20.000000000000004,
-          "wait_p99_s": 94.40717604131034,
-          "kappa": 53879.73273942094,
-          "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"
+          "rho": null,
+          "knee_status": "undefined",
+          "reason": "boundary artifact: wait_p99 saturates after sell-out; no interior convex knee"
         },
         "inflection": {
           "rho": 0.6314780502357333,

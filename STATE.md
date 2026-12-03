@@ -59,3 +59,4 @@ P2c.4: DONE — scripts/precompute_booking.py wrote results/booking/{trace_serie
 P2c.1: DONE — tests/test_booking_closed_form.py M/G/1 Pollaczek-Khinchine check (60k arrivals, lognormal cv=0.8): rho=0.7 sim=1.9445s vs PK=1.9133s (1.63%), rho=0.5 sim=0.8011s vs PK=0.8200s (2.31%); pytest 52/52 passed.
 P2c.5: DONE — scripts/headline_booking.py prints table + 7 WARN lines (baseline_race null knee/inf, queued knee 20.0 > breaking 0.7951, rho=2.0 baseline_race unfilled time_to_fill_s=null); pytest 52/52 passed.
 P2d.1: DONE — boundary knee (rho_grid[0] or rho_grid[-1]) set to rho=None, knee_status="undefined" in engine/booking/sweep.py; added tests/test_booking_sweep.py; pytest 54/54 passed.
+P2d.2: DONE — added window_burstiness (requests_per_created_day, pmr_day=2.8569, note) and preserved knee_status in scripts/precompute_booking.py; re-ran precompute; pytest 54/54 passed.
