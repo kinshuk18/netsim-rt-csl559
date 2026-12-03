@@ -23,6 +23,7 @@ from engine.policies.base import list_available_policies
 from server.cache import get_cache
 from server.presets_data import get_presets, get_preset_by_id
 from server.booking_api import router as booking_router
+from server.live.api import router as live_router
 
 app = FastAPI(
     title="NetSim-RT API",
@@ -320,6 +321,7 @@ def get_validation():
 
 
 app.include_router(booking_router)
+app.include_router(live_router)
 
 
 # Static files mount for Frontend
