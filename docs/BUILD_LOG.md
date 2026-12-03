@@ -35,3 +35,11 @@ One line per completed step: time (IST) | step | commit | result.
 13:22 | RT8.5 | a7c7ace | smoke_ui.py: 5 pages x 390x844/1366x768, no console errors, no horizontal scroll; ui_screenshots.py + 9 PNGs
 13:22 | TEST | - | pytest: 84 passed, 3 skipped; smoke_ui.py all PASS; emoji grep 0; gradient/backdrop-filter/googleapis/cdn grep 0
 13:22 | NOTE | - | smoke test lives in scripts/smoke_ui.py (not tests/), so the diff includes that path
+14:05 | RT9.1 | 4b9ac18 | Book without a sale: 'Sale not open yet', flow paragraph, organiser link; tiers not shown (API exposes them only with a sale)
+14:05 | RT9.2 | 76cc9c9 | Control Room: locked = token box only; Start demo sale / Replay real peak day; numbers under Advanced parameters
+14:05 | RT9.3 | 2e5f083 | Trace Analysis: sale list name + mode + start time, newest first, per-figure empty states
+14:05 | RT9.4 | 569b631 | help.html (How to use) in the header
+14:05 | RT9.5 | 07f10ad | Compare tables fit 1366 px (no inner or page scroll)
+14:05 | RT9.6 | 892033f | report: UI figure (Book confirmed + Control Room replay), report_overleaf.zip rebuilt, escape grep 0
+14:05 | RT9.7 | 101d3f9 | screenshots book_no_sale, control_locked, help; desktop shots regenerated (new header tab)
+14:05 | TEST | - | pytest: 84 passed, 3 skipped; smoke_ui.py all PASS (6 pages x 2 sizes); emoji grep 0; gradient/backdrop-filter/googleapis/cdn grep 0
