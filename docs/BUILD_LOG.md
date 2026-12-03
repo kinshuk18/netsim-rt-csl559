@@ -28,3 +28,10 @@ One line per completed step: time (IST) | step | commit | result.
 18:19 | RT7.6 | 1bbde51 | capture fallback sentence via \capturedParagraph; no TODO_CAPTURE
 18:19 | RT7.7 | 593789a | report: unqualified DES timing removed, bib exact, no collapsed row breaks, no QR/crash claims, zip rebuilt
 18:19 | TEST | - | pytest: 84 passed, 3 skipped (Windows sandbox fork test; 2x 'processed data not in CI')
+13:22 | RT8.1 | 4a02e51 | css/site.css shared stylesheet, shared header/footer + echarts theme in live-common.js; live.css deleted (only file with gradients)
+13:22 | RT8.2 | e69e8bc | Book page redesign (markup/render only; book.js state, API calls, IDs unchanged)
+13:22 | RT8.3 | a2ed0f7 | Control Room: KPI strip, captioned charts, consistency table, Operator panel, replay confirm + progress
+13:22 | RT8.4 | 90d8cbf | Trace Analysis, Compare, Lab on shared theme; lab style.css light palette, no gradients
+13:22 | RT8.5 | a7c7ace | smoke_ui.py: 5 pages x 390x844/1366x768, no console errors, no horizontal scroll; ui_screenshots.py + 9 PNGs
+13:22 | TEST | - | pytest: 84 passed, 3 skipped; smoke_ui.py all PASS; emoji grep 0; gradient/backdrop-filter/googleapis/cdn grep 0
+13:22 | NOTE | - | smoke test lives in scripts/smoke_ui.py (not tests/), so the diff includes that path
