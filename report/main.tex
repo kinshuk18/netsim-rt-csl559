@@ -228,7 +228,7 @@ Table~\ref{tab:csd-themes} maps the course themes to the project; themes we did 
 \textbf{Simulator results.} Across a sweep of offered load $\rho=\lambda\mathbb{E}[P]/G$ in the default window, the unmanaged race rejects 23.2\% of eligible requests at $\rho=0.7$ and never fills the pool at $\rho\ge2$, whereas every queue-based strategy always sells out; the leaky bucket does so with 1.5--2.4$\times$ the $p_{99}$ waiting time of the virtual queue. Breaking points lie in $(0.63,0.80]$ because real arrivals are bursty. Details are in Appendix~\ref{app:des}.
 
 \subsection{Performance}
-The live server handled up to \maxInflight{} concurrent replay clients on one worker on a laptop; the worst $p_{95}$ client-side join latency over all replays was \joinPninetyfive\,ms. A replay's throughput was bounded by the modelled gateways ($G/\mathbb{E}[P]=8$ payments per second), not by the server. A single DES run of the default scenario takes 131--225\,ms.
+The live server handled up to \maxInflight{} concurrent replay clients on one worker on a laptop; the worst $p_{95}$ client-side join latency over all replays was \joinPninetyfive\,ms. A replay's throughput was bounded by the modelled gateways ($G/\mathbb{E}[P]=8$ payments per second), not by the server.
 
 %% =====================================================================
 \section{Discussion and Limitations}
