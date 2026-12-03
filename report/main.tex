@@ -20,29 +20,26 @@
 \begin{document}
 
 %% =================== TITLE & AUTHOR BLOCK =========================
-\title{[Project Title]}
-\subtitle{[Report Subtitle, if applicable]}
+\title{BookSim: A Trace-Driven Simulator for Comparing Slot-Booking Strategies under Surge Demand}
+\subtitle{CSL559 Computer Systems Design -- Sub-theme 5: Booking Simulator and Trace Analysis}
 
-\author{[Full Name(s) of Author(s)]}
-\affiliation{%
-  \institution{[Institution / Department]}
-  \city{[City]}
-  \country{[Country]}}
-\email{[Contact Email]}
-
-% Add additional author, affiliation, and email blocks if required.
-\renewcommand{\shortauthors}{[Author Surname(s)]}
+\author{Kinshuk Gupta}
+\affiliation{\institution{Indian Institute of Technology Bhilai}\city{Durg}\country{India}}
+\email{kinshukg@iitbhilai.ac.in}
+\author{Maloth Madhu}
+\affiliation{\institution{Indian Institute of Technology Bhilai}\city{Durg}\country{India}}
+\email{malothm@iitbhilai.ac.in}
+\author{Bhukya Raju}
+\affiliation{\institution{Indian Institute of Technology Bhilai}\city{Durg}\country{India}}
+\email{bhukyar@iitbhilai.ac.in}
+\renewcommand{\shortauthors}{Gupta, Madhu and Raju}
 
 %% =================== ABSTRACT ======================================
 \begin{abstract}
-\textit{[FILL IN -- approximately 150--250 words.]}
-Summarize the problem or topic, the objectives, the approach or
-methodology, the main components or activities undertaken, the key
-results, and the principal conclusions. The abstract should give
-readers a clear overview of the complete report.
+Booking systems break under demand surges in ways that are hard to study on live services. We present BookSim, a reproducible, trace-driven simulator for slot-booking systems. BookSim replays a real booking trace, the public Hotel Booking Demand dataset (119,390 bookings from two hotels), through a discrete-event model with limited seats, a fixed pool of payment gateways, and payment outcomes replayed from the real booking outcomes. It implements five strategies: an unmanaged first-come race, a virtual queue, a payment queue, a leaky bucket, and a user-defined strategy executed in an AST-sandboxed environment. A seat is confirmed only after successful payment, and automated tests check that no seat is allocated twice. A surge sweep scales the offered load and locates inflection and breaking points per strategy. In the default scenario (four requests per seat), the unmanaged race rejects 23\% of eligible requests at offered load $\rho=0.7$ and 66\% at $\rho=2$, and fails to sell out at $\rho\ge 2$, whereas every queue-based strategy always sells out. The leaky bucket does so with 1.5--2.4$\times$ the $p_{99}$ waiting time of the virtual queue. The virtual and payment queues are indistinguishable unless payment sessions expire; with a tight session deadline the payment queue fills only 42\% of its seats. We state the limits of the data openly: the trace has day-level timestamps, cancellation is a proxy for payment non-completion, and payment duration is a model parameter.
 \end{abstract}
 
-\keywords{discrete-event simulation, queueing theory, scheduling policies, HTTP workloads, phase transitions}
+\keywords{booking systems, discrete-event simulation, trace-driven evaluation, virtual queue, leaky bucket, surge protection}
 
 \maketitle
 
