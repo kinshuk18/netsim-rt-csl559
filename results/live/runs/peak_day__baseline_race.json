@@ -1,0 +1,130 @@
+{
+  "sale_id": "S33c069",
+  "source": "peak_day",
+  "trace": {
+    "created_day_start": 480,
+    "created_day_end": 480,
+    "days": 1,
+    "created_date": "2014-10-17",
+    "source": "peak_day",
+    "kind": "hotel",
+    "hotel": "City Hotel",
+    "room_type": "A",
+    "n": 2509,
+    "paying": 184,
+    "cancel_rate": 0.9266640095655639,
+    "span_real_s": 86400.0
+  },
+  "mode": "baseline_race",
+  "params": {
+    "seats": 92,
+    "gateways": 8,
+    "hold_timeout_s": 10.0,
+    "pay_mean_s": 1.0,
+    "pay_cv": 0.5,
+    "leak_k": 5,
+    "leak_dt_s": 3.75,
+    "compress_s": 150.0,
+    "kappa": 576.0,
+    "max_attempts": 1,
+    "seed": 42,
+    "payment_latency": "modelled lognormal"
+  },
+  "replay_wall_s": 151.83522272109985,
+  "client": {
+    "join_ms": {
+      "p50": 3.4746999999697437,
+      "p95": 6.355100000109815,
+      "p99": 7.8261279999787865,
+      "max": 40.0022000003446,
+      "n": 2509
+    },
+    "pay_ms": {
+      "p50": 2.395049999904586,
+      "p95": 4.7583599999597945,
+      "p99": 6.357708999530584,
+      "max": 8.709400000043388,
+      "n": 1192
+    },
+    "start_lag_ms": {
+      "p50": 7.947381305712042,
+      "p95": 15.014072629855946,
+      "p99": 15.936077245423805,
+      "max": 50.744581980325165,
+      "n": 2509
+    },
+    "max_inflight": 10,
+    "errors": {},
+    "completed": 2509
+  },
+  "live": {
+    "confirmed": 90,
+    "outcomes": {
+      "reject_busy": 1317,
+      "pay_failed": 1102,
+      "confirmed": 90
+    },
+    "time_to_sell_out_s": null,
+    "wait_s": {
+      "p50": 0.0,
+      "p95": 0.00437260000000208,
+      "p99": 0.006204839999998488,
+      "mean": 0.0014010498206457969,
+      "n": 2509
+    },
+    "admit_wait_s": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0,
+      "mean": 0.0,
+      "n": 1192
+    },
+    "max_queue": 1,
+    "gateway_utilisation": 0.9338239652770242,
+    "jain_cohort_success": 0.605061982969877,
+    "audit": {
+      "oversell": 0,
+      "double_booking": 0,
+      "confirm_without_payment": 0,
+      "confirm_after_expiry": 0,
+      "unrefunded_late_payment": 0,
+      "multiple_terminal": 0,
+      "missing_terminal": 0,
+      "gateway_over_limit": 0,
+      "leak_over_release": 0,
+      "fifo_inversion": 0
+    },
+    "engine_violations": {
+      "oversell": 0,
+      "double_booking": 0,
+      "confirm_without_payment": 0,
+      "confirm_after_expiry": 0,
+      "unrefunded_late_payment": 0,
+      "multiple_terminal": 0,
+      "gateway_over_limit": 0,
+      "leak_over_release": 0,
+      "fifo_inversion": 0,
+      "db_unique_violation": 0
+    }
+  },
+  "des": {
+    "confirmed": 88,
+    "pay_failed": 1114,
+    "timed_out": 0,
+    "rejected_busy": 1307,
+    "rejected_sold_out": 0,
+    "sell_out_time_s": null,
+    "wait_s": {
+      "p50": 0.0,
+      "p95": 0.0,
+      "p99": 0.0
+    },
+    "max_queue": 0,
+    "jain_customer_type_success": 0.6073121054017194
+  },
+  "per_request_agreement": {
+    "same_outcome": 2125,
+    "n": 2509,
+    "rate": 0.8469509764846552
+  }
+}

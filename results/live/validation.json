@@ -1,0 +1,218 @@
+{
+  "metric_definitions": {
+    "fill_time": "time from first arrival to the last seat confirmed (s)",
+    "wait_p95": "95th percentile of time from arrival to payment start (DES definition), s",
+    "rejects": "reject_busy + reject_sold_out",
+    "rel_diff": "(live - des) / des"
+  },
+  "runs": [
+    {
+      "regime": "peak_day",
+      "mode": "baseline_race",
+      "sale_id": "S33c069",
+      "fill_time": {
+        "live": null,
+        "des": null,
+        "rel_diff": null
+      },
+      "wait_p95": {
+        "live": 0.00437260000000208,
+        "des": 0.0,
+        "rel_diff": null
+      },
+      "rejects": {
+        "live": 1317,
+        "des": 1307,
+        "rel_diff": 0.0076511094108645756
+      },
+      "confirmed": {
+        "live": 90,
+        "des": 88
+      },
+      "per_request_agreement": 0.8469509764846552
+    },
+    {
+      "regime": "peak_day",
+      "mode": "virtual_queue",
+      "sale_id": "S11cdc7",
+      "fill_time": {
+        "live": 278.157705,
+        "des": 274.1023848215243,
+        "rel_diff": 0.01479491023442296
+      },
+      "wait_p95": {
+        "live": 139.2942556,
+        "des": 135.7878902672042,
+        "rel_diff": 0.02582237139037924
+      },
+      "rejects": {
+        "live": 275,
+        "des": 275,
+        "rel_diff": 0.0
+      },
+      "confirmed": {
+        "live": 92,
+        "des": 92
+      },
+      "per_request_agreement": 1.0
+    },
+    {
+      "regime": "peak_day",
+      "mode": "payment_queue",
+      "sale_id": "S4fb1a7",
+      "fill_time": {
+        "live": 248.87506,
+        "des": 247.53543907003302,
+        "rel_diff": 0.005411834907356284
+      },
+      "wait_p95": {
+        "live": 109.12294639999999,
+        "des": 108.32289048367986,
+        "rel_diff": 0.007385843497600086
+      },
+      "rejects": {
+        "live": 252,
+        "des": 252,
+        "rel_diff": 0.0
+      },
+      "confirmed": {
+        "live": 92,
+        "des": 92
+      },
+      "per_request_agreement": 0.9824631327222001
+    },
+    {
+      "regime": "peak_day",
+      "mode": "leaky_bucket",
+      "sale_id": "S15767a",
+      "fill_time": {
+        "live": 279.096769,
+        "des": 275.37327416860506,
+        "rel_diff": 0.0135216274805053
+      },
+      "wait_p95": {
+        "live": 140.2270864,
+        "des": 137.05900557571192,
+        "rel_diff": 0.023114722093456375
+      },
+      "rejects": {
+        "live": 275,
+        "des": 275,
+        "rel_diff": 0.0
+      },
+      "confirmed": {
+        "live": 92,
+        "des": 92
+      },
+      "per_request_agreement": 1.0
+    },
+    {
+      "regime": "default_window",
+      "mode": "baseline_race",
+      "sale_id": "S276319",
+      "fill_time": {
+        "live": null,
+        "des": null,
+        "rel_diff": null
+      },
+      "wait_p95": {
+        "live": 0.003972249999993238,
+        "des": 0.0,
+        "rel_diff": null
+      },
+      "rejects": {
+        "live": 1061,
+        "des": 1063,
+        "rel_diff": -0.0018814675446848542
+      },
+      "confirmed": {
+        "live": 362,
+        "des": 360
+      },
+      "per_request_agreement": 0.856347438752784
+    },
+    {
+      "regime": "default_window",
+      "mode": "virtual_queue",
+      "sale_id": "Se4e308",
+      "fill_time": {
+        "live": 100.828926,
+        "des": 99.0518613945866,
+        "rel_diff": 0.017940749223623587
+      },
+      "wait_p95": {
+        "live": 39.151666999999996,
+        "des": 37.91492813552334,
+        "rel_diff": 0.03261878434942695
+      },
+      "rejects": {
+        "live": 997,
+        "des": 997,
+        "rel_diff": 0.0
+      },
+      "confirmed": {
+        "live": 446,
+        "des": 446
+      },
+      "per_request_agreement": 1.0
+    },
+    {
+      "regime": "default_window",
+      "mode": "payment_queue",
+      "sale_id": "S299b8c",
+      "fill_time": {
+        "live": 192.196583,
+        "des": 188.08245114322077,
+        "rel_diff": 0.021874086772967535
+      },
+      "wait_p95": {
+        "live": 32.88685024999999,
+        "des": 34.52996704626923,
+        "rel_diff": -0.04758524078715475
+      },
+      "rejects": {
+        "live": 17,
+        "des": 52,
+        "rel_diff": -0.6730769230769231
+      },
+      "confirmed": {
+        "live": 446,
+        "des": 446
+      },
+      "per_request_agreement": 0.9432071269487751
+    },
+    {
+      "regime": "default_window",
+      "mode": "leaky_bucket",
+      "sale_id": "S1213c8",
+      "fill_time": {
+        "live": 101.147755,
+        "des": 99.71199767461087,
+        "rel_diff": 0.014399042832081503
+      },
+      "wait_p95": {
+        "live": 39.445088,
+        "des": 38.57233045234817,
+        "rel_diff": 0.022626518476243605
+      },
+      "rejects": {
+        "live": 997,
+        "des": 997,
+        "rel_diff": 0.0
+      },
+      "confirmed": {
+        "live": 446,
+        "des": 446
+      },
+      "per_request_agreement": 1.0
+    }
+  ],
+  "summary": {
+    "n_runs": 8,
+    "mean_abs_rel_diff_fill_time": 0.014657041908492862,
+    "mean_abs_rel_diff_wait_p95": 0.026525580099043503,
+    "mean_abs_rel_diff_rejects": 0.08532618750405907,
+    "mean_per_request_agreement": 0.9536210843635518,
+    "virtual_time_equivalence": "tests/test_live_engine.py::test_des_equivalence_real_slice: identical per-request outcomes (400 real requests x 4 modes) when the live core runs in virtual time"
+  }
+}
