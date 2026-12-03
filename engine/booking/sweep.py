@@ -137,6 +137,17 @@ def _detect_knee(
             "reason": "KneeLocator returned None for convex increasing wait_p99 vs rho",
         }
     idx = int(np.argmin(np.abs(x_rho - float(knee_x))))
+    if (
+        idx == 0
+        or idx == len(x_rho) - 1
+        or bool(np.isclose(float(knee_x), float(x_rho[0]), rtol=1e-9, atol=1e-12))
+        or bool(np.isclose(float(knee_x), float(x_rho[-1]), rtol=1e-9, atol=1e-12))
+    ):
+        return {
+            "rho": None,
+            "knee_status": "undefined",
+            "reason": "boundary artifact: wait_p99 saturates after sell-out; no interior convex knee",
+        }
     pt = points[idx]
     return {
         "rho": pt["rho_analytic"],
