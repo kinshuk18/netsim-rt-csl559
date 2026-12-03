@@ -167,10 +167,14 @@
         headers: { "Idempotency-Key": RT.newKey() },
       });
       failNext = false;
+      const box = $("failtoggle");
+      if (box) box.checked = false;
       onTicket(res.ticket);
     } catch (e) {
       if (e.body && e.body.ticket) onTicket(e.body.ticket);
       else showError(e.message, e.status);
+    } finally {
+      if (btn && btn.isConnected) btn.disabled = !!(ticket && ticket.paying);
     }
   }
 
@@ -272,40 +276,48 @@
       const declined = !paying && t.attempts > 0;
       setStep(paying || declined ? "payment" : "held");
       const price = "€" + RT.fmt(t.price_eur, 2);
-      c.innerHTML = `
-        <span class="tag held">Room held for you</span>
-        <div class="hold-box">
-          <div class="grow">
-            <div class="label">Held</div>
-            <div style="font-weight:700;font-size:16px">${RT.esc(tierName(t.tier_assigned))}, room ${RT.esc(t.seat_id)}</div>
-            ${t.tier_assigned !== t.tier_req ? `<div class="xsmall muted">You asked for ${RT.esc(tierName(t.tier_req))}; it was full, so the next free type was held.</div>` : ""}
-            <div class="small muted">${price} per night (median ADR)</div>
+      // Updates arrive about once a second. Rebuild only when the hold changes, so Demo controls stays open and
+      // the buttons are not replaced mid-click. The key sits on the rendered node: other writes to the card drop it.
+      const key = [t.ticket_id, t.status, paying, t.attempts, t.attempts_left, t.seat_id].join("|");
+      if (!c.firstElementChild || c.firstElementChild.holdKey !== key) {
+        const demo = c.querySelector("details.disclosure");
+        const demoOpen = demo ? demo.open : failNext;
+        c.innerHTML = `
+          <span class="tag held">Room held for you</span>
+          <div class="hold-box">
+            <div class="grow">
+              <div class="label">Held</div>
+              <div style="font-weight:700;font-size:16px">${RT.esc(tierName(t.tier_assigned))}, room ${RT.esc(t.seat_id)}</div>
+              ${t.tier_assigned !== t.tier_req ? `<div class="xsmall muted">You asked for ${RT.esc(tierName(t.tier_req))}; it was full, so the next free type was held.</div>` : ""}
+              <div class="small muted">${price} per night (median ADR)</div>
+            </div>
+            <div style="text-align:right"><div class="label">Time left</div><div class="countdown" id="cd">--:--</div></div>
           </div>
-          <div style="text-align:right"><div class="label">Time left</div><div class="countdown" id="cd">--:--</div></div>
-        </div>
-        <div class="meter" id="cdmeter"><div id="cdbar" style="width:100%"></div></div>
-        ${declined ? `<div class="alert bad" role="alert"><b>Payment declined</b>The gateway declined attempt ${t.attempts}.
-          ${t.attempts_left} attempt${t.attempts_left === 1 ? "" : "s"} left before the hold is released.</div>` : ""}
-        <div class="checkout">
-          <div class="co-head"><span>Checkout</span><span class="xsmall muted" style="font-weight:500">Demo payment gateway - no real money is charged</span></div>
-          <div class="co-body">
-            <div class="co-total"><span>Total</span><b>${price}</b></div>
-            <button class="btn block lg" id="pay-btn" ${paying ? "disabled" : ""}>
-              ${paying ? '<span class="spinner"></span>Processing payment...' : (declined ? "Retry payment " : "Pay ") + price}</button>
-            <div class="xsmall muted">Attempts left: <b>${t.attempts_left}</b>. The room is confirmed only after a successful payment.
-              Gateway latency is modelled, not real.</div>
-            <details class="disclosure"${failNext ? " open" : ""}>
-              <summary>Demo controls</summary>
-              <div class="disclosure-body">
-                <label class="check"><input type="checkbox" id="failtoggle" ${failNext ? "checked" : ""}> Simulate a declined payment</label>
-              </div>
-            </details>
+          <div class="meter" id="cdmeter"><div id="cdbar" style="width:100%"></div></div>
+          ${declined ? `<div class="alert bad" role="alert"><b>Payment declined</b>The gateway declined attempt ${t.attempts}.
+            ${t.attempts_left} attempt${t.attempts_left === 1 ? "" : "s"} left before the hold is released.</div>` : ""}
+          <div class="checkout">
+            <div class="co-head"><span>Checkout</span><span class="xsmall muted" style="font-weight:500">Demo payment gateway - no real money is charged</span></div>
+            <div class="co-body">
+              <div class="co-total"><span>Total</span><b>${price}</b></div>
+              <button class="btn block lg" id="pay-btn" ${paying ? "disabled" : ""}>
+                ${paying ? '<span class="spinner"></span>Processing payment...' : (declined ? "Retry payment " : "Pay ") + price}</button>
+              <div class="xsmall muted">Attempts left: <b>${t.attempts_left}</b>. The room is confirmed only after a successful payment.
+                Gateway latency is modelled, not real.</div>
+              <details class="disclosure"${demoOpen ? " open" : ""}>
+                <summary>Demo controls</summary>
+                <div class="disclosure-body">
+                  <label class="check"><input type="checkbox" id="failtoggle" ${failNext ? "checked" : ""}> Simulate a declined payment</label>
+                </div>
+              </details>
+            </div>
           </div>
-        </div>
-        <button class="btn link" id="leave-btn" style="margin-top:8px">Release this room</button>`;
-      $("failtoggle").onchange = (e) => { failNext = e.target.checked; };
-      $("pay-btn").onclick = pay;
-      $("leave-btn").onclick = leave;
+          <button class="btn link" id="leave-btn" style="margin-top:8px">Release this room</button>`;
+        $("failtoggle").onchange = (e) => { failNext = e.target.checked; };
+        $("pay-btn").onclick = pay;
+        $("leave-btn").onclick = leave;
+        c.firstElementChild.holdKey = key;
+      }
       const total = sale ? sale.params.hold_timeout_s : 60;
       const t0 = performance.now();
       const left0 = t.hold_left_s || 0;

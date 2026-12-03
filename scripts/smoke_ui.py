@@ -197,6 +197,54 @@ def run_smoke() -> int:
                 ctx.close()
             print("PASS: 6 pages x (390x844, 1366x768): no console errors, no horizontal scroll")
 
+            # Check 7b: the held panel survives live updates (Demo controls, declined payment, retry)
+            body = json.dumps({"name": "Smoke decline sale", "mode": "virtual_queue", "seats": 12, "gateways": 2,
+                               "pay_mean_s": 0.3, "hold_timeout_s": 30}).encode()
+            req = Request(f"{base_url}/api/live/sales", data=body, method="POST",
+                          headers={"Content-Type": "application/json", "X-Admin-Token": token})
+            decline_id = json.loads(urlopen(req, timeout=10).read())["sale_id"]
+            guest = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+            gp = guest.new_page()
+            gp.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            gp.on("pageerror", lambda err: page_errors.append(str(err)))
+            gp.goto(base_url + "/", wait_until="domcontentloaded")
+            gp.locator("#join-btn").wait_for(state="visible", timeout=8000)
+            gp.locator("#join-btn").click()
+            gp.locator("#pay-btn").wait_for(state="visible", timeout=8000)
+            gp.locator("#state-card summary").click()
+            gp.evaluate("window.__payBtn = document.getElementById('pay-btn')")
+            countdown_before = gp.locator("#cd").inner_text()
+            gp.wait_for_timeout(3000)
+            if not gp.evaluate("document.querySelector('#state-card details').open"):
+                print("FAIL: Demo controls collapsed while the room was held")
+                return 1
+            if not gp.evaluate("window.__payBtn === document.getElementById('pay-btn')"):
+                print("FAIL: Pay button was recreated while nothing about the hold changed")
+                return 1
+            if gp.locator("#cd").inner_text() == countdown_before:
+                print(f"FAIL: Hold countdown did not move (stuck at {countdown_before})")
+                return 1
+            print("PASS: Demo controls stay open for 3 s; Pay button kept; countdown running")
+            gp.locator("#failtoggle").check()
+            gp.wait_for_timeout(1500)
+            if not gp.locator("#failtoggle").is_checked():
+                print("FAIL: Declined-payment toggle was reset before paying")
+                return 1
+            gp.locator("#pay-btn").click()
+            gp.locator("#state-card .alert.bad", has_text="Payment declined").wait_for(state="visible", timeout=8000)
+            if gp.locator("#failtoggle").is_checked():
+                print("FAIL: Declined-payment toggle stayed ticked after it was used")
+                return 1
+            print("PASS: Ticked toggle gives the declined-payment state")
+            gp.locator("#pay-btn:not([disabled])", has_text="Retry payment").click()
+            gp.locator(".ticket .bid").wait_for(state="visible", timeout=10000)
+            bid = gp.locator(".ticket .bid").inner_text()
+            if not bid.startswith("BK-" + decline_id):
+                print(f"FAIL: Retry without the toggle did not confirm (got {bid!r})")
+                return 1
+            print(f"PASS: Retry without the toggle confirmed ({bid})")
+            guest.close()
+
             # Check 8: Console / page errors (allow only 503 status error if dataset is absent)
             unexpected_console = [
                 e for e in console_errors
