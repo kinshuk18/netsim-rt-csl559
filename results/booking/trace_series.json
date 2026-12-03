@@ -1,0 +1,2678 @@
+{
+  "hotels": {
+    "City Hotel": {
+      "n_requests": 79330,
+      "total_capacity": 325,
+      "requests_per_created_day_weekly": [
+        {
+          "date": "2014-10-19",
+          "requests": 2509
+        },
+        {
+          "date": "2014-10-26",
+          "requests": 0
+        },
+        {
+          "date": "2014-11-02",
+          "requests": 0
+        },
+        {
+          "date": "2014-11-09",
+          "requests": 0
+        },
+        {
+          "date": "2014-11-16",
+          "requests": 0
+        },
+        {
+          "date": "2014-11-23",
+          "requests": 0
+        },
+        {
+          "date": "2014-11-30",
+          "requests": 0
+        },
+        {
+          "date": "2014-12-07",
+          "requests": 0
+        },
+        {
+          "date": "2014-12-14",
+          "requests": 0
+        },
+        {
+          "date": "2014-12-21",
+          "requests": 0
+        },
+        {
+          "date": "2014-12-28",
+          "requests": 0
+        },
+        {
+          "date": "2015-01-04",
+          "requests": 133
+        },
+        {
+          "date": "2015-01-11",
+          "requests": 0
+        },
+        {
+          "date": "2015-01-18",
+          "requests": 0
+        },
+        {
+          "date": "2015-01-25",
+          "requests": 29
+        },
+        {
+          "date": "2015-02-01",
+          "requests": 138
+        },
+        {
+          "date": "2015-02-08",
+          "requests": 11
+        },
+        {
+          "date": "2015-02-15",
+          "requests": 37
+        },
+        {
+          "date": "2015-02-22",
+          "requests": 292
+        },
+        {
+          "date": "2015-03-01",
+          "requests": 114
+        },
+        {
+          "date": "2015-03-08",
+          "requests": 180
+        },
+        {
+          "date": "2015-03-15",
+          "requests": 146
+        },
+        {
+          "date": "2015-03-22",
+          "requests": 84
+        },
+        {
+          "date": "2015-03-29",
+          "requests": 88
+        },
+        {
+          "date": "2015-04-05",
+          "requests": 40
+        },
+        {
+          "date": "2015-04-12",
+          "requests": 256
+        },
+        {
+          "date": "2015-04-19",
+          "requests": 77
+        },
+        {
+          "date": "2015-04-26",
+          "requests": 119
+        },
+        {
+          "date": "2015-05-03",
+          "requests": 75
+        },
+        {
+          "date": "2015-05-10",
+          "requests": 25
+        },
+        {
+          "date": "2015-05-17",
+          "requests": 42
+        },
+        {
+          "date": "2015-05-24",
+          "requests": 95
+        },
+        {
+          "date": "2015-05-31",
+          "requests": 16
+        },
+        {
+          "date": "2015-06-07",
+          "requests": 3
+        },
+        {
+          "date": "2015-06-14",
+          "requests": 3
+        },
+        {
+          "date": "2015-06-21",
+          "requests": 74
+        },
+        {
+          "date": "2015-06-28",
+          "requests": 23
+        },
+        {
+          "date": "2015-07-05",
+          "requests": 1113
+        },
+        {
+          "date": "2015-07-12",
+          "requests": 2316
+        },
+        {
+          "date": "2015-07-19",
+          "requests": 319
+        },
+        {
+          "date": "2015-07-26",
+          "requests": 559
+        },
+        {
+          "date": "2015-08-02",
+          "requests": 191
+        },
+        {
+          "date": "2015-08-09",
+          "requests": 519
+        },
+        {
+          "date": "2015-08-16",
+          "requests": 639
+        },
+        {
+          "date": "2015-08-23",
+          "requests": 772
+        },
+        {
+          "date": "2015-08-30",
+          "requests": 399
+        },
+        {
+          "date": "2015-09-06",
+          "requests": 609
+        },
+        {
+          "date": "2015-09-13",
+          "requests": 595
+        },
+        {
+          "date": "2015-09-20",
+          "requests": 616
+        },
+        {
+          "date": "2015-09-27",
+          "requests": 467
+        },
+        {
+          "date": "2015-10-04",
+          "requests": 1074
+        },
+        {
+          "date": "2015-10-11",
+          "requests": 281
+        },
+        {
+          "date": "2015-10-18",
+          "requests": 502
+        },
+        {
+          "date": "2015-10-25",
+          "requests": 563
+        },
+        {
+          "date": "2015-11-01",
+          "requests": 364
+        },
+        {
+          "date": "2015-11-08",
+          "requests": 1328
+        },
+        {
+          "date": "2015-11-15",
+          "requests": 494
+        },
+        {
+          "date": "2015-11-22",
+          "requests": 358
+        },
+        {
+          "date": "2015-11-29",
+          "requests": 382
+        },
+        {
+          "date": "2015-12-06",
+          "requests": 693
+        },
+        {
+          "date": "2015-12-13",
+          "requests": 849
+        },
+        {
+          "date": "2015-12-20",
+          "requests": 682
+        },
+        {
+          "date": "2015-12-27",
+          "requests": 591
+        },
+        {
+          "date": "2016-01-03",
+          "requests": 683
+        },
+        {
+          "date": "2016-01-10",
+          "requests": 1553
+        },
+        {
+          "date": "2016-01-17",
+          "requests": 1031
+        },
+        {
+          "date": "2016-01-24",
+          "requests": 1094
+        },
+        {
+          "date": "2016-01-31",
+          "requests": 907
+        },
+        {
+          "date": "2016-02-07",
+          "requests": 1269
+        },
+        {
+          "date": "2016-02-14",
+          "requests": 1303
+        },
+        {
+          "date": "2016-02-21",
+          "requests": 855
+        },
+        {
+          "date": "2016-02-28",
+          "requests": 1203
+        },
+        {
+          "date": "2016-03-06",
+          "requests": 770
+        },
+        {
+          "date": "2016-03-13",
+          "requests": 650
+        },
+        {
+          "date": "2016-03-20",
+          "requests": 875
+        },
+        {
+          "date": "2016-03-27",
+          "requests": 986
+        },
+        {
+          "date": "2016-04-03",
+          "requests": 713
+        },
+        {
+          "date": "2016-04-10",
+          "requests": 854
+        },
+        {
+          "date": "2016-04-17",
+          "requests": 1187
+        },
+        {
+          "date": "2016-04-24",
+          "requests": 730
+        },
+        {
+          "date": "2016-05-01",
+          "requests": 450
+        },
+        {
+          "date": "2016-05-08",
+          "requests": 536
+        },
+        {
+          "date": "2016-05-15",
+          "requests": 590
+        },
+        {
+          "date": "2016-05-22",
+          "requests": 819
+        },
+        {
+          "date": "2016-05-29",
+          "requests": 838
+        },
+        {
+          "date": "2016-06-05",
+          "requests": 427
+        },
+        {
+          "date": "2016-06-12",
+          "requests": 454
+        },
+        {
+          "date": "2016-06-19",
+          "requests": 464
+        },
+        {
+          "date": "2016-06-26",
+          "requests": 507
+        },
+        {
+          "date": "2016-07-03",
+          "requests": 463
+        },
+        {
+          "date": "2016-07-10",
+          "requests": 555
+        },
+        {
+          "date": "2016-07-17",
+          "requests": 507
+        },
+        {
+          "date": "2016-07-24",
+          "requests": 389
+        },
+        {
+          "date": "2016-07-31",
+          "requests": 496
+        },
+        {
+          "date": "2016-08-07",
+          "requests": 612
+        },
+        {
+          "date": "2016-08-14",
+          "requests": 502
+        },
+        {
+          "date": "2016-08-21",
+          "requests": 579
+        },
+        {
+          "date": "2016-08-28",
+          "requests": 656
+        },
+        {
+          "date": "2016-09-04",
+          "requests": 645
+        },
+        {
+          "date": "2016-09-11",
+          "requests": 685
+        },
+        {
+          "date": "2016-09-18",
+          "requests": 627
+        },
+        {
+          "date": "2016-09-25",
+          "requests": 766
+        },
+        {
+          "date": "2016-10-02",
+          "requests": 556
+        },
+        {
+          "date": "2016-10-09",
+          "requests": 566
+        },
+        {
+          "date": "2016-10-16",
+          "requests": 743
+        },
+        {
+          "date": "2016-10-23",
+          "requests": 759
+        },
+        {
+          "date": "2016-10-30",
+          "requests": 703
+        },
+        {
+          "date": "2016-11-06",
+          "requests": 677
+        },
+        {
+          "date": "2016-11-13",
+          "requests": 610
+        },
+        {
+          "date": "2016-11-20",
+          "requests": 713
+        },
+        {
+          "date": "2016-11-27",
+          "requests": 1473
+        },
+        {
+          "date": "2016-12-04",
+          "requests": 642
+        },
+        {
+          "date": "2016-12-11",
+          "requests": 1158
+        },
+        {
+          "date": "2016-12-18",
+          "requests": 972
+        },
+        {
+          "date": "2016-12-25",
+          "requests": 619
+        },
+        {
+          "date": "2017-01-01",
+          "requests": 548
+        },
+        {
+          "date": "2017-01-08",
+          "requests": 1163
+        },
+        {
+          "date": "2017-01-15",
+          "requests": 1088
+        },
+        {
+          "date": "2017-01-22",
+          "requests": 1444
+        },
+        {
+          "date": "2017-01-29",
+          "requests": 1302
+        },
+        {
+          "date": "2017-02-05",
+          "requests": 1228
+        },
+        {
+          "date": "2017-02-12",
+          "requests": 1031
+        },
+        {
+          "date": "2017-02-19",
+          "requests": 881
+        },
+        {
+          "date": "2017-02-26",
+          "requests": 801
+        },
+        {
+          "date": "2017-03-05",
+          "requests": 575
+        },
+        {
+          "date": "2017-03-12",
+          "requests": 662
+        },
+        {
+          "date": "2017-03-19",
+          "requests": 445
+        },
+        {
+          "date": "2017-03-26",
+          "requests": 395
+        },
+        {
+          "date": "2017-04-02",
+          "requests": 511
+        },
+        {
+          "date": "2017-04-09",
+          "requests": 482
+        },
+        {
+          "date": "2017-04-16",
+          "requests": 266
+        },
+        {
+          "date": "2017-04-23",
+          "requests": 480
+        },
+        {
+          "date": "2017-04-30",
+          "requests": 573
+        },
+        {
+          "date": "2017-05-07",
+          "requests": 591
+        },
+        {
+          "date": "2017-05-14",
+          "requests": 490
+        },
+        {
+          "date": "2017-05-21",
+          "requests": 431
+        },
+        {
+          "date": "2017-05-28",
+          "requests": 330
+        },
+        {
+          "date": "2017-06-04",
+          "requests": 339
+        },
+        {
+          "date": "2017-06-11",
+          "requests": 205
+        },
+        {
+          "date": "2017-06-18",
+          "requests": 174
+        },
+        {
+          "date": "2017-06-25",
+          "requests": 231
+        },
+        {
+          "date": "2017-07-02",
+          "requests": 239
+        },
+        {
+          "date": "2017-07-09",
+          "requests": 217
+        },
+        {
+          "date": "2017-07-16",
+          "requests": 232
+        },
+        {
+          "date": "2017-07-23",
+          "requests": 139
+        },
+        {
+          "date": "2017-07-30",
+          "requests": 97
+        },
+        {
+          "date": "2017-08-06",
+          "requests": 143
+        },
+        {
+          "date": "2017-08-13",
+          "requests": 126
+        },
+        {
+          "date": "2017-08-20",
+          "requests": 82
+        },
+        {
+          "date": "2017-08-27",
+          "requests": 67
+        },
+        {
+          "date": "2017-09-03",
+          "requests": 17
+        }
+      ],
+      "lead_time_histogram": {
+        "bins": 30,
+        "bin_edges": [
+          0.0,
+          20.966666666666665,
+          41.93333333333333,
+          62.89999999999999,
+          83.86666666666666,
+          104.83333333333333,
+          125.79999999999998,
+          146.76666666666665,
+          167.73333333333332,
+          188.7,
+          209.66666666666666,
+          230.63333333333333,
+          251.59999999999997,
+          272.56666666666666,
+          293.5333333333333,
+          314.5,
+          335.46666666666664,
+          356.4333333333333,
+          377.4,
+          398.3666666666666,
+          419.3333333333333,
+          440.29999999999995,
+          461.26666666666665,
+          482.2333333333333,
+          503.19999999999993,
+          524.1666666666666,
+          545.1333333333333,
+          566.0999999999999,
+          587.0666666666666,
+          608.0333333333333,
+          629.0
+        ],
+        "counts": [
+          18851,
+          9621,
+          7443,
+          6328,
+          5851,
+          4430,
+          3976,
+          3708,
+          3332,
+          2305,
+          2036,
+          1295,
+          1595,
+          1931,
+          1487,
+          1269,
+          868,
+          537,
+          499,
+          431,
+          389,
+          364,
+          276,
+          70,
+          123,
+          51,
+          51,
+          51,
+          81,
+          81
+        ],
+        "n": 79330
+      },
+      "cancellation_rate": {
+        "overall": 0.41726963317786464,
+        "by_deposit_type": {
+          "No Deposit": 0.30468679449745645,
+          "Non Refund": 0.9981349082996581,
+          "Refundable": 0.7
+        },
+        "by_customer_type": {
+          "Contract": 0.48043478260869565,
+          "Group": 0.09897610921501707,
+          "Transient": 0.45616456804255606,
+          "Transient-Party": 0.28096694167195524
+        }
+      },
+      "positive_wait_days_histogram": {
+        "bins": 20,
+        "bin_edges": [
+          1.0,
+          20.5,
+          40.0,
+          59.5,
+          79.0,
+          98.5,
+          118.0,
+          137.5,
+          157.0,
+          176.5,
+          196.0,
+          215.5,
+          235.0,
+          254.5,
+          274.0,
+          293.5,
+          313.0,
+          332.5,
+          352.0,
+          371.5,
+          391.0
+        ],
+        "counts": [
+          338,
+          818,
+          848,
+          452,
+          339,
+          162,
+          25,
+          30,
+          127,
+          77,
+          36,
+          71,
+          35,
+          10,
+          0,
+          0,
+          15,
+          0,
+          0,
+          60
+        ],
+        "n": 3443,
+        "share_gt_0": 0.04340098323458969
+      },
+      "daily_occupancy_over_capacity_weekly": [
+        {
+          "date": "2015-07-05",
+          "occupancy_over_capacity": 0.10953846153846154
+        },
+        {
+          "date": "2015-07-12",
+          "occupancy_over_capacity": 0.06725274725274726
+        },
+        {
+          "date": "2015-07-19",
+          "occupancy_over_capacity": 0.1243956043956044
+        },
+        {
+          "date": "2015-07-26",
+          "occupancy_over_capacity": 0.10769230769230768
+        },
+        {
+          "date": "2015-08-02",
+          "occupancy_over_capacity": 0.10769230769230768
+        },
+        {
+          "date": "2015-08-09",
+          "occupancy_over_capacity": 0.2857142857142857
+        },
+        {
+          "date": "2015-08-16",
+          "occupancy_over_capacity": 0.450989010989011
+        },
+        {
+          "date": "2015-08-23",
+          "occupancy_over_capacity": 0.38329670329670323
+        },
+        {
+          "date": "2015-08-30",
+          "occupancy_over_capacity": 0.31999999999999995
+        },
+        {
+          "date": "2015-09-06",
+          "occupancy_over_capacity": 0.47296703296703296
+        },
+        {
+          "date": "2015-09-13",
+          "occupancy_over_capacity": 0.5595604395604397
+        },
+        {
+          "date": "2015-09-20",
+          "occupancy_over_capacity": 0.6171428571428572
+        },
+        {
+          "date": "2015-09-27",
+          "occupancy_over_capacity": 0.6303296703296704
+        },
+        {
+          "date": "2015-10-04",
+          "occupancy_over_capacity": 0.5002197802197802
+        },
+        {
+          "date": "2015-10-11",
+          "occupancy_over_capacity": 0.614945054945055
+        },
+        {
+          "date": "2015-10-18",
+          "occupancy_over_capacity": 0.545934065934066
+        },
+        {
+          "date": "2015-10-25",
+          "occupancy_over_capacity": 0.5274725274725275
+        },
+        {
+          "date": "2015-11-01",
+          "occupancy_over_capacity": 0.49626373626373627
+        },
+        {
+          "date": "2015-11-08",
+          "occupancy_over_capacity": 0.26769230769230773
+        },
+        {
+          "date": "2015-11-15",
+          "occupancy_over_capacity": 0.1810989010989011
+        },
+        {
+          "date": "2015-11-22",
+          "occupancy_over_capacity": 0.31384615384615383
+        },
+        {
+          "date": "2015-11-29",
+          "occupancy_over_capacity": 0.38109890109890104
+        },
+        {
+          "date": "2015-12-06",
+          "occupancy_over_capacity": 0.28703296703296705
+        },
+        {
+          "date": "2015-12-13",
+          "occupancy_over_capacity": 0.24527472527472524
+        },
+        {
+          "date": "2015-12-20",
+          "occupancy_over_capacity": 0.10549450549450548
+        },
+        {
+          "date": "2015-12-27",
+          "occupancy_over_capacity": 0.19736263736263737
+        },
+        {
+          "date": "2016-01-03",
+          "occupancy_over_capacity": 0.5327472527472528
+        },
+        {
+          "date": "2016-01-10",
+          "occupancy_over_capacity": 0.19736263736263734
+        },
+        {
+          "date": "2016-01-17",
+          "occupancy_over_capacity": 0.18021978021978022
+        },
+        {
+          "date": "2016-01-24",
+          "occupancy_over_capacity": 0.26549450549450554
+        },
+        {
+          "date": "2016-01-31",
+          "occupancy_over_capacity": 0.23912087912087912
+        },
+        {
+          "date": "2016-02-07",
+          "occupancy_over_capacity": 0.30593406593406597
+        },
+        {
+          "date": "2016-02-14",
+          "occupancy_over_capacity": 0.4474725274725276
+        },
+        {
+          "date": "2016-02-21",
+          "occupancy_over_capacity": 0.4123076923076924
+        },
+        {
+          "date": "2016-02-28",
+          "occupancy_over_capacity": 0.4206593406593406
+        },
+        {
+          "date": "2016-03-06",
+          "occupancy_over_capacity": 0.5072527472527473
+        },
+        {
+          "date": "2016-03-13",
+          "occupancy_over_capacity": 0.5652747252747252
+        },
+        {
+          "date": "2016-03-20",
+          "occupancy_over_capacity": 0.5652747252747253
+        },
+        {
+          "date": "2016-03-27",
+          "occupancy_over_capacity": 0.6228571428571428
+        },
+        {
+          "date": "2016-04-03",
+          "occupancy_over_capacity": 0.5635164835164835
+        },
+        {
+          "date": "2016-04-10",
+          "occupancy_over_capacity": 0.5635164835164835
+        },
+        {
+          "date": "2016-04-17",
+          "occupancy_over_capacity": 0.5942857142857143
+        },
+        {
+          "date": "2016-04-24",
+          "occupancy_over_capacity": 0.6268131868131868
+        },
+        {
+          "date": "2016-05-01",
+          "occupancy_over_capacity": 0.6127472527472528
+        },
+        {
+          "date": "2016-05-08",
+          "occupancy_over_capacity": 0.6254945054945055
+        },
+        {
+          "date": "2016-05-15",
+          "occupancy_over_capacity": 0.6369230769230769
+        },
+        {
+          "date": "2016-05-22",
+          "occupancy_over_capacity": 0.6650549450549451
+        },
+        {
+          "date": "2016-05-29",
+          "occupancy_over_capacity": 0.5868131868131868
+        },
+        {
+          "date": "2016-06-05",
+          "occupancy_over_capacity": 0.596043956043956
+        },
+        {
+          "date": "2016-06-12",
+          "occupancy_over_capacity": 0.6052747252747253
+        },
+        {
+          "date": "2016-06-19",
+          "occupancy_over_capacity": 0.5784615384615385
+        },
+        {
+          "date": "2016-06-26",
+          "occupancy_over_capacity": 0.5951648351648352
+        },
+        {
+          "date": "2016-07-03",
+          "occupancy_over_capacity": 0.6105494505494506
+        },
+        {
+          "date": "2016-07-10",
+          "occupancy_over_capacity": 0.6646153846153845
+        },
+        {
+          "date": "2016-07-17",
+          "occupancy_over_capacity": 0.6734065934065934
+        },
+        {
+          "date": "2016-07-24",
+          "occupancy_over_capacity": 0.6518681318681319
+        },
+        {
+          "date": "2016-07-31",
+          "occupancy_over_capacity": 0.654945054945055
+        },
+        {
+          "date": "2016-08-07",
+          "occupancy_over_capacity": 0.6663736263736263
+        },
+        {
+          "date": "2016-08-14",
+          "occupancy_over_capacity": 0.6883516483516484
+        },
+        {
+          "date": "2016-08-21",
+          "occupancy_over_capacity": 0.6786813186813188
+        },
+        {
+          "date": "2016-08-28",
+          "occupancy_over_capacity": 0.6799999999999999
+        },
+        {
+          "date": "2016-09-04",
+          "occupancy_over_capacity": 0.6619780219780219
+        },
+        {
+          "date": "2016-09-11",
+          "occupancy_over_capacity": 0.6773626373626372
+        },
+        {
+          "date": "2016-09-18",
+          "occupancy_over_capacity": 0.6685714285714287
+        },
+        {
+          "date": "2016-09-25",
+          "occupancy_over_capacity": 0.6676923076923077
+        },
+        {
+          "date": "2016-10-02",
+          "occupancy_over_capacity": 0.6452747252747253
+        },
+        {
+          "date": "2016-10-09",
+          "occupancy_over_capacity": 0.6619780219780219
+        },
+        {
+          "date": "2016-10-16",
+          "occupancy_over_capacity": 0.6378021978021977
+        },
+        {
+          "date": "2016-10-23",
+          "occupancy_over_capacity": 0.6268131868131868
+        },
+        {
+          "date": "2016-10-30",
+          "occupancy_over_capacity": 0.6720879120879121
+        },
+        {
+          "date": "2016-11-06",
+          "occupancy_over_capacity": 0.5925274725274725
+        },
+        {
+          "date": "2016-11-13",
+          "occupancy_over_capacity": 0.5863736263736264
+        },
+        {
+          "date": "2016-11-20",
+          "occupancy_over_capacity": 0.5775824175824177
+        },
+        {
+          "date": "2016-11-27",
+          "occupancy_over_capacity": 0.5068131868131868
+        },
+        {
+          "date": "2016-12-04",
+          "occupancy_over_capacity": 0.40483516483516485
+        },
+        {
+          "date": "2016-12-11",
+          "occupancy_over_capacity": 0.4672527472527473
+        },
+        {
+          "date": "2016-12-18",
+          "occupancy_over_capacity": 0.23208791208791207
+        },
+        {
+          "date": "2016-12-25",
+          "occupancy_over_capacity": 0.3397802197802198
+        },
+        {
+          "date": "2017-01-01",
+          "occupancy_over_capacity": 0.6373626373626374
+        },
+        {
+          "date": "2017-01-08",
+          "occupancy_over_capacity": 0.45626373626373623
+        },
+        {
+          "date": "2017-01-15",
+          "occupancy_over_capacity": 0.35560439560439555
+        },
+        {
+          "date": "2017-01-22",
+          "occupancy_over_capacity": 0.4479120879120879
+        },
+        {
+          "date": "2017-01-29",
+          "occupancy_over_capacity": 0.3696703296703296
+        },
+        {
+          "date": "2017-02-05",
+          "occupancy_over_capacity": 0.3551648351648352
+        },
+        {
+          "date": "2017-02-12",
+          "occupancy_over_capacity": 0.47560439560439566
+        },
+        {
+          "date": "2017-02-19",
+          "occupancy_over_capacity": 0.6241758241758243
+        },
+        {
+          "date": "2017-02-26",
+          "occupancy_over_capacity": 0.5736263736263736
+        },
+        {
+          "date": "2017-03-05",
+          "occupancy_over_capacity": 0.5964835164835165
+        },
+        {
+          "date": "2017-03-12",
+          "occupancy_over_capacity": 0.6329670329670328
+        },
+        {
+          "date": "2017-03-19",
+          "occupancy_over_capacity": 0.651868131868132
+        },
+        {
+          "date": "2017-03-26",
+          "occupancy_over_capacity": 0.6285714285714287
+        },
+        {
+          "date": "2017-04-02",
+          "occupancy_over_capacity": 0.6413186813186813
+        },
+        {
+          "date": "2017-04-09",
+          "occupancy_over_capacity": 0.6628571428571428
+        },
+        {
+          "date": "2017-04-16",
+          "occupancy_over_capacity": 0.6698901098901099
+        },
+        {
+          "date": "2017-04-23",
+          "occupancy_over_capacity": 0.6461538461538462
+        },
+        {
+          "date": "2017-04-30",
+          "occupancy_over_capacity": 0.6799999999999999
+        },
+        {
+          "date": "2017-05-07",
+          "occupancy_over_capacity": 0.6523076923076924
+        },
+        {
+          "date": "2017-05-14",
+          "occupancy_over_capacity": 0.6527472527472529
+        },
+        {
+          "date": "2017-05-21",
+          "occupancy_over_capacity": 0.6720879120879121
+        },
+        {
+          "date": "2017-05-28",
+          "occupancy_over_capacity": 0.6685714285714285
+        },
+        {
+          "date": "2017-06-04",
+          "occupancy_over_capacity": 0.6127472527472528
+        },
+        {
+          "date": "2017-06-11",
+          "occupancy_over_capacity": 0.654065934065934
+        },
+        {
+          "date": "2017-06-18",
+          "occupancy_over_capacity": 0.6391208791208791
+        },
+        {
+          "date": "2017-06-25",
+          "occupancy_over_capacity": 0.6514285714285715
+        },
+        {
+          "date": "2017-07-02",
+          "occupancy_over_capacity": 0.6514285714285714
+        },
+        {
+          "date": "2017-07-09",
+          "occupancy_over_capacity": 0.6720879120879122
+        },
+        {
+          "date": "2017-07-16",
+          "occupancy_over_capacity": 0.6782417582417581
+        },
+        {
+          "date": "2017-07-23",
+          "occupancy_over_capacity": 0.6817582417582418
+        },
+        {
+          "date": "2017-07-30",
+          "occupancy_over_capacity": 0.6575824175824175
+        },
+        {
+          "date": "2017-08-06",
+          "occupancy_over_capacity": 0.6681318681318682
+        },
+        {
+          "date": "2017-08-13",
+          "occupancy_over_capacity": 0.6799999999999999
+        },
+        {
+          "date": "2017-08-20",
+          "occupancy_over_capacity": 0.6773626373626372
+        },
+        {
+          "date": "2017-08-27",
+          "occupancy_over_capacity": 0.6707692307692309
+        },
+        {
+          "date": "2017-09-03",
+          "occupancy_over_capacity": 0.6538461538461539
+        }
+      ]
+    },
+    "Resort Hotel": {
+      "n_requests": 40060,
+      "total_capacity": 287,
+      "requests_per_created_day_weekly": [
+        {
+          "date": "2013-06-30",
+          "requests": 1
+        },
+        {
+          "date": "2013-07-07",
+          "requests": 0
+        },
+        {
+          "date": "2013-07-14",
+          "requests": 0
+        },
+        {
+          "date": "2013-07-21",
+          "requests": 0
+        },
+        {
+          "date": "2013-07-28",
+          "requests": 0
+        },
+        {
+          "date": "2013-08-04",
+          "requests": 0
+        },
+        {
+          "date": "2013-08-11",
+          "requests": 0
+        },
+        {
+          "date": "2013-08-18",
+          "requests": 0
+        },
+        {
+          "date": "2013-08-25",
+          "requests": 0
+        },
+        {
+          "date": "2013-09-01",
+          "requests": 0
+        },
+        {
+          "date": "2013-09-08",
+          "requests": 0
+        },
+        {
+          "date": "2013-09-15",
+          "requests": 0
+        },
+        {
+          "date": "2013-09-22",
+          "requests": 0
+        },
+        {
+          "date": "2013-09-29",
+          "requests": 0
+        },
+        {
+          "date": "2013-10-06",
+          "requests": 0
+        },
+        {
+          "date": "2013-10-13",
+          "requests": 0
+        },
+        {
+          "date": "2013-10-20",
+          "requests": 0
+        },
+        {
+          "date": "2013-10-27",
+          "requests": 0
+        },
+        {
+          "date": "2013-11-03",
+          "requests": 0
+        },
+        {
+          "date": "2013-11-10",
+          "requests": 0
+        },
+        {
+          "date": "2013-11-17",
+          "requests": 0
+        },
+        {
+          "date": "2013-11-24",
+          "requests": 0
+        },
+        {
+          "date": "2013-12-01",
+          "requests": 0
+        },
+        {
+          "date": "2013-12-08",
+          "requests": 0
+        },
+        {
+          "date": "2013-12-15",
+          "requests": 0
+        },
+        {
+          "date": "2013-12-22",
+          "requests": 0
+        },
+        {
+          "date": "2013-12-29",
+          "requests": 0
+        },
+        {
+          "date": "2014-01-05",
+          "requests": 0
+        },
+        {
+          "date": "2014-01-12",
+          "requests": 0
+        },
+        {
+          "date": "2014-01-19",
+          "requests": 0
+        },
+        {
+          "date": "2014-01-26",
+          "requests": 0
+        },
+        {
+          "date": "2014-02-02",
+          "requests": 0
+        },
+        {
+          "date": "2014-02-09",
+          "requests": 0
+        },
+        {
+          "date": "2014-02-16",
+          "requests": 0
+        },
+        {
+          "date": "2014-02-23",
+          "requests": 0
+        },
+        {
+          "date": "2014-03-02",
+          "requests": 0
+        },
+        {
+          "date": "2014-03-09",
+          "requests": 0
+        },
+        {
+          "date": "2014-03-16",
+          "requests": 0
+        },
+        {
+          "date": "2014-03-23",
+          "requests": 1
+        },
+        {
+          "date": "2014-03-30",
+          "requests": 0
+        },
+        {
+          "date": "2014-04-06",
+          "requests": 0
+        },
+        {
+          "date": "2014-04-13",
+          "requests": 0
+        },
+        {
+          "date": "2014-04-20",
+          "requests": 1
+        },
+        {
+          "date": "2014-04-27",
+          "requests": 0
+        },
+        {
+          "date": "2014-05-04",
+          "requests": 3
+        },
+        {
+          "date": "2014-05-11",
+          "requests": 0
+        },
+        {
+          "date": "2014-05-18",
+          "requests": 0
+        },
+        {
+          "date": "2014-05-25",
+          "requests": 0
+        },
+        {
+          "date": "2014-06-01",
+          "requests": 0
+        },
+        {
+          "date": "2014-06-08",
+          "requests": 0
+        },
+        {
+          "date": "2014-06-15",
+          "requests": 1
+        },
+        {
+          "date": "2014-06-22",
+          "requests": 0
+        },
+        {
+          "date": "2014-06-29",
+          "requests": 0
+        },
+        {
+          "date": "2014-07-06",
+          "requests": 2
+        },
+        {
+          "date": "2014-07-13",
+          "requests": 1
+        },
+        {
+          "date": "2014-07-20",
+          "requests": 0
+        },
+        {
+          "date": "2014-07-27",
+          "requests": 1
+        },
+        {
+          "date": "2014-08-03",
+          "requests": 0
+        },
+        {
+          "date": "2014-08-10",
+          "requests": 0
+        },
+        {
+          "date": "2014-08-17",
+          "requests": 2
+        },
+        {
+          "date": "2014-08-24",
+          "requests": 1
+        },
+        {
+          "date": "2014-08-31",
+          "requests": 2
+        },
+        {
+          "date": "2014-09-07",
+          "requests": 2
+        },
+        {
+          "date": "2014-09-14",
+          "requests": 5
+        },
+        {
+          "date": "2014-09-21",
+          "requests": 4
+        },
+        {
+          "date": "2014-09-28",
+          "requests": 4
+        },
+        {
+          "date": "2014-10-05",
+          "requests": 8
+        },
+        {
+          "date": "2014-10-12",
+          "requests": 13
+        },
+        {
+          "date": "2014-10-19",
+          "requests": 4
+        },
+        {
+          "date": "2014-10-26",
+          "requests": 3
+        },
+        {
+          "date": "2014-11-02",
+          "requests": 2
+        },
+        {
+          "date": "2014-11-09",
+          "requests": 3
+        },
+        {
+          "date": "2014-11-16",
+          "requests": 19
+        },
+        {
+          "date": "2014-11-23",
+          "requests": 45
+        },
+        {
+          "date": "2014-11-30",
+          "requests": 0
+        },
+        {
+          "date": "2014-12-07",
+          "requests": 0
+        },
+        {
+          "date": "2014-12-14",
+          "requests": 0
+        },
+        {
+          "date": "2014-12-21",
+          "requests": 0
+        },
+        {
+          "date": "2014-12-28",
+          "requests": 0
+        },
+        {
+          "date": "2015-01-04",
+          "requests": 680
+        },
+        {
+          "date": "2015-01-11",
+          "requests": 0
+        },
+        {
+          "date": "2015-01-18",
+          "requests": 0
+        },
+        {
+          "date": "2015-01-25",
+          "requests": 71
+        },
+        {
+          "date": "2015-02-01",
+          "requests": 120
+        },
+        {
+          "date": "2015-02-08",
+          "requests": 151
+        },
+        {
+          "date": "2015-02-15",
+          "requests": 56
+        },
+        {
+          "date": "2015-02-22",
+          "requests": 56
+        },
+        {
+          "date": "2015-03-01",
+          "requests": 76
+        },
+        {
+          "date": "2015-03-08",
+          "requests": 140
+        },
+        {
+          "date": "2015-03-15",
+          "requests": 42
+        },
+        {
+          "date": "2015-03-22",
+          "requests": 75
+        },
+        {
+          "date": "2015-03-29",
+          "requests": 97
+        },
+        {
+          "date": "2015-04-05",
+          "requests": 139
+        },
+        {
+          "date": "2015-04-12",
+          "requests": 62
+        },
+        {
+          "date": "2015-04-19",
+          "requests": 144
+        },
+        {
+          "date": "2015-04-26",
+          "requests": 75
+        },
+        {
+          "date": "2015-05-03",
+          "requests": 82
+        },
+        {
+          "date": "2015-05-10",
+          "requests": 32
+        },
+        {
+          "date": "2015-05-17",
+          "requests": 184
+        },
+        {
+          "date": "2015-05-24",
+          "requests": 197
+        },
+        {
+          "date": "2015-05-31",
+          "requests": 283
+        },
+        {
+          "date": "2015-06-07",
+          "requests": 190
+        },
+        {
+          "date": "2015-06-14",
+          "requests": 247
+        },
+        {
+          "date": "2015-06-21",
+          "requests": 163
+        },
+        {
+          "date": "2015-06-28",
+          "requests": 229
+        },
+        {
+          "date": "2015-07-05",
+          "requests": 213
+        },
+        {
+          "date": "2015-07-12",
+          "requests": 255
+        },
+        {
+          "date": "2015-07-19",
+          "requests": 277
+        },
+        {
+          "date": "2015-07-26",
+          "requests": 241
+        },
+        {
+          "date": "2015-08-02",
+          "requests": 185
+        },
+        {
+          "date": "2015-08-09",
+          "requests": 282
+        },
+        {
+          "date": "2015-08-16",
+          "requests": 167
+        },
+        {
+          "date": "2015-08-23",
+          "requests": 184
+        },
+        {
+          "date": "2015-08-30",
+          "requests": 149
+        },
+        {
+          "date": "2015-09-06",
+          "requests": 246
+        },
+        {
+          "date": "2015-09-13",
+          "requests": 282
+        },
+        {
+          "date": "2015-09-20",
+          "requests": 385
+        },
+        {
+          "date": "2015-09-27",
+          "requests": 208
+        },
+        {
+          "date": "2015-10-04",
+          "requests": 459
+        },
+        {
+          "date": "2015-10-11",
+          "requests": 306
+        },
+        {
+          "date": "2015-10-18",
+          "requests": 971
+        },
+        {
+          "date": "2015-10-25",
+          "requests": 435
+        },
+        {
+          "date": "2015-11-01",
+          "requests": 408
+        },
+        {
+          "date": "2015-11-08",
+          "requests": 297
+        },
+        {
+          "date": "2015-11-15",
+          "requests": 348
+        },
+        {
+          "date": "2015-11-22",
+          "requests": 342
+        },
+        {
+          "date": "2015-11-29",
+          "requests": 488
+        },
+        {
+          "date": "2015-12-06",
+          "requests": 298
+        },
+        {
+          "date": "2015-12-13",
+          "requests": 359
+        },
+        {
+          "date": "2015-12-20",
+          "requests": 301
+        },
+        {
+          "date": "2015-12-27",
+          "requests": 189
+        },
+        {
+          "date": "2016-01-03",
+          "requests": 179
+        },
+        {
+          "date": "2016-01-10",
+          "requests": 533
+        },
+        {
+          "date": "2016-01-17",
+          "requests": 804
+        },
+        {
+          "date": "2016-01-24",
+          "requests": 768
+        },
+        {
+          "date": "2016-01-31",
+          "requests": 506
+        },
+        {
+          "date": "2016-02-07",
+          "requests": 552
+        },
+        {
+          "date": "2016-02-14",
+          "requests": 457
+        },
+        {
+          "date": "2016-02-21",
+          "requests": 580
+        },
+        {
+          "date": "2016-02-28",
+          "requests": 399
+        },
+        {
+          "date": "2016-03-06",
+          "requests": 536
+        },
+        {
+          "date": "2016-03-13",
+          "requests": 503
+        },
+        {
+          "date": "2016-03-20",
+          "requests": 432
+        },
+        {
+          "date": "2016-03-27",
+          "requests": 302
+        },
+        {
+          "date": "2016-04-03",
+          "requests": 315
+        },
+        {
+          "date": "2016-04-10",
+          "requests": 394
+        },
+        {
+          "date": "2016-04-17",
+          "requests": 371
+        },
+        {
+          "date": "2016-04-24",
+          "requests": 367
+        },
+        {
+          "date": "2016-05-01",
+          "requests": 317
+        },
+        {
+          "date": "2016-05-08",
+          "requests": 301
+        },
+        {
+          "date": "2016-05-15",
+          "requests": 212
+        },
+        {
+          "date": "2016-05-22",
+          "requests": 205
+        },
+        {
+          "date": "2016-05-29",
+          "requests": 181
+        },
+        {
+          "date": "2016-06-05",
+          "requests": 226
+        },
+        {
+          "date": "2016-06-12",
+          "requests": 232
+        },
+        {
+          "date": "2016-06-19",
+          "requests": 285
+        },
+        {
+          "date": "2016-06-26",
+          "requests": 253
+        },
+        {
+          "date": "2016-07-03",
+          "requests": 213
+        },
+        {
+          "date": "2016-07-10",
+          "requests": 168
+        },
+        {
+          "date": "2016-07-17",
+          "requests": 269
+        },
+        {
+          "date": "2016-07-24",
+          "requests": 345
+        },
+        {
+          "date": "2016-07-31",
+          "requests": 291
+        },
+        {
+          "date": "2016-08-07",
+          "requests": 289
+        },
+        {
+          "date": "2016-08-14",
+          "requests": 337
+        },
+        {
+          "date": "2016-08-21",
+          "requests": 257
+        },
+        {
+          "date": "2016-08-28",
+          "requests": 310
+        },
+        {
+          "date": "2016-09-04",
+          "requests": 286
+        },
+        {
+          "date": "2016-09-11",
+          "requests": 262
+        },
+        {
+          "date": "2016-09-18",
+          "requests": 333
+        },
+        {
+          "date": "2016-09-25",
+          "requests": 497
+        },
+        {
+          "date": "2016-10-02",
+          "requests": 355
+        },
+        {
+          "date": "2016-10-09",
+          "requests": 450
+        },
+        {
+          "date": "2016-10-16",
+          "requests": 369
+        },
+        {
+          "date": "2016-10-23",
+          "requests": 447
+        },
+        {
+          "date": "2016-10-30",
+          "requests": 372
+        },
+        {
+          "date": "2016-11-06",
+          "requests": 408
+        },
+        {
+          "date": "2016-11-13",
+          "requests": 323
+        },
+        {
+          "date": "2016-11-20",
+          "requests": 322
+        },
+        {
+          "date": "2016-11-27",
+          "requests": 350
+        },
+        {
+          "date": "2016-12-04",
+          "requests": 307
+        },
+        {
+          "date": "2016-12-11",
+          "requests": 484
+        },
+        {
+          "date": "2016-12-18",
+          "requests": 465
+        },
+        {
+          "date": "2016-12-25",
+          "requests": 157
+        },
+        {
+          "date": "2017-01-01",
+          "requests": 207
+        },
+        {
+          "date": "2017-01-08",
+          "requests": 431
+        },
+        {
+          "date": "2017-01-15",
+          "requests": 602
+        },
+        {
+          "date": "2017-01-22",
+          "requests": 568
+        },
+        {
+          "date": "2017-01-29",
+          "requests": 614
+        },
+        {
+          "date": "2017-02-05",
+          "requests": 631
+        },
+        {
+          "date": "2017-02-12",
+          "requests": 549
+        },
+        {
+          "date": "2017-02-19",
+          "requests": 463
+        },
+        {
+          "date": "2017-02-26",
+          "requests": 475
+        },
+        {
+          "date": "2017-03-05",
+          "requests": 346
+        },
+        {
+          "date": "2017-03-12",
+          "requests": 300
+        },
+        {
+          "date": "2017-03-19",
+          "requests": 273
+        },
+        {
+          "date": "2017-03-26",
+          "requests": 289
+        },
+        {
+          "date": "2017-04-02",
+          "requests": 253
+        },
+        {
+          "date": "2017-04-09",
+          "requests": 211
+        },
+        {
+          "date": "2017-04-16",
+          "requests": 158
+        },
+        {
+          "date": "2017-04-23",
+          "requests": 183
+        },
+        {
+          "date": "2017-04-30",
+          "requests": 208
+        },
+        {
+          "date": "2017-05-07",
+          "requests": 197
+        },
+        {
+          "date": "2017-05-14",
+          "requests": 246
+        },
+        {
+          "date": "2017-05-21",
+          "requests": 191
+        },
+        {
+          "date": "2017-05-28",
+          "requests": 153
+        },
+        {
+          "date": "2017-06-04",
+          "requests": 166
+        },
+        {
+          "date": "2017-06-11",
+          "requests": 141
+        },
+        {
+          "date": "2017-06-18",
+          "requests": 133
+        },
+        {
+          "date": "2017-06-25",
+          "requests": 151
+        },
+        {
+          "date": "2017-07-02",
+          "requests": 152
+        },
+        {
+          "date": "2017-07-09",
+          "requests": 173
+        },
+        {
+          "date": "2017-07-16",
+          "requests": 170
+        },
+        {
+          "date": "2017-07-23",
+          "requests": 120
+        },
+        {
+          "date": "2017-07-30",
+          "requests": 105
+        },
+        {
+          "date": "2017-08-06",
+          "requests": 106
+        },
+        {
+          "date": "2017-08-13",
+          "requests": 78
+        },
+        {
+          "date": "2017-08-20",
+          "requests": 77
+        },
+        {
+          "date": "2017-08-27",
+          "requests": 54
+        },
+        {
+          "date": "2017-09-03",
+          "requests": 16
+        }
+      ],
+      "lead_time_histogram": {
+        "bins": 30,
+        "bin_edges": [
+          0.0,
+          24.566666666666666,
+          49.13333333333333,
+          73.7,
+          98.26666666666667,
+          122.83333333333333,
+          147.4,
+          171.96666666666667,
+          196.53333333333333,
+          221.1,
+          245.66666666666666,
+          270.23333333333335,
+          294.8,
+          319.3666666666667,
+          343.93333333333334,
+          368.5,
+          393.06666666666666,
+          417.6333333333333,
+          442.2,
+          466.76666666666665,
+          491.3333333333333,
+          515.9,
+          540.4666666666667,
+          565.0333333333333,
+          589.6,
+          614.1666666666666,
+          638.7333333333333,
+          663.3,
+          687.8666666666667,
+          712.4333333333333,
+          737.0
+        ],
+        "counts": [
+          14010,
+          4987,
+          3094,
+          2858,
+          2298,
+          2132,
+          2275,
+          1775,
+          1696,
+          1363,
+          985,
+          817,
+          505,
+          553,
+          278,
+          265,
+          57,
+          5,
+          28,
+          53,
+          0,
+          1,
+          23,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1
+        ],
+        "n": 40060
+      },
+      "cancellation_rate": {
+        "overall": 0.27763354967548676,
+        "by_deposit_type": {
+          "No Deposit": 0.2473886750962067,
+          "Non Refund": 0.9598603839441536,
+          "Refundable": 0.15492957746478872
+        },
+        "by_customer_type": {
+          "Contract": 0.0884009009009009,
+          "Group": 0.1056338028169014,
+          "Transient": 0.3116951901751134,
+          "Transient-Party": 0.1949685534591195
+        }
+      },
+      "positive_wait_days_histogram": {
+        "bins": 20,
+        "bin_edges": [
+          1.0,
+          10.2,
+          19.4,
+          28.599999999999998,
+          37.8,
+          47.0,
+          56.199999999999996,
+          65.39999999999999,
+          74.6,
+          83.8,
+          93.0,
+          102.19999999999999,
+          111.39999999999999,
+          120.6,
+          129.79999999999998,
+          139.0,
+          148.2,
+          157.39999999999998,
+          166.6,
+          175.79999999999998,
+          185.0
+        ],
+        "counts": [
+          20,
+          10,
+          4,
+          4,
+          4,
+          29,
+          38,
+          0,
+          21,
+          0,
+          26,
+          4,
+          6,
+          73,
+          0,
+          1,
+          13,
+          0,
+          0,
+          2
+        ],
+        "n": 255,
+        "share_gt_0": 0.0063654518222666
+      },
+      "daily_occupancy_over_capacity_weekly": [
+        {
+          "date": "2015-07-05",
+          "occupancy_over_capacity": 0.28641114982578403
+        },
+        {
+          "date": "2015-07-12",
+          "occupancy_over_capacity": 0.5699352911896466
+        },
+        {
+          "date": "2015-07-19",
+          "occupancy_over_capacity": 0.6231956197112991
+        },
+        {
+          "date": "2015-07-26",
+          "occupancy_over_capacity": 0.6246888999502241
+        },
+        {
+          "date": "2015-08-02",
+          "occupancy_over_capacity": 0.6217023394723744
+        },
+        {
+          "date": "2015-08-09",
+          "occupancy_over_capacity": 0.6251866600298656
+        },
+        {
+          "date": "2015-08-16",
+          "occupancy_over_capacity": 0.631159780985565
+        },
+        {
+          "date": "2015-08-23",
+          "occupancy_over_capacity": 0.631159780985565
+        },
+        {
+          "date": "2015-08-30",
+          "occupancy_over_capacity": 0.6256844201095072
+        },
+        {
+          "date": "2015-09-06",
+          "occupancy_over_capacity": 0.6226978596316576
+        },
+        {
+          "date": "2015-09-13",
+          "occupancy_over_capacity": 0.6306620209059233
+        },
+        {
+          "date": "2015-09-20",
+          "occupancy_over_capacity": 0.6316575410652066
+        },
+        {
+          "date": "2015-09-27",
+          "occupancy_over_capacity": 0.631159780985565
+        },
+        {
+          "date": "2015-10-04",
+          "occupancy_over_capacity": 0.6296665007466401
+        },
+        {
+          "date": "2015-10-11",
+          "occupancy_over_capacity": 0.6202090592334495
+        },
+        {
+          "date": "2015-10-18",
+          "occupancy_over_capacity": 0.5664509706321553
+        },
+        {
+          "date": "2015-10-25",
+          "occupancy_over_capacity": 0.5584868093578895
+        },
+        {
+          "date": "2015-11-01",
+          "occupancy_over_capacity": 0.3504230960676954
+        },
+        {
+          "date": "2015-11-08",
+          "occupancy_over_capacity": 0.40318566450970633
+        },
+        {
+          "date": "2015-11-15",
+          "occupancy_over_capacity": 0.5206570433051269
+        },
+        {
+          "date": "2015-11-22",
+          "occupancy_over_capacity": 0.39571926331508206
+        },
+        {
+          "date": "2015-11-29",
+          "occupancy_over_capacity": 0.2563464410154306
+        },
+        {
+          "date": "2015-12-06",
+          "occupancy_over_capacity": 0.32304629168740673
+        },
+        {
+          "date": "2015-12-13",
+          "occupancy_over_capacity": 0.1991040318566451
+        },
+        {
+          "date": "2015-12-20",
+          "occupancy_over_capacity": 0.1742160278745645
+        },
+        {
+          "date": "2015-12-27",
+          "occupancy_over_capacity": 0.38775510204081637
+        },
+        {
+          "date": "2016-01-03",
+          "occupancy_over_capacity": 0.4723743155798905
+        },
+        {
+          "date": "2016-01-10",
+          "occupancy_over_capacity": 0.23494275759084118
+        },
+        {
+          "date": "2016-01-17",
+          "occupancy_over_capacity": 0.23444499751119957
+        },
+        {
+          "date": "2016-01-24",
+          "occupancy_over_capacity": 0.20507715281234445
+        },
+        {
+          "date": "2016-01-31",
+          "occupancy_over_capacity": 0.18516674962667998
+        },
+        {
+          "date": "2016-02-07",
+          "occupancy_over_capacity": 0.34544549527127927
+        },
+        {
+          "date": "2016-02-14",
+          "occupancy_over_capacity": 0.39671478347436534
+        },
+        {
+          "date": "2016-02-21",
+          "occupancy_over_capacity": 0.3036336485813838
+        },
+        {
+          "date": "2016-02-28",
+          "occupancy_over_capacity": 0.4181184668989547
+        },
+        {
+          "date": "2016-03-06",
+          "occupancy_over_capacity": 0.3743155798904928
+        },
+        {
+          "date": "2016-03-13",
+          "occupancy_over_capacity": 0.4788451966152315
+        },
+        {
+          "date": "2016-03-20",
+          "occupancy_over_capacity": 0.5067197610751618
+        },
+        {
+          "date": "2016-03-27",
+          "occupancy_over_capacity": 0.5764061722249875
+        },
+        {
+          "date": "2016-04-03",
+          "occupancy_over_capacity": 0.4833250373320059
+        },
+        {
+          "date": "2016-04-10",
+          "occupancy_over_capacity": 0.5092085614733699
+        },
+        {
+          "date": "2016-04-17",
+          "occupancy_over_capacity": 0.5520159283225485
+        },
+        {
+          "date": "2016-04-24",
+          "occupancy_over_capacity": 0.5793927327028372
+        },
+        {
+          "date": "2016-05-01",
+          "occupancy_over_capacity": 0.5360876057740168
+        },
+        {
+          "date": "2016-05-08",
+          "occupancy_over_capacity": 0.5968143354902936
+        },
+        {
+          "date": "2016-05-15",
+          "occupancy_over_capacity": 0.6007964161274266
+        },
+        {
+          "date": "2016-05-22",
+          "occupancy_over_capacity": 0.602787456445993
+        },
+        {
+          "date": "2016-05-29",
+          "occupancy_over_capacity": 0.6072672971627675
+        },
+        {
+          "date": "2016-06-05",
+          "occupancy_over_capacity": 0.5958188153310104
+        },
+        {
+          "date": "2016-06-12",
+          "occupancy_over_capacity": 0.6271777003484321
+        },
+        {
+          "date": "2016-06-19",
+          "occupancy_over_capacity": 0.6251866600298657
+        },
+        {
+          "date": "2016-06-26",
+          "occupancy_over_capacity": 0.6236933797909406
+        },
+        {
+          "date": "2016-07-03",
+          "occupancy_over_capacity": 0.6212045793927327
+        },
+        {
+          "date": "2016-07-10",
+          "occupancy_over_capacity": 0.6286709805873568
+        },
+        {
+          "date": "2016-07-17",
+          "occupancy_over_capacity": 0.6296665007466401
+        },
+        {
+          "date": "2016-07-24",
+          "occupancy_over_capacity": 0.6261821801891488
+        },
+        {
+          "date": "2016-07-31",
+          "occupancy_over_capacity": 0.6172224987555998
+        },
+        {
+          "date": "2016-08-07",
+          "occupancy_over_capacity": 0.6316575410652066
+        },
+        {
+          "date": "2016-08-14",
+          "occupancy_over_capacity": 0.6351418616226978
+        },
+        {
+          "date": "2016-08-21",
+          "occupancy_over_capacity": 0.6326530612244898
+        },
+        {
+          "date": "2016-08-28",
+          "occupancy_over_capacity": 0.631159780985565
+        },
+        {
+          "date": "2016-09-04",
+          "occupancy_over_capacity": 0.6266799402687904
+        },
+        {
+          "date": "2016-09-11",
+          "occupancy_over_capacity": 0.6326530612244898
+        },
+        {
+          "date": "2016-09-18",
+          "occupancy_over_capacity": 0.6261821801891488
+        },
+        {
+          "date": "2016-09-25",
+          "occupancy_over_capacity": 0.6177202588352414
+        },
+        {
+          "date": "2016-10-02",
+          "occupancy_over_capacity": 0.6306620209059233
+        },
+        {
+          "date": "2016-10-09",
+          "occupancy_over_capacity": 0.6222000995520158
+        },
+        {
+          "date": "2016-10-16",
+          "occupancy_over_capacity": 0.6002986560477849
+        },
+        {
+          "date": "2016-10-23",
+          "occupancy_over_capacity": 0.5978098556495769
+        },
+        {
+          "date": "2016-10-30",
+          "occupancy_over_capacity": 0.584868093578895
+        },
+        {
+          "date": "2016-11-06",
+          "occupancy_over_capacity": 0.58337481333997
+        },
+        {
+          "date": "2016-11-13",
+          "occupancy_over_capacity": 0.5211548033847685
+        },
+        {
+          "date": "2016-11-20",
+          "occupancy_over_capacity": 0.5435540069686411
+        },
+        {
+          "date": "2016-11-27",
+          "occupancy_over_capacity": 0.3434544549527128
+        },
+        {
+          "date": "2016-12-04",
+          "occupancy_over_capacity": 0.3076157292185167
+        },
+        {
+          "date": "2016-12-11",
+          "occupancy_over_capacity": 0.3409656545545047
+        },
+        {
+          "date": "2016-12-18",
+          "occupancy_over_capacity": 0.24240915878546537
+        },
+        {
+          "date": "2016-12-25",
+          "occupancy_over_capacity": 0.36187157789945246
+        },
+        {
+          "date": "2017-01-01",
+          "occupancy_over_capacity": 0.5296167247386759
+        },
+        {
+          "date": "2017-01-08",
+          "occupancy_over_capacity": 0.32752613240418116
+        },
+        {
+          "date": "2017-01-15",
+          "occupancy_over_capacity": 0.28222996515679444
+        },
+        {
+          "date": "2017-01-22",
+          "occupancy_over_capacity": 0.3917371826779492
+        },
+        {
+          "date": "2017-01-29",
+          "occupancy_over_capacity": 0.4006968641114983
+        },
+        {
+          "date": "2017-02-05",
+          "occupancy_over_capacity": 0.3150821304131409
+        },
+        {
+          "date": "2017-02-12",
+          "occupancy_over_capacity": 0.36585365853658536
+        },
+        {
+          "date": "2017-02-19",
+          "occupancy_over_capacity": 0.5375808860129417
+        },
+        {
+          "date": "2017-02-26",
+          "occupancy_over_capacity": 0.569437531110005
+        },
+        {
+          "date": "2017-03-05",
+          "occupancy_over_capacity": 0.5505226480836237
+        },
+        {
+          "date": "2017-03-12",
+          "occupancy_over_capacity": 0.5385764061722249
+        },
+        {
+          "date": "2017-03-19",
+          "occupancy_over_capacity": 0.587356893977103
+        },
+        {
+          "date": "2017-03-26",
+          "occupancy_over_capacity": 0.5679442508710801
+        },
+        {
+          "date": "2017-04-02",
+          "occupancy_over_capacity": 0.5530114484818317
+        },
+        {
+          "date": "2017-04-09",
+          "occupancy_over_capacity": 0.5709308113489299
+        },
+        {
+          "date": "2017-04-16",
+          "occupancy_over_capacity": 0.5888501742160279
+        },
+        {
+          "date": "2017-04-23",
+          "occupancy_over_capacity": 0.5301144848183176
+        },
+        {
+          "date": "2017-04-30",
+          "occupancy_over_capacity": 0.6127426580388252
+        },
+        {
+          "date": "2017-05-07",
+          "occupancy_over_capacity": 0.5679442508710801
+        },
+        {
+          "date": "2017-05-14",
+          "occupancy_over_capacity": 0.5993031358885018
+        },
+        {
+          "date": "2017-05-21",
+          "occupancy_over_capacity": 0.6236933797909406
+        },
+        {
+          "date": "2017-05-28",
+          "occupancy_over_capacity": 0.6192135390741662
+        },
+        {
+          "date": "2017-06-04",
+          "occupancy_over_capacity": 0.6062717770034843
+        },
+        {
+          "date": "2017-06-11",
+          "occupancy_over_capacity": 0.5903434544549526
+        },
+        {
+          "date": "2017-06-18",
+          "occupancy_over_capacity": 0.6147336983573917
+        },
+        {
+          "date": "2017-06-25",
+          "occupancy_over_capacity": 0.6231956197112991
+        },
+        {
+          "date": "2017-07-02",
+          "occupancy_over_capacity": 0.6162269785963165
+        },
+        {
+          "date": "2017-07-09",
+          "occupancy_over_capacity": 0.6316575410652066
+        },
+        {
+          "date": "2017-07-16",
+          "occupancy_over_capacity": 0.6236933797909406
+        },
+        {
+          "date": "2017-07-23",
+          "occupancy_over_capacity": 0.6172224987555998
+        },
+        {
+          "date": "2017-07-30",
+          "occupancy_over_capacity": 0.6271777003484321
+        },
+        {
+          "date": "2017-08-06",
+          "occupancy_over_capacity": 0.6246888999502239
+        },
+        {
+          "date": "2017-08-13",
+          "occupancy_over_capacity": 0.633648581383773
+        },
+        {
+          "date": "2017-08-20",
+          "occupancy_over_capacity": 0.6356396217023396
+        },
+        {
+          "date": "2017-08-27",
+          "occupancy_over_capacity": 0.6341463414634145
+        },
+        {
+          "date": "2017-09-03",
+          "occupancy_over_capacity": 0.6019163763066202
+        }
+      ]
+    }
+  }
+}

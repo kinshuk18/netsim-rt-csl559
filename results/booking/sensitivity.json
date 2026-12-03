@@ -1,0 +1,763 @@
+{
+  "rho": 2.0,
+  "default_window": "736..742",
+  "default_leak_k": 23,
+  "leak_dt_s": 7.56,
+  "pay_mean_s": 1.0,
+  "pay_deadline_s": [
+    {
+      "multiplier": null,
+      "pay_deadline_s": null,
+      "strategies": {
+        "virtual_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "payment_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "leaky_bucket": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 145.58759997963898,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 41.355457122495864,
+            "p95": 99.5228847469566,
+            "p99": 101.39979221448739
+          },
+          "queue_len_mean": 587.812351843047,
+          "max_queue": 1141,
+          "jain_customer_type_success": 0.3583455725501053
+        }
+      }
+    },
+    {
+      "multiplier": 20.0,
+      "pay_deadline_s": 20.0,
+      "strategies": {
+        "virtual_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "payment_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 139.32504343417713,
+          "eligible_reject_rate": 0.25389755011135856,
+          "reject_rate": 0.2232739420935412,
+          "timeout_rate": 0.25389755011135856,
+          "timed_out": 456,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 19.757034632035356,
+            "p95": 33.94983635953213,
+            "p99": 35.47683889315367
+          },
+          "queue_len_mean": 277.73263623689013,
+          "max_queue": 599,
+          "jain_customer_type_success": 0.37104116571169243
+        },
+        "leaky_bucket": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 145.58759997963898,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 41.355457122495864,
+            "p95": 99.5228847469566,
+            "p99": 101.39979221448739
+          },
+          "queue_len_mean": 587.812351843047,
+          "max_queue": 1141,
+          "jain_customer_type_success": 0.3583455725501053
+        }
+      }
+    },
+    {
+      "multiplier": 10.0,
+      "pay_deadline_s": 10.0,
+      "strategies": {
+        "virtual_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "payment_queue": {
+          "success_rate": 0.1787305122494432,
+          "fill_ratio": 0.7197309417040358,
+          "time_to_fill_s": null,
+          "eligible_reject_rate": 0.6397550111358574,
+          "reject_rate": 0.0,
+          "timeout_rate": 0.6397550111358574,
+          "timed_out": 1149,
+          "confirmed": 321,
+          "wait_s": {
+            "p50": 9.757034632035356,
+            "p95": 21.16176183979769,
+            "p99": 25.166419631970616
+          },
+          "queue_len_mean": 142.80824465158267,
+          "max_queue": 455,
+          "jain_customer_type_success": 0.4157953021341264
+        },
+        "leaky_bucket": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 145.58759997963898,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 41.355457122495864,
+            "p95": 99.5228847469566,
+            "p99": 101.39979221448739
+          },
+          "queue_len_mean": 587.812351843047,
+          "max_queue": 1141,
+          "jain_customer_type_success": 0.3583455725501053
+        }
+      }
+    },
+    {
+      "multiplier": 5.0,
+      "pay_deadline_s": 5.0,
+      "strategies": {
+        "virtual_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "payment_queue": {
+          "success_rate": 0.10467706013363029,
+          "fill_ratio": 0.42152466367713004,
+          "time_to_fill_s": null,
+          "eligible_reject_rate": 0.8045657015590201,
+          "reject_rate": 0.0,
+          "timeout_rate": 0.8045657015590201,
+          "timed_out": 1445,
+          "confirmed": 188,
+          "wait_s": {
+            "p50": 4.7570346320353565,
+            "p95": 4.824985382967498,
+            "p99": 4.824985382967498
+          },
+          "queue_len_mean": 66.01474167506558,
+          "max_queue": 221,
+          "jain_customer_type_success": 0.4543020673536804
+        },
+        "leaky_bucket": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 145.58759997963898,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 41.355457122495864,
+            "p95": 99.5228847469566,
+            "p99": 101.39979221448739
+          },
+          "queue_len_mean": 587.812351843047,
+          "max_queue": 1141,
+          "jain_customer_type_success": 0.3583455725501053
+        }
+      }
+    }
+  ],
+  "leak_k": [
+    {
+      "multiplier": 0.5,
+      "leak_k": 12,
+      "strategies": {
+        "virtual_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "payment_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "leaky_bucket": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 281.19518750575844,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 174.18468760320593,
+            "p95": 234.88750690510824,
+            "p99": 237.00737974060684
+          },
+          "queue_len_mean": 934.8769991187236,
+          "max_queue": 1358,
+          "jain_customer_type_success": 0.3583455725501053
+        }
+      }
+    },
+    {
+      "multiplier": 1.0,
+      "leak_k": 23,
+      "strategies": {
+        "virtual_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "payment_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "leaky_bucket": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 145.58759997963898,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 41.355457122495864,
+            "p95": 99.5228847469566,
+            "p99": 101.39979221448739
+          },
+          "queue_len_mean": 587.812351843047,
+          "max_queue": 1141,
+          "jain_customer_type_success": 0.3583455725501053
+        }
+      }
+    },
+    {
+      "multiplier": 2.0,
+      "leak_k": 46,
+      "strategies": {
+        "virtual_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "payment_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "leaky_bucket": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        }
+      }
+    },
+    {
+      "multiplier": 4.0,
+      "leak_k": 92,
+      "strategies": {
+        "virtual_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "payment_queue": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        },
+        "leaky_bucket": {
+          "success_rate": 0.24832962138084633,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 98.98877027202252,
+          "eligible_reject_rate": 0.0,
+          "reject_rate": 0.5551224944320713,
+          "timeout_rate": 0.0,
+          "timed_out": 0,
+          "confirmed": 446,
+          "wait_s": {
+            "p50": 10.480205070481134,
+            "p95": 52.96412836169338,
+            "p99": 54.800962506870924
+          },
+          "queue_len_mean": 286.9803762889705,
+          "max_queue": 556,
+          "jain_customer_type_success": 0.3583455725501053
+        }
+      }
+    }
+  ],
+  "top5_windows": [
+    {
+      "window": "480..486",
+      "start_day": 480,
+      "end_day": 486,
+      "R": 2509,
+      "S": 184,
+      "seats_C": 92,
+      "cancel_rate": 0.9266640095655639,
+      "qualifies": false,
+      "deposit_type_mix": {},
+      "kappa": 3856.8353925866877,
+      "strategies": {
+        "baseline_race": {
+          "success_rate": 0.007174172977281785,
+          "fill_ratio": 0.1956521739130435,
+          "time_to_fill_s": null,
+          "eligible_reject_rate": 0.9174970107612594,
+          "confirmed": 18,
+          "wait_p99_s": 0.0
+        },
+        "virtual_queue": {
+          "success_rate": 0.036667995217218016,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 273.9244873592688,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 92,
+          "wait_p99_s": 253.75413021641137
+        },
+        "payment_queue": {
+          "success_rate": 0.036667995217218016,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 273.9244873592688,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 92,
+          "wait_p99_s": 253.75413021641137
+        },
+        "leaky_bucket": {
+          "success_rate": 0.036667995217218016,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 276.73894104241117,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 92,
+          "wait_p99_s": 256.5685838995537
+        },
+        "custom": {
+          "success_rate": 0.036667995217218016,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 273.9244873592688,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 92,
+          "wait_p99_s": 253.75413021641137
+        }
+      }
+    },
+    {
+      "window": "741..747",
+      "start_day": 741,
+      "end_day": 747,
+      "R": 2317,
+      "S": 492,
+      "seats_C": 246,
+      "cancel_rate": 0.7876564523090203,
+      "qualifies": false,
+      "deposit_type_mix": {},
+      "kappa": 4176.43504531722,
+      "strategies": {
+        "baseline_race": {
+          "success_rate": 0.07768666378938283,
+          "fill_ratio": 0.7317073170731707,
+          "time_to_fill_s": null,
+          "eligible_reject_rate": 0.7026327147173068,
+          "confirmed": 180,
+          "wait_p99_s": 0.0
+        },
+        "virtual_queue": {
+          "success_rate": 0.10617177384548986,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 79.13165245581149,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 44.80790075049132
+        },
+        "payment_queue": {
+          "success_rate": 0.10617177384548986,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 79.13165245581149,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 44.80790075049132
+        },
+        "leaky_bucket": {
+          "success_rate": 0.10617177384548986,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 140.5644330293635,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 106.24068132404334
+        },
+        "custom": {
+          "success_rate": 0.10617177384548986,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 79.13165245581149,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 44.80790075049132
+        }
+      }
+    },
+    {
+      "window": "742..748",
+      "start_day": 742,
+      "end_day": 748,
+      "R": 2316,
+      "S": 491,
+      "seats_C": 246,
+      "cancel_rate": 0.7879965457685665,
+      "qualifies": false,
+      "deposit_type_mix": {},
+      "kappa": 4178.238341968912,
+      "strategies": {
+        "baseline_race": {
+          "success_rate": 0.07772020725388601,
+          "fill_ratio": 0.7317073170731707,
+          "time_to_fill_s": null,
+          "eligible_reject_rate": 0.7012089810017271,
+          "confirmed": 180,
+          "wait_p99_s": 0.0
+        },
+        "virtual_queue": {
+          "success_rate": 0.10621761658031088,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 68.0654419679231,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 54.096827175484755
+        },
+        "payment_queue": {
+          "success_rate": 0.10621761658031088,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 68.0654419679231,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 54.096827175484755
+        },
+        "leaky_bucket": {
+          "success_rate": 0.10621761658031088,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 150.05379620466556,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 136.0851814122272
+        },
+        "custom": {
+          "success_rate": 0.10621761658031088,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 68.0654419679231,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 54.096827175484755
+        }
+      }
+    },
+    {
+      "window": "740..746",
+      "start_day": 740,
+      "end_day": 746,
+      "R": 2286,
+      "S": 491,
+      "seats_C": 246,
+      "cancel_rate": 0.7852143482064742,
+      "qualifies": false,
+      "deposit_type_mix": {},
+      "kappa": 4233.070866141732,
+      "strategies": {
+        "baseline_race": {
+          "success_rate": 0.07917760279965004,
+          "fill_ratio": 0.7357723577235772,
+          "time_to_fill_s": null,
+          "eligible_reject_rate": 0.7182852143482065,
+          "confirmed": 181,
+          "wait_p99_s": 0.0
+        },
+        "virtual_queue": {
+          "success_rate": 0.10761154855643044,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 78.85373392141082,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 44.997844474911474
+        },
+        "payment_queue": {
+          "success_rate": 0.10761154855643044,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 78.85373392141082,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 44.997844474911474
+        },
+        "leaky_bucket": {
+          "success_rate": 0.10761154855643044,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 140.5644330293635,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 106.70854358286415
+        },
+        "custom": {
+          "success_rate": 0.10761154855643044,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 78.85373392141082,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 246,
+          "wait_p99_s": 44.997844474911474
+        }
+      }
+    },
+    {
+      "window": "738..744",
+      "start_day": 738,
+      "end_day": 744,
+      "R": 2024,
+      "S": 772,
+      "seats_C": 386,
+      "cancel_rate": 0.6185770750988142,
+      "qualifies": false,
+      "deposit_type_mix": {},
+      "kappa": 4781.02766798419,
+      "strategies": {
+        "baseline_race": {
+          "success_rate": 0.11116600790513834,
+          "fill_ratio": 0.582901554404145,
+          "time_to_fill_s": null,
+          "eligible_reject_rate": 0.7045454545454546,
+          "confirmed": 225,
+          "wait_p99_s": 0.0
+        },
+        "virtual_queue": {
+          "success_rate": 0.1907114624505929,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 86.16179370013742,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 386,
+          "wait_p99_s": 46.29090321399848
+        },
+        "payment_queue": {
+          "success_rate": 0.1907114624505929,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 86.16179370013742,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 386,
+          "wait_p99_s": 46.29090321399848
+        },
+        "leaky_bucket": {
+          "success_rate": 0.1907114624505929,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 154.99826028597636,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 386,
+          "wait_p99_s": 115.14937134686613
+        },
+        "custom": {
+          "success_rate": 0.1907114624505929,
+          "fill_ratio": 1.0,
+          "time_to_fill_s": 86.16179370013742,
+          "eligible_reject_rate": 0.0,
+          "confirmed": 386,
+          "wait_p99_s": 46.29090321399848
+        }
+      }
+    }
+  ]
+}

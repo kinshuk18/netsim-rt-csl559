@@ -1,0 +1,38 @@
+{
+  "default_config": {"hotel": "City Hotel", "room_type": "A", "window": "736..742", "R": 1796, "S": 892, "C": 446, "G": 8, "pay_mean_s": 1.0, "pay_cv": 0.5, "scarcity": 2.0, "kappa": 2000.0, "leak_k": 23, "leak_dt_s": 7.56, "hold_timeout_s": 30.0, "pay_deadline_s": null, "slo_wait_s": 10.0},
+  "detections": {
+    "baseline_race": {"knee": {"rho": null, "reason": "wait_p99 is constant across rho_grid; no convex increasing knee"}, "inflection": {"rho": null, "reason": "wait_p99 is constant across rho_grid; no inflection point"}, "breaking": {"rho": 0.5015491248392776, "reason": "eligible_reject_rate > 0.05"}},
+    "virtual_queue": {"knee": {"rho": 20.000000000000004, "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"}, "inflection": {"rho": 0.6314780502357333, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}},
+    "payment_queue": {"knee": {"rho": 20.000000000000004, "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"}, "inflection": {"rho": 0.6314780502357333, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}},
+    "leaky_bucket": {"knee": {"rho": 20.000000000000004, "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"}, "inflection": {"rho": 0.7950657436742776, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}},
+    "custom": {"knee": {"rho": 20.000000000000004, "reason": "KneeLocator(convex, increasing) on wait_p99 vs rho_analytic"}, "inflection": {"rho": 0.6314780502357333, "reason": "second-derivative sign change on gaussian-smoothed wait_p99 curve"}, "breaking": {"rho": 0.7950657436742776, "reason": "wait_p99 > slo_wait_s"}}
+  },
+  "best_worst": {
+    "0.7": {
+      "fill_ratio": {"best": ["baseline_race", "virtual_queue", "payment_queue", "leaky_bucket", "custom"], "best_val": 1.0, "worst": ["baseline_race", "virtual_queue", "payment_queue", "leaky_bucket", "custom"], "worst_val": 1.0},
+      "eligible_reject_rate": {"best": ["virtual_queue", "payment_queue", "leaky_bucket", "custom"], "best_val": 0.0, "worst": "baseline_race", "worst_val": 0.23158756137479541},
+      "wait_p95_s": {"best": "baseline_race", "best_val": 0.0, "worst": "leaky_bucket", "worst_val": 14.741130290783985},
+      "wait_p99_s": {"best": "baseline_race", "best_val": 0.0, "worst": "leaky_bucket", "worst_val": 19.595111369036747},
+      "time_to_fill_s": {"best": ["virtual_queue", "payment_queue", "custom"], "best_val": 139.35408580726653, "worst": "baseline_race", "worst_val": 284.83279023016803},
+      "queue_len_mean": {"best": "baseline_race", "best_val": 0.0, "worst": "leaky_bucket", "worst_val": 15.852058326732259},
+      "max_queue": {"best": "baseline_race", "best_val": 0, "worst": "leaky_bucket", "worst_val": 173},
+      "jain_customer_type": {"best": "baseline_race", "best_val": 0.40096924734399986, "worst": ["virtual_queue", "payment_queue", "leaky_bucket", "custom"], "worst_val": 0.3583455725501053}
+    },
+    "2.0": {
+      "fill_ratio": {"best": ["virtual_queue", "payment_queue", "leaky_bucket", "custom"], "best_val": 1.0, "worst": "baseline_race", "worst_val": 0.6681614349775785},
+      "eligible_reject_rate": {"best": ["virtual_queue", "payment_queue", "leaky_bucket", "custom"], "best_val": 0.0, "worst": "baseline_race", "worst_val": 0.6620267260579065},
+      "wait_p95_s": {"best": "baseline_race", "best_val": 0.0, "worst": "leaky_bucket", "worst_val": 99.5228847469566},
+      "wait_p99_s": {"best": "baseline_race", "best_val": 0.0, "worst": "leaky_bucket", "worst_val": 101.39979221448739},
+      "time_to_fill_s": {"best": ["virtual_queue", "payment_queue", "custom"], "best_val": 98.98877027202252, "worst": "baseline_race", "worst_val": null},
+      "queue_len_mean": {"best": "baseline_race", "best_val": 0.0, "worst": "leaky_bucket", "worst_val": 587.812351843047},
+      "max_queue": {"best": "baseline_race", "best_val": 0, "worst": "leaky_bucket", "worst_val": 1141},
+      "jain_customer_type": {"best": "baseline_race", "best_val": 0.4222406926898019, "worst": ["virtual_queue", "payment_queue", "leaky_bucket", "custom"], "worst_val": 0.3583455725501053}
+    }
+  },
+  "vq_vs_pq": {
+    "default_max_p99_diff": 0.0,
+    "default_max_fill_diff": 0.0,
+    "deadline_sensitivity_rho_2": {"None": {"vq_fill": 1.0, "pq_fill": 1.0, "pq_timed_out": 0, "pq_p99": 54.800962506870924}, "20s": {"vq_fill": 1.0, "pq_fill": 1.0, "pq_timed_out": 456, "pq_p99": 35.47683889315367}, "10s": {"vq_fill": 1.0, "pq_fill": 0.7197309417040358, "pq_timed_out": 1149, "pq_p99": 25.166419631970616}, "5s": {"vq_fill": 1.0, "pq_fill": 0.42152466367713004, "pq_timed_out": 1445, "pq_p99": 4.824985382967498}},
+    "statement": "With pay_deadline_s=None, virtual_queue == payment_queue across all sweep points; at rho=2.0 with finite pay_deadline_s (10x/5x), payment_queue times out held-seat waiters (1149/1445 timeouts, fill_ratio drops 1.0->0.720->0.422) while virtual_queue stays at fill_ratio=1.0."
+  }
+}
