@@ -20,8 +20,9 @@
     if (!s || !s.sale_id) {
       sale = null;
       $("no-sale").classList.remove("hidden");
+      $("map-card").classList.add("hidden");
       $("join-card").classList.add("hidden");
-      $("ev-title").textContent = "Waiting for a sale";
+      $("ev-title").textContent = "Sale not open yet";
       $("ev-kicker").textContent = "BookSim Live";
       $("ev-sub").textContent = "";
       $("ev-avail").textContent = "";
@@ -29,6 +30,7 @@
       return;
     }
     $("no-sale").classList.add("hidden");
+    $("map-card").classList.remove("hidden");
     const changedSale = !sale || sale.sale_id !== s.sale_id;
     sale = s;
     if (changedSale || s.full || s.seats) {
