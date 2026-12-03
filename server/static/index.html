@@ -3,50 +3,59 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#0b1020">
-  <title>Book a Room — Real-Time Booking System</title>
-  <link rel="stylesheet" href="live.css">
+  <meta name="theme-color" content="#ffffff">
+  <title>Book a room - BookSim Live</title>
+  <link rel="stylesheet" href="css/site.css">
 </head>
-<body class="rt">
-  <nav id="site-nav"></nav>
-  <main class="rt-main narrow" id="book-app">
-    <section class="card event-card" id="event-card">
-      <div class="kicker" id="ev-kicker">Live sale</div>
-      <h2 id="ev-title">Connecting…</h2>
-      <div class="muted small" id="ev-sub"></div>
-      <div class="tiers" id="tiers"></div>
-    </section>
-
-    <section class="card hidden" id="no-sale">
-      <h2>No sale is running right now</h2>
-      <p class="muted">This page updates by itself when the organiser opens a sale.</p>
-    </section>
-
-    <section class="card hidden" id="join-card">
-      <div class="row">
-        <label class="field grow">Nickname (optional, never exported)
-          <input id="nick" maxlength="24" placeholder="e.g. Prof G" autocomplete="nickname">
-        </label>
+<body class="site">
+  <header id="site-nav"></header>
+  <main class="page narrow" id="book-app">
+    <section class="panel sale-head" id="event-card" aria-labelledby="ev-title">
+      <div class="sale-meta">
+        <span class="label" id="ev-kicker">Live sale</span>
+        <span class="xsmall muted" id="ev-avail"></span>
       </div>
-      <p class="muted small" id="race-hint" style="margin-top:10px"></p>
-      <button class="btn block" id="join-btn" style="margin-top:10px">Join the sale</button>
+      <h1 id="ev-title">Connecting...</h1>
+      <div class="sub" id="ev-sub"></div>
+      <div class="tiers" id="tiers" role="radiogroup" aria-label="Room type"></div>
+    </section>
+
+    <section class="panel hidden" id="no-sale">
+      <h2 class="state-title">No sale is open right now</h2>
+      <p class="muted small">This page updates by itself when the organiser opens a sale.</p>
+    </section>
+
+    <ol class="steps hidden" id="steps" aria-label="Booking progress">
+      <li data-step="queue"><span class="tick"></span>Queue</li>
+      <li data-step="held"><span class="tick"></span>Room held</li>
+      <li data-step="payment"><span class="tick"></span>Payment</li>
+      <li data-step="confirmed"><span class="tick"></span>Confirmed</li>
+    </ol>
+
+    <section class="panel hidden" id="join-card">
+      <label class="field">Nickname (optional, stays on this device, never exported)
+        <input id="nick" maxlength="24" placeholder="e.g. Prof G" autocomplete="nickname">
+      </label>
+      <p class="small muted" id="race-hint" style="margin-top:12px"></p>
+      <button class="btn block lg" id="join-btn" style="margin-top:12px">Join the sale</button>
       <p class="consent" id="consent"></p>
     </section>
 
-    <section class="card hidden" id="state-card"></section>
+    <section class="panel hidden" id="state-card" aria-live="polite"></section>
 
-    <section class="card" id="map-card">
-      <div class="row"><h3 class="grow" style="margin:0">Live seat map</h3>
+    <section class="panel" id="map-card">
+      <div class="panel-head"><h2>Room map</h2>
         <span class="small muted" id="map-count"></span></div>
       <div class="seatmap" id="seatmap"></div>
       <div class="legend">
-        <span><i style="background:var(--free)"></i>available</span>
-        <span><i style="background:var(--held)"></i>held (someone is paying)</span>
-        <span><i style="background:var(--sold)"></i>sold</span>
+        <span><i class="l-free"></i>Available</span>
+        <span><i class="l-held"></i>Held (payment in progress)</span>
+        <span><i class="l-sold"></i>Sold</span>
+        <span><i class="l-mine"></i>Yours</span>
       </div>
     </section>
   </main>
-  <footer class="src" id="footer-src">Data source: loading…</footer>
+  <footer class="site-footer" id="site-footer"><p class="src" id="footer-src">Data source: loading...</p></footer>
   <script src="js/live-common.js"></script>
   <script src="js/book.js"></script>
 </body>

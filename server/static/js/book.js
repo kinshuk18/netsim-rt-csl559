@@ -21,9 +21,10 @@
       sale = null;
       $("no-sale").classList.remove("hidden");
       $("join-card").classList.add("hidden");
-      $("ev-title").textContent = "Waiting for a sale…";
-      $("ev-kicker").textContent = "Real-Time Booking System";
+      $("ev-title").textContent = "Waiting for a sale";
+      $("ev-kicker").textContent = "BookSim Live";
       $("ev-sub").textContent = "";
+      $("ev-avail").textContent = "";
       $("tiers").innerHTML = "";
       return;
     }
@@ -46,20 +47,43 @@
 
   function renderEvent() {
     const s = sale;
-    $("ev-kicker").textContent = (RT.MODE_LABEL[s.mode] || s.mode) + " · " + s.status;
-    $("ev-title").textContent = "Flash sale: " + s.hotel + " rooms";
+    const statusLabel = RT.saleStatusLabel(s)[0];
+    $("ev-kicker").textContent = (RT.MODE_LABEL[s.mode] || s.mode) + " · " + statusLabel;
+    $("ev-title").textContent = s.name;
     const k = s.kpi;
-    $("ev-sub").textContent = `${s.name} · ${k.available} of ${k.seats} rooms available · ${k.queue} in queue · ${k.held} being paid for`;
+    $("ev-avail").textContent = `${k.available} of ${k.seats} rooms free`;
+    $("ev-sub").textContent = `${s.hotel} · ${k.queue} in queue · ${k.held} being paid for`;
     if (!selTier && s.tiers.length) selTier = s.tiers[0].code;
-    $("tiers").innerHTML = s.tiers.map((t) => `
-      <div class="tier${t.code === selTier ? " sel" : ""}" data-tier="${RT.esc(t.code)}">
-        <div class="small muted">${RT.esc(t.name)}</div>
-        <div class="price">€${RT.fmt(t.price_eur, 0)}</div>
-        <div class="left">${t.available} / ${t.count} left · median real ADR</div>
-      </div>`).join("");
-    document.querySelectorAll(".tier").forEach((el) => el.addEventListener("click", () => {
-      selTier = el.dataset.tier; renderEvent();
-    }));
+    $("tiers").innerHTML = s.tiers.map((t) => {
+      const cls = t.available === 0 ? " none" : (t.available <= Math.max(1, Math.ceil(t.count * 0.1)) ? " low" : "");
+      return `
+      <div class="tier${t.code === selTier ? " sel" : ""}" data-tier="${RT.esc(t.code)}" role="radio" tabindex="0"
+           aria-checked="${t.code === selTier}">
+        <div class="tname">${RT.esc(t.name)}</div>
+        <div class="price">€${RT.fmt(t.price_eur, 2)}</div>
+        <div class="left${cls}">${t.available === 0 ? "None left" : `${t.available} of ${t.count} left`}</div>
+        <div class="unit">per night (median ADR)</div>
+      </div>`;
+    }).join("");
+    document.querySelectorAll(".tier").forEach((el) => {
+      const pick = () => { selTier = el.dataset.tier; renderEvent(); };
+      el.addEventListener("click", pick);
+      el.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); pick(); } });
+    });
+  }
+
+  /* Progress indicator: queue -> held -> payment -> confirmed (presentation only). */
+  const STEP_ORDER = ["queue", "held", "payment", "confirmed"];
+  function setStep(current, stopped) {
+    const el = $("steps");
+    if (!current) { el.classList.add("hidden"); return; }
+    el.classList.remove("hidden");
+    const ci = STEP_ORDER.indexOf(current);
+    el.querySelectorAll("li").forEach((li, i) => {
+      li.className = i < ci || (current === "confirmed" && i === ci) ? "done"
+        : (i === ci ? (stopped ? "current stopped" : "current") : "");
+      if (i === ci && current !== "confirmed") li.setAttribute("aria-current", "step"); else li.removeAttribute("aria-current");
+    });
   }
 
   function renderMap() {
@@ -71,10 +95,10 @@
       if (st === "available") avail += 1;
       const cls = "seat" + (st !== "available" ? " " + st : "") + (id === mine ? " mine" : "") +
         (pick && st === "available" ? " pickable" : "");
-      html.push(`<button class="${cls}" data-seat="${id}" title="${id} · ${st}" aria-label="seat ${id} ${st}">${id.replace(/^([A-Z])0*/, "$1")}</button>`);
+      html.push(`<button class="${cls}" data-seat="${id}" title="${id} · ${st}" aria-label="room ${id} ${st}"${pick && st === "available" ? "" : ' tabindex="-1"'}>${id.replace(/^([A-Z])0*/, "$1")}</button>`);
     });
     $("seatmap").innerHTML = html.join("");
-    $("map-count").textContent = `${avail} available`;
+    $("map-count").textContent = `${avail} of ${seats.size} available`;
     if (pick) {
       document.querySelectorAll(".seat.pickable").forEach((el) =>
         el.addEventListener("click", () => join(el.dataset.seat)));
@@ -88,8 +112,9 @@
     $("consent").textContent = "Your booking actions are logged anonymously for a CSL559 course project.";
     const race = sale.mode === "baseline_race";
     $("race-hint").textContent = race
-      ? "Race mode: there is no queue. Tap a free seat on the map; the first hold wins, everyone else is rejected."
-      : "Pick a room type above, then join. You are served first-come, first-served.";
+      ? "Race mode: there is no queue. Tap a free room on the map below; the first hold wins, everyone else is turned away."
+      : "Choose a room type above, then join. Requests are served first come, first served.";
+    if (!ticket || ticket.outcome) setStep(null);
     $("join-btn").classList.toggle("hidden", race);
     $("join-btn").disabled = !running;
   }
@@ -118,7 +143,7 @@
       onTicket(res.ticket);
       follow(res.ticket.ticket_id);
     } catch (e) {
-      showError(e.status === 429 ? "Slow down a little — too many requests." : e.message);
+      showError(e.message, e.status);
     } finally {
       $("join-btn").disabled = false;
     }
@@ -143,7 +168,7 @@
       onTicket(res.ticket);
     } catch (e) {
       if (e.body && e.body.ticket) onTicket(e.body.ticket);
-      else showError(e.message);
+      else showError(e.message, e.status);
     }
   }
 
@@ -164,19 +189,46 @@
     renderJoin(); renderMap();
   }
 
-  function showError(msg) {
+  function showError(msg, status) {
     const c = $("state-card");
     c.classList.remove("hidden");
-    c.innerHTML = `<p class="err">${RT.esc(msg)}</p>`;
+    const rate = status === 429;
+    const net = status == null;
+    const title = rate ? "Too many requests" : (net ? "Connection problem" : "Request not accepted");
+    const text = rate ? "The server limits how fast one device can send requests. Wait a few seconds, then try again."
+      : (net ? "The server could not be reached. Check your connection, then retry." : msg);
+    c.innerHTML = `
+      <div class="alert ${rate ? "warn" : "bad"}" role="alert"><b>${RT.esc(title)}</b>${RT.esc(text)}</div>
+      <button class="btn block lg" id="err-btn" style="margin-top:12px">${net ? "Retry" : "Try again"}</button>`;
+    $("err-btn").onclick = () => { if (ticket && !ticket.outcome) onTicket(ticket); else again(); };
   }
 
   const OUTCOME_TEXT = {
-    reject_sold_out: ["Sold out", "Every room has been confirmed. Thanks for trying!"],
-    reject_busy: ["Not this time", "In race mode a seat and a payment gateway must both be free at the instant you click. Someone else got there first."],
-    expired: ["Hold expired", "Your seat was released because payment did not complete in time. If a payment succeeded late it is refunded automatically."],
-    pay_failed: ["Payment failed", "All payment attempts failed, so the seat went back to the pool. Your card was not charged."],
-    abandoned: ["You left the sale", "Your place was released."],
+    reject_sold_out: ["Sold out", "Every room in this sale has been confirmed.", "Back to the sale"],
+    reject_busy: ["Not this time", "In race mode a room and a payment gateway must both be free at the moment you tap. Someone else got there first.", "Try again"],
+    expired: ["Hold expired", "Your room was released because the payment did not complete in time. If a payment succeeds after the hold expired, it is refunded automatically.", "Join again"],
+    pay_failed: ["Payment declined", "All payment attempts were declined, so the room went back to the pool. Nothing was charged.", "Join again"],
+    abandoned: ["You left the sale", "Your place was released.", "Join again"],
   };
+  const OUTCOME_STEP = { reject_sold_out: "queue", reject_busy: "queue", expired: "held", pay_failed: "payment", abandoned: "queue" };
+  let firstAhead = {};       // ticket_id -> people ahead when first seen (for the progress bar)
+
+  function mmss(sec) {
+    const s = Math.max(0, Math.ceil(sec));
+    return String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }
+
+  async function copyRef(text) {
+    const btn = $("copy-btn");
+    try {
+      await navigator.clipboard.writeText(text);
+      btn.textContent = "Copied";
+    } catch (e) {
+      const sel = window.getSelection(), r = document.createRange();
+      r.selectNodeContents($("bid")); sel.removeAllRanges(); sel.addRange(r);
+      btn.textContent = "Selected: press Ctrl+C";
+    }
+  }
 
   function onTicket(t) {
     if (!t || !t.ticket_id) return;
@@ -186,30 +238,69 @@
     $("join-card").classList.add("hidden");
     clearInterval(countdownTimer);
     const nick = RT.storeGet("rtbs_nick") || "";
+    const tierName = (code) => {
+      const x = sale && sale.tiers.find((y) => y.code === code);
+      return x ? x.name : "Room type " + code;
+    };
     if (t.status === "waiting") {
+      setStep("queue");
+      const ahead = t.ahead;
+      if (ahead != null && firstAhead[t.ticket_id] == null) firstAhead[t.ticket_id] = ahead;
+      const a0 = firstAhead[t.ticket_id];
+      const progress = ahead != null && a0 ? Math.min(100, 100 * (a0 - ahead) / a0) : (ahead === 0 ? 100 : 0);
       c.innerHTML = `
-        <span class="status-pill warn">In the queue</span>
-        <div class="big" style="margin-top:8px" id="ahead">${t.ahead ?? "…"}</div>
-        <div class="muted">people ahead of you</div>
-        <p style="margin-top:8px">Estimated wait: <b>${t.eta_s != null ? RT.fmt(t.eta_s, 0) + " s" : "…"}</b>
-          <span class="small muted">(from the live confirmation rate)</span></p>
-        <p class="small muted">Keep this page open. Your seat is held for you when you reach the front.</p>
-        <button class="btn secondary" id="leave-btn" style="margin-top:10px">Leave queue</button>`;
+        <span class="tag brand">In the queue</span>
+        <div class="row" style="align-items:flex-end;margin-top:12px">
+          <div class="grow"><div class="label">Your position</div>
+            <div class="big" id="pos">${ahead != null ? ahead + 1 : "–"}</div></div>
+        </div>
+        <div class="meter" role="progressbar" aria-label="Progress through the queue" aria-valuemin="0" aria-valuemax="100"
+             aria-valuenow="${Math.round(progress)}"><div style="width:${progress}%"></div></div>
+        <div class="stat-row">
+          <div><div class="label">People ahead</div><div class="v" id="ahead">${ahead ?? "–"}</div></div>
+          <div><div class="label">Estimated wait</div><div class="v">${t.eta_s != null ? RT.fmt(t.eta_s, 0) + " s" : "–"}</div></div>
+        </div>
+        <p class="small muted">The estimate uses the live confirmation rate of this sale. When you reach the front, a room is held
+          for you for ${sale ? RT.fmt(sale.params.hold_timeout_s, 0) : "–"} s, so keep this page open. Your place is kept on this
+          device if you reload the page.</p>
+        <button class="btn secondary block" id="leave-btn" style="margin-top:12px">Leave the queue</button>`;
       $("leave-btn").onclick = leave;
     } else if (t.status === "held" || t.status === "paying") {
       const paying = t.paying;
+      const declined = !paying && t.attempts > 0;
+      setStep(paying || declined ? "payment" : "held");
+      const price = "€" + RT.fmt(t.price_eur, 2);
       c.innerHTML = `
-        <span class="status-pill ok">Seat held for you</span>
-        <h2 style="margin-top:8px">Seat ${RT.esc(t.seat_id)} · Room type ${RT.esc(t.tier_assigned)}
-          ${t.tier_assigned !== t.tier_req ? '<span class="small muted">(requested ' + RT.esc(t.tier_req) + ")</span>" : ""}</h2>
-        <p class="muted">€${RT.fmt(t.price_eur, 2)} per night (median real ADR)</p>
-        <div style="margin:10px 0"><span class="countdown" id="cd">–</span> s left to pay</div>
-        <div class="bar"><div id="cdbar" style="width:100%"></div></div>
-        <label class="toggle" style="margin-top:12px"><input type="checkbox" id="failtoggle" ${failNext ? "checked" : ""}> Demo: make this payment fail</label>
-        <button class="btn block" id="pay-btn" style="margin-top:12px" ${paying ? "disabled" : ""}>
-          ${paying ? "Processing payment… (modelled gateway latency)" : "Pay €" + RT.fmt(t.price_eur, 2)}</button>
-        <p class="small muted" style="margin-top:6px">Attempts left: <b>${t.attempts_left}</b>. A seat is confirmed only after a successful payment.</p>
-        <button class="btn secondary" id="leave-btn" style="margin-top:10px">Release seat</button>`;
+        <span class="tag held">Room held for you</span>
+        <div class="hold-box">
+          <div class="grow">
+            <div class="label">Held</div>
+            <div style="font-weight:700;font-size:16px">${RT.esc(tierName(t.tier_assigned))}, room ${RT.esc(t.seat_id)}</div>
+            ${t.tier_assigned !== t.tier_req ? `<div class="xsmall muted">You asked for ${RT.esc(tierName(t.tier_req))}; it was full, so the next free type was held.</div>` : ""}
+            <div class="small muted">${price} per night (median ADR)</div>
+          </div>
+          <div style="text-align:right"><div class="label">Time left</div><div class="countdown" id="cd">--:--</div></div>
+        </div>
+        <div class="meter" id="cdmeter"><div id="cdbar" style="width:100%"></div></div>
+        ${declined ? `<div class="alert bad" role="alert"><b>Payment declined</b>The gateway declined attempt ${t.attempts}.
+          ${t.attempts_left} attempt${t.attempts_left === 1 ? "" : "s"} left before the hold is released.</div>` : ""}
+        <div class="checkout">
+          <div class="co-head"><span>Checkout</span><span class="xsmall muted" style="font-weight:500">Demo payment gateway - no real money is charged</span></div>
+          <div class="co-body">
+            <div class="co-total"><span>Total</span><b>${price}</b></div>
+            <button class="btn block lg" id="pay-btn" ${paying ? "disabled" : ""}>
+              ${paying ? '<span class="spinner"></span>Processing payment...' : (declined ? "Retry payment " : "Pay ") + price}</button>
+            <div class="xsmall muted">Attempts left: <b>${t.attempts_left}</b>. The room is confirmed only after a successful payment.
+              Gateway latency is modelled, not real.</div>
+            <details class="disclosure"${failNext ? " open" : ""}>
+              <summary>Demo controls</summary>
+              <div class="disclosure-body">
+                <label class="check"><input type="checkbox" id="failtoggle" ${failNext ? "checked" : ""}> Simulate a declined payment</label>
+              </div>
+            </details>
+          </div>
+        </div>
+        <button class="btn link" id="leave-btn" style="margin-top:8px">Release this room</button>`;
       $("failtoggle").onchange = (e) => { failNext = e.target.checked; };
       $("pay-btn").onclick = pay;
       $("leave-btn").onclick = leave;
@@ -218,29 +309,45 @@
       const left0 = t.hold_left_s || 0;
       const tick = () => {
         const left = Math.max(0, left0 - (performance.now() - t0) / 1000);
-        const cd = $("cd"), bar = $("cdbar");
-        if (cd) cd.textContent = left.toFixed(1);
+        const cd = $("cd"), bar = $("cdbar"), meter = $("cdmeter");
+        const lvl = left < 10 ? "crit" : (left < 20 ? "warn" : "");
+        if (cd) { cd.textContent = mmss(left); cd.className = "countdown " + lvl; }
+        if (meter) meter.className = "meter " + lvl;
         if (bar) bar.style.width = (100 * left / total) + "%";
       };
       tick();
-      countdownTimer = setInterval(tick, 100);
+      countdownTimer = setInterval(tick, 250);
     } else if (t.outcome === "confirmed") {
+      setStep("confirmed");
       c.innerHTML = `
         <div class="ticket">
-          <span class="status-pill ok">Confirmed</span>
-          <h2 style="margin-top:8px">${nick ? RT.esc(nick) + ", you're booked!" : "You're booked!"}</h2>
-          <p>Seat <b>${RT.esc(t.seat_id)}</b> · Room type ${RT.esc(t.tier_assigned)} · €${RT.fmt(t.price_eur, 2)}</p>
-          <p class="small muted" style="margin-top:8px">Booking id</p>
-          <div class="bid">${RT.esc(t.booking_id)}</div>
-          <p class="small muted" style="margin-top:8px">Paid in ${t.attempts} attempt(s). Joined at t=${RT.fmt(t.t_join, 1)} s, confirmed at t=${RT.fmt(t.t_end, 1)} s.</p>
-        </div>`;
+          <div class="t-top">
+            <span class="tag ok">Confirmed</span>
+            <div class="state-title">${nick ? RT.esc(nick) + ", your room is booked" : "Your room is booked"}</div>
+            <div class="small muted">${RT.esc(sale ? sale.name : "")}${sale ? " · " + RT.esc(sale.hotel) : ""}</div>
+          </div>
+          <div class="t-perf" aria-hidden="true"></div>
+          <dl class="t-bottom">
+            <div class="full"><dt>Booking reference</dt><dd class="bid" id="bid">${RT.esc(t.booking_id)}</dd></div>
+            <div><dt>Room type</dt><dd>${RT.esc(tierName(t.tier_assigned))}</dd></div>
+            <div><dt>Room</dt><dd>${RT.esc(t.seat_id)}</dd></div>
+            <div><dt>Price</dt><dd>€${RT.fmt(t.price_eur, 2)}</dd></div>
+            <div><dt>Payment attempts</dt><dd>${t.attempts}</dd></div>
+            <div class="full"><dt>Confirmed at</dt><dd>${RT.fmt(t.t_end, 1)} s after the sale opened
+              <span class="xsmall muted">(joined at ${RT.fmt(t.t_join, 1)} s)</span></dd></div>
+          </dl>
+        </div>
+        <button class="btn secondary block" id="copy-btn" style="margin-top:12px">Copy reference</button>`;
+      $("copy-btn").onclick = () => copyRef(t.booking_id);
     } else {
-      const [title, text] = OUTCOME_TEXT[t.outcome] || ["Finished", t.outcome];
+      const [title, text, action] = OUTCOME_TEXT[t.outcome] || ["Finished", t.outcome, "Back to the sale"];
+      setStep(OUTCOME_STEP[t.outcome] || "queue", true);
+      const tone = t.outcome === "abandoned" ? "" : "bad";
       c.innerHTML = `
-        <span class="status-pill bad">${RT.esc(title)}</span>
-        <h2 style="margin-top:8px">${RT.esc(title)}</h2>
-        <p class="muted">${RT.esc(text)}</p>
-        <button class="btn" id="again-btn" style="margin-top:12px">Try again</button>`;
+        <span class="tag ${tone}">${RT.esc(title)}</span>
+        <div class="state-title">${RT.esc(title)}</div>
+        <p class="muted small">${RT.esc(text)}</p>
+        <button class="btn block lg" id="again-btn" style="margin-top:12px">${RT.esc(action)}</button>`;
       $("again-btn").onclick = again;
     }
     if (t.outcome && ticketSrc) { /* keep stream: it slows itself down */ }
