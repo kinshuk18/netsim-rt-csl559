@@ -10,10 +10,10 @@
     const rows = r.rows;
     const t = r.trace, p = r.params;
     const v = (x) => x.audit_violations + x.engine_violations;
-    const tbl = `<table class="tbl"><thead><tr><th>Mode</th><th>Sale</th><th class="r">Confirmed<br>live / DES</th>
+    const tbl = `<table class="tbl compact"><thead><tr><th>Mode</th><th>Sale</th><th class="r">Confirmed<br>live / DES</th>
       <th class="r">Sold out (s)<br>live / DES</th><th class="r">p50 wait (s)<br>live / DES</th><th class="r">p95 wait (s)<br>live / DES</th>
-      <th class="r">Rejects<br>live / DES</th><th class="r">Expired<br>live / DES</th><th class="r">Max queue</th>
-      <th class="r">Gateway util. (%)</th><th class="r">Jain</th><th class="r">Same outcome (%)</th><th class="r">Join p95 (ms)</th>
+      <th class="r">Rejects<br>live / DES</th><th class="r">Expired<br>live / DES</th><th class="r">Max<br>queue</th>
+      <th class="r">Gateway<br>util. (%)</th><th class="r">Jain</th><th class="r">Same<br>outcome (%)</th><th class="r">Join p95<br>(ms)</th>
       <th>Invariants</th></tr></thead><tbody>` +
       rows.map((x) => `<tr><td><span class="dot" style="background:${RT.MODE_COLOR[x.mode]};margin-right:6px"></span>${short[x.mode]}</td>
         <td class="mono"><a href="analysis.html?sale=${x.sale_id}">${x.sale_id}</a></td>
