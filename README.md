@@ -62,6 +62,8 @@ BOOKING_ADMIN_TOKEN=... python scripts/run_live_compare.py      # 2 regimes x 4 
 
 Each real request becomes an independent async HTTP client (`httpx.AsyncClient`) carrying its real cohort,
 room type and payment outcome. A real day is compressed to `--compress-s` seconds; humans can book at the same time.
+`results/live/validation.json` compares each live replay with `engine/booking/sim.py` (the original BookSim DES)
+on the same requests, modelled payment durations and parameters.
 
 ## Export a trace
 
@@ -73,7 +75,7 @@ room type and payment outcome. A real day is compressed to `--compress-s` second
 ## Tests
 
 ```bash
-.venv/bin/python -m pytest -q          # includes 500-client concurrency invariants per mode and DES == live equivalence
+.venv/bin/python -m pytest -q          # includes 500-client concurrency invariants per mode and live core (virtual time) == DES equivalence
 .venv/bin/python scripts/smoke_ui.py   # Playwright: Book flow end to end, Control Room, analysis pages, Simulator Lab
 ```
 
