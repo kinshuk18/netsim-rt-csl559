@@ -20,3 +20,11 @@ One line per completed step: time (IST) | step | commit | result.
 17:17 | RT3.3 | e9d79eb | 8 live replays (peak_day + default_window x 4 modes), compare.json + validation.json; violations 0; mean |rel diff| fill 1.5%, p95 wait 2.7%, rejects 8.5%; same outcome 95.4%
 17:17 | TEST | - | pytest: 80 passed, 3 skipped (Windows sandbox fork test; 2x 'processed data not in CI'); smoke_ui.py: all PASS
 17:17 | RT6.2 | 35e9a39 | report rewritten, live macros/tables generated, escape grep 0, report_overleaf.zip rebuilt; report/main.pdf stale (no LaTeX here)
+18:19 | RT7.1 | 1adee76 | test: hold_expire processed before an earlier-answered pay_ok, 2 users / 1 seat, all 4 modes; refund event, B only booking, audit+DB clean; no code change needed
+18:19 | RT7.2 | 4ffb41a | validation.json compares live with engine/booking/sim.py (original DES, unchanged since P2b.4); wording made explicit in report/README; no cross_check.json needed
+18:19 | RT7.3 | - | identity/path scan: no owner name, no absolute Windows paths in tracked files or commit messages; nothing to change
+18:19 | RT7.4 | e99a05a | deploy_sys1.sh: port 3507, python3.12 venv, required-file checks, setsid+nohup, log data/live/server.log, token via ssh stdin (not run against the server from here)
+18:19 | RT7.5 | 611c86c | README quick start bash + PowerShell; ad-hoc replays write data/live/replays/
+18:19 | RT7.6 | 1bbde51 | capture fallback sentence via \capturedParagraph; no TODO_CAPTURE
+18:19 | RT7.7 | 593789a | report: unqualified DES timing removed, bib exact, no collapsed row breaks, no QR/crash claims, zip rebuilt
+18:19 | TEST | - | pytest: 84 passed, 3 skipped (Windows sandbox fork test; 2x 'processed data not in CI')
