@@ -45,9 +45,11 @@ class BookingConfig:
     pay_mean_s: float = 1.0
     pay_cv: float = 0.5
     kappa: float = 2000.0
-    leak_k: int = 4
+    leak_k: Optional[int] = None
     leak_dt_s: float = 1.0
     hold_timeout_s: Optional[float] = 30.0
+    pay_slots: Optional[int] = None
+    pay_deadline_s: Optional[float] = None
     seed: int = 42
     custom_code: Optional[str] = None
 
@@ -66,6 +68,8 @@ class BookingConfig:
             raise ValueError(f"pay_cv must be >= 0, got {self.pay_cv}")
         if self.kappa <= 0.0:
             raise ValueError(f"kappa must be > 0, got {self.kappa}")
+        if self.leak_k is None:
+            self.leak_k = max(1, math.ceil(self.seats / 20)) if self.seats > 0 else 1
         if self.leak_k < 1:
             raise ValueError(f"leak_k must be >= 1, got {self.leak_k}")
         if self.leak_dt_s <= 0.0:
@@ -73,6 +77,12 @@ class BookingConfig:
         if self.hold_timeout_s is not None and self.hold_timeout_s <= 0.0:
             raise ValueError(
                 f"hold_timeout_s must be > 0 or None, got {self.hold_timeout_s}"
+            )
+        if self.pay_slots is not None and self.pay_slots < 1:
+            raise ValueError(f"pay_slots must be >= 1 or None, got {self.pay_slots}")
+        if self.pay_deadline_s is not None and self.pay_deadline_s <= 0.0:
+            raise ValueError(
+                f"pay_deadline_s must be > 0 or None, got {self.pay_deadline_s}"
             )
 
 
@@ -107,6 +117,7 @@ class BookingRecord:
     wait_s: float
     customer_type: str = "Unknown"
     is_canceled: int = 0
+    is_repeated_guest: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -118,6 +129,7 @@ class BookingRecord:
             "wait_s": self.wait_s,
             "customer_type": self.customer_type,
             "is_canceled": self.is_canceled,
+            "is_repeated_guest": self.is_repeated_guest,
         }
 
 
@@ -135,6 +147,13 @@ class BookingSimResult:
     max_occupied_seats: int
     t_first_arrive: float
     t_last_end: float
+    max_concurrent_payments: int = 0
+    max_payment_sessions: int = 0
+    released_seats: int = 0
+    leak_invariant_ok: bool = True
+    time_to_first_confirm_s: Optional[float] = None
+    queue_len_mean: float = 0.0
+    queue_len_series: list[float] = field(default_factory=list)
     custom_status: Optional[str] = None
     custom_error: Optional[str] = None
     metrics: dict[str, Any] = field(default_factory=dict)

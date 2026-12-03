@@ -80,6 +80,7 @@ class _ReqState:
     t_end: float = -1.0
     outcome: Optional[str] = None
     in_flight: bool = False
+    in_pay_stage: bool = False
 
 
 def _compile_custom_selector(
@@ -214,6 +215,8 @@ def simulate_booking(
     seats = config.seats
     gateways = config.gateways
     hold_timeout_s = config.hold_timeout_s
+    eff_pay_slots = seats if config.pay_slots is None else min(seats, config.pay_slots)
+    pay_deadline_s = config.pay_deadline_s
 
     custom_fn: Optional[Callable[..., Any]] = None
     custom_status: Optional[str] = None
@@ -240,7 +243,10 @@ def simulate_booking(
     confirmed = 0
     held = 0  # Seats held by in-flight payments (or pay_queue + in-flight for payment_queue)
     busy_gateways = 0
+    max_concurrent_payments = 0
+    max_payment_sessions = 0
     sell_out_t: Optional[float] = None
+    t_first_confirm: Optional[float] = None
     t_last_end = t_first_arrive
 
     min_held = 0
@@ -254,9 +260,24 @@ def simulate_booking(
     custom_queue: list[int] = []
 
     open_slots = 0
+    released_seats = 0
+    next_leak_step = 0
     leak_scheduled = False
+    leak_invariant_ok = True
 
-    def record_seat_bounds() -> None:
+    def check_leak_invariant(now: float) -> None:
+        nonlocal leak_invariant_ok
+        if strategy != "leaky_bucket":
+            return
+        t_rel = max(0.0, now - t_first_arrive)
+        released_t = min(
+            seats,
+            int(config.leak_k) * (1 + math.floor((t_rel + 1e-12) / config.leak_dt_s)),
+        )
+        if (confirmed + held) > released_t:
+            leak_invariant_ok = False
+
+    def record_seat_bounds(now: float = t_first_arrive) -> None:
         nonlocal min_held, max_held, max_occupied
         if held < min_held:
             min_held = held
@@ -267,6 +288,7 @@ def simulate_booking(
             max_occupied = occ
         assert 0 <= held <= seats, f"Invariant violated: held={held}, seats={seats}"
         assert 0 <= occ <= seats, f"Invariant violated: confirmed+held={occ}, seats={seats}"
+        check_leak_invariant(now)
 
     def record_queue_len() -> None:
         nonlocal max_queue
@@ -288,6 +310,7 @@ def simulate_booking(
         st.outcome = outcome
         st.t_end = now
         st.in_flight = False
+        st.in_pay_stage = False
         if now > t_last_end:
             t_last_end = now
 
@@ -297,42 +320,56 @@ def simulate_booking(
                 idx = custom_queue.pop(0)
                 terminate(idx, "rejected_sold_out", now)
         else:
+            while pay_queue:
+                idx = pay_queue.popleft()
+                terminate(idx, "rejected_sold_out", now)
             while fifo_queue:
                 idx = fifo_queue.popleft()
                 terminate(idx, "rejected_sold_out", now)
 
     def start_payment(idx: int, now: float, reserve_seat: bool) -> None:
-        nonlocal held, busy_gateways
+        nonlocal held, busy_gateways, max_concurrent_payments
         st = states[idx]
         st.t_pay_start = now
         st.in_flight = True
         busy_gateways += 1
+        if busy_gateways > max_concurrent_payments:
+            max_concurrent_payments = busy_gateways
         if reserve_seat:
             held += 1
-            record_seat_bounds()
+            record_seat_bounds(now)
         push_event(now + st.req.pay_duration_s, _PRIO_PAY_DONE, "PAY_DONE", idx)
         if hold_timeout_s is not None:
             push_event(now + hold_timeout_s, _PRIO_HOLD_EXPIRE, "HOLD_EXPIRE", idx)
 
-    def schedule_next_leak(now: float) -> None:
+    def enter_payment_stage(idx: int, now: float) -> None:
+        nonlocal held, max_payment_sessions
+        st = states[idx]
+        held += 1
+        st.in_pay_stage = True
+        if held > max_payment_sessions:
+            max_payment_sessions = held
+        record_seat_bounds(now)
+        pay_queue.append(idx)
+        if pay_deadline_s is not None:
+            push_event(now + pay_deadline_s, _PRIO_HOLD_EXPIRE, "PAY_DEADLINE", idx)
+
+    def promote_payment_queue(now: float) -> None:
+        while fifo_queue and (confirmed + held) < seats and held < eff_pay_slots:
+            nxt = fifo_queue.popleft()
+            enter_payment_stage(nxt, now)
+
+    def schedule_next_leak() -> None:
         nonlocal leak_scheduled
         if strategy != "leaky_bucket" or leak_scheduled:
             return
-        if confirmed >= seats:
+        if confirmed >= seats or released_seats >= seats:
             return
         remaining_arrivals = total_reqs - next_arrive_pos
-        if remaining_arrivals <= 0 and not fifo_queue:
+        if remaining_arrivals <= 0 and not fifo_queue and held == 0:
             return
-        next_t = now + config.leak_dt_s
-        if not fifo_queue and open_slots >= config.leak_k and remaining_arrivals > 0:
-            next_arr_t = arrivals[next_arrive_pos].t_arrive
-            if next_arr_t > next_t:
-                steps = math.floor((next_arr_t - t_first_arrive) / config.leak_dt_s)
-                jump_t = t_first_arrive + steps * config.leak_dt_s
-                if jump_t <= now:
-                    jump_t += config.leak_dt_s
-                next_t = jump_t
-        push_event(next_t, _PRIO_LEAK, "LEAK", None)
+        next_t = t_first_arrive + next_leak_step * config.leak_dt_s
+        push_event(next_t, _PRIO_LEAK, "LEAK", next_leak_step)
         leak_scheduled = True
 
     def select_custom_index(now: float) -> int:
@@ -376,7 +413,7 @@ def simulate_booking(
         return 0
 
     def dispatch(now: float) -> None:
-        nonlocal open_slots, held, busy_gateways
+        nonlocal open_slots
         if strategy == "virtual_queue":
             while fifo_queue and busy_gateways < gateways and (confirmed + held) < seats:
                 idx = fifo_queue.popleft()
@@ -384,6 +421,8 @@ def simulate_booking(
         elif strategy == "payment_queue":
             while pay_queue and busy_gateways < gateways:
                 idx = pay_queue.popleft()
+                if states[idx].outcome is not None or not states[idx].in_pay_stage:
+                    continue
                 # Seat was already reserved in `held` when entering pay_queue.
                 start_payment(idx, now, reserve_seat=False)
         elif strategy == "leaky_bucket":
@@ -396,8 +435,7 @@ def simulate_booking(
                 idx = fifo_queue.popleft()
                 open_slots -= 1
                 start_payment(idx, now, reserve_seat=True)
-            if open_slots < config.leak_k or fifo_queue:
-                schedule_next_leak(now)
+            schedule_next_leak()
         elif strategy == "custom":
             while custom_queue and busy_gateways < gateways and (confirmed + held) < seats:
                 pos = select_custom_index(now)
@@ -405,8 +443,8 @@ def simulate_booking(
                 start_payment(idx, now, reserve_seat=True)
 
     if strategy == "leaky_bucket" and seats > 0:
-        # Initial LEAK at first arrival releases the first batch of leak_k open slots.
-        push_event(t_first_arrive, _PRIO_LEAK, "LEAK", None)
+        # Initial LEAK at first arrival (t_rel = 0) releases the first batch of leak_k slots.
+        push_event(t_first_arrive, _PRIO_LEAK, "LEAK", 0)
         leak_scheduled = True
 
     while heap:
@@ -430,10 +468,8 @@ def simulate_booking(
             elif strategy == "payment_queue":
                 if confirmed >= seats:
                     terminate(idx, "rejected_sold_out", now)
-                elif (confirmed + held) < seats:
-                    held += 1
-                    record_seat_bounds()
-                    pay_queue.append(idx)
+                elif (confirmed + held) < seats and held < eff_pay_slots:
+                    enter_payment_stage(idx, now)
                     dispatch(now)
                     record_queue_len()
                 else:
@@ -446,7 +482,7 @@ def simulate_booking(
                     fifo_queue.append(idx)
                     dispatch(now)
                     record_queue_len()
-                    schedule_next_leak(now)
+                    schedule_next_leak()
             elif strategy == "custom":
                 if confirmed >= seats:
                     terminate(idx, "rejected_sold_out", now)
@@ -457,12 +493,37 @@ def simulate_booking(
 
         elif ev_type == "LEAK":
             leak_scheduled = False
-            if confirmed < seats:
-                if open_slots < config.leak_k:
-                    open_slots = min(config.leak_k, open_slots + config.leak_k)
+            step = int(payload)
+            if confirmed < seats and released_seats < seats:
+                target_released = min(seats, int(config.leak_k) * (1 + step))
+                batch = max(0, target_released - released_seats)
+                released_seats += batch
+                open_slots += batch
+                next_leak_step = step + 1
+                assert confirmed + held + open_slots == released_seats <= seats
+                check_leak_invariant(now)
                 dispatch(now)
                 record_queue_len()
-                schedule_next_leak(now)
+                schedule_next_leak()
+
+        elif ev_type == "PAY_DEADLINE":
+            idx = payload
+            st = states[idx]
+            if st.outcome is not None or not st.in_pay_stage:
+                continue
+            if st.in_flight:
+                busy_gateways -= 1
+            else:
+                try:
+                    pay_queue.remove(idx)
+                except ValueError:
+                    pass
+            held -= 1
+            record_seat_bounds(now)
+            terminate(idx, "timed_out", now)
+            promote_payment_queue(now)
+            dispatch(now)
+            record_queue_len()
 
         elif ev_type in ("PAY_DONE", "HOLD_EXPIRE"):
             idx = payload
@@ -475,21 +536,22 @@ def simulate_booking(
 
             if ev_type == "PAY_DONE" and st.req.pay_success:
                 confirmed += 1
-                record_seat_bounds()
+                if t_first_confirm is None:
+                    t_first_confirm = now
+                record_seat_bounds(now)
                 terminate(idx, "confirmed", now)
                 if confirmed == seats:
                     if sell_out_t is None:
                         sell_out_t = now
                     drop_waiting_sold_out(now)
+                elif strategy == "payment_queue":
+                    promote_payment_queue(now)
             else:
                 outcome = "pay_failed" if ev_type == "PAY_DONE" else "timed_out"
-                record_seat_bounds()
+                record_seat_bounds(now)
                 terminate(idx, outcome, now)
-                if strategy == "payment_queue" and fifo_queue and (confirmed + held) < seats:
-                    nxt = fifo_queue.popleft()
-                    held += 1
-                    record_seat_bounds()
-                    pay_queue.append(nxt)
+                if strategy == "payment_queue":
+                    promote_payment_queue(now)
                 elif strategy == "leaky_bucket" and confirmed < seats:
                     open_slots += 1
 
@@ -514,11 +576,15 @@ def simulate_booking(
                 wait_s=max(0.0, float(wait_s)),
                 customer_type=st.req.customer_type,
                 is_canceled=st.req.is_canceled,
+                is_repeated_guest=st.req.is_repeated_guest,
             )
         )
 
     sell_out_time_s = (
         float(sell_out_t - t_first_arrive) if sell_out_t is not None else None
+    )
+    time_to_first_confirm_s = (
+        float(t_first_confirm - t_first_arrive) if t_first_confirm is not None else None
     )
     result = BookingSimResult(
         config=config,
@@ -531,6 +597,11 @@ def simulate_booking(
         max_occupied_seats=max_occupied,
         t_first_arrive=t_first_arrive,
         t_last_end=t_last_end,
+        max_concurrent_payments=max_concurrent_payments,
+        max_payment_sessions=max_payment_sessions,
+        released_seats=released_seats,
+        leak_invariant_ok=leak_invariant_ok,
+        time_to_first_confirm_s=time_to_first_confirm_s,
         custom_status=custom_status,
         custom_error=custom_error,
     )

@@ -176,9 +176,11 @@ def run_cli(
     gateways: int = 8,
     pay_mean_s: float = 1.0,
     pay_cv: float = 0.5,
-    leak_k: int = 4,
-    leak_dt_s: float = 1.0,
+    leak_k: Optional[int] = None,
+    leak_dt_s: Optional[float] = None,
     hold_timeout_s: Optional[float] = 30.0,
+    pay_slots: Optional[int] = None,
+    pay_deadline_s: Optional[float] = None,
     seed: int = 42,
     window_start_day: Optional[int] = None,
     requests_path: Path = DEFAULT_REQUESTS,
@@ -222,6 +224,8 @@ def run_cli(
     win_df = sub[(sub["created_day"] >= start_day) & (sub["created_day"] <= end_day)]
     paying_demand_s = int((win_df["is_canceled"] == 0).sum())
     seats = int(math.ceil(paying_demand_s / scarcity)) if paying_demand_s > 0 else 0
+    window_seconds = (window_days * 86400.0) / float(kappa)
+    eff_leak_dt_s = (window_seconds / 40.0) if leak_dt_s is None else float(leak_dt_s)
     cfg = BookingConfig(
         strategy=strategy,
         seats=seats,
@@ -230,8 +234,10 @@ def run_cli(
         pay_cv=pay_cv,
         kappa=kappa,
         leak_k=leak_k,
-        leak_dt_s=leak_dt_s,
+        leak_dt_s=eff_leak_dt_s,
         hold_timeout_s=hold_timeout_s,
+        pay_slots=pay_slots,
+        pay_deadline_s=pay_deadline_s,
         seed=seed,
         custom_code=custom_code,
     )
@@ -299,9 +305,11 @@ def main() -> None:
     parser.add_argument("--gateways", type=int, default=8)
     parser.add_argument("--pay-mean-s", type=float, default=1.0)
     parser.add_argument("--pay-cv", type=float, default=0.5)
-    parser.add_argument("--leak-k", type=int, default=4)
-    parser.add_argument("--leak-dt-s", type=float, default=1.0)
+    parser.add_argument("--leak-k", type=int, default=None)
+    parser.add_argument("--leak-dt-s", type=float, default=None)
     parser.add_argument("--hold-timeout-s", type=float, default=30.0)
+    parser.add_argument("--pay-slots", type=int, default=None)
+    parser.add_argument("--pay-deadline-s", type=float, default=None)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--window-start-day", type=int, default=None)
     parser.add_argument("--requests", type=Path, default=DEFAULT_REQUESTS)
@@ -328,6 +336,8 @@ def main() -> None:
         leak_k=args.leak_k,
         leak_dt_s=args.leak_dt_s,
         hold_timeout_s=args.hold_timeout_s,
+        pay_slots=args.pay_slots,
+        pay_deadline_s=args.pay_deadline_s,
         seed=args.seed,
         window_start_day=args.window_start_day,
         requests_path=args.requests,
