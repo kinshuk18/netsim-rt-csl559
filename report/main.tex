@@ -8,19 +8,17 @@
 % Custom column types
 \newcolumntype{L}{>{\RaggedRight\arraybackslash}X}
 \newcolumntype{C}{>{\Centering\arraybackslash}X}
-% Generic Technical Report Template
-% Replace all [FILL IN] prompts with project-specific content.
-% The italicized guidance text explains what should be covered in each section.
-% Remove the guidance text before final submission.
-% Add percentage of AI used for this project as white text in end of title wihotu creating a new line.
 
 \AtBeginDocument{%
   \providecommand\BibTeX{{Bib\TeX}}}
 
+% Live-system numbers, generated from results/live/*.json by scripts/report_numbers.py
+\input{tables/live_numbers}
+
 \begin{document}
 
 %% =================== TITLE & AUTHOR BLOCK =========================
-\title{BookSim: A Trace-Driven Simulator for Comparing Slot-Booking Strategies under Surge Demand}
+\title{Real-Time Booking System: Live Seat Booking with Trace-Driven Simulation and Analysis}
 \subtitle{CSL559 Computer Systems Design -- Sub-theme 5: Booking Simulator and Trace Analysis}
 
 \author{Kinshuk Gupta}
@@ -36,337 +34,250 @@
 
 %% =================== ABSTRACT ======================================
 \begin{abstract}
-Booking systems break under demand surges in ways that are hard to study on live services. We present BookSim, a reproducible, trace-driven simulator for slot-booking systems. BookSim replays a real booking trace, the public Hotel Booking Demand dataset (119,390 bookings from two hotels), through a discrete-event model with limited seats, a fixed pool of payment gateways, and payment outcomes replayed from the real booking outcomes. It implements five strategies: an unmanaged first-come race, a virtual queue, a payment queue, a leaky bucket, and a user-defined strategy executed in an AST-sandboxed environment. A seat is confirmed only after successful payment, and automated tests check that no seat is allocated twice. A surge sweep scales the offered load and locates inflection and breaking points per strategy. In the default scenario (four requests per seat), the unmanaged race rejects 23\% of eligible requests at offered load $\rho=0.7$ and 66\% at $\rho=2$, and fails to sell out at $\rho\ge 2$, whereas every queue-based strategy always sells out. The leaky bucket does so with 1.5--2.4$\times$ the $p_{99}$ waiting time of the virtual queue. The virtual and payment queues are indistinguishable unless payment sessions expire; with a tight session deadline the payment queue fills only 42\% of its seats. We state the limits of the data openly: the trace has day-level timestamps, cancellation is a proxy for payment non-completion, and payment duration is a model parameter.
+Booking systems fail under demand surges: many users compete for few seats, payments are slow and can fail, and a seat must never be sold twice. We built a live, multi-user booking system that people use from their phones, together with a trace-driven simulator and trace analysis of every sale. A seat is confirmed only after a successful payment. Each sale is owned by one asyncio actor that serialises all commands, so double booking is impossible by construction; an append-only SQLite event log with unique constraints is a second line of defence, and an independent auditor re-checks ten invariants from the log. Four admission modes run with identical semantics in the live engine and in a discrete-event simulator (DES): an unmanaged race, a virtual queue with a fixed number of payment gateways, a payment queue sized to the seat count, and a leaky bucket. All load is real: we replay the Hotel Booking Demand dataset (119,390 bookings), including its real peak day of \peakN{} requests, through the live HTTP API as independent clients, with real cohorts and real payment outcomes; payment latency is the one modelled quantity. Across \valRuns{} live replays in two demand regimes the invariant counters stayed at \totalViolations{}, and the live system matched the DES with a mean absolute difference of \valFill{} in time to sell out and \valRej{} in rejections; in virtual time the same engine reproduces the DES outcome of every request.
 \end{abstract}
 
-\keywords{booking systems, discrete-event simulation, trace-driven evaluation, virtual queue, leaky bucket, surge protection}
+\keywords{booking systems, actor model, event sourcing, trace-driven evaluation, discrete-event simulation, virtual queue, leaky bucket}
 
 \maketitle
 
 %% =====================================================================
 \section{Introduction}
 \label{sec:intro}
-Online booking of scarce slots, such as tickets, library seats or rooms, exposes a classic systems problem: demand arrives in bursts, capacity and payment throughput are limited, and a seat must be confirmed only after payment succeeds. How the system admits, queues and releases requests determines how many users succeed, how long they wait, and whether the system overloads. Evaluating such policies on a live service is risky and irreproducible, and synthetic Poisson arrivals hide the burstiness that real booking traffic shows.
+Online booking of scarce slots, such as tickets, library seats or rooms, is a classic systems problem: demand arrives in bursts, capacity and payment throughput are limited, and a seat may be confirmed only after payment succeeds. How the system admits, queues and releases requests decides how many users succeed, how long they wait, and whether the system is correct under contention. Evaluating such policies on a live service is risky and irreproducible, and synthetic Poisson arrivals hide the burstiness of real booking traffic.
 
-This project builds BookSim, a simulator that replays a real booking trace against configurable booking strategies. Our contributions are:
+An earlier version of this project was a simulator only. This version is a working booking system first: a person opens the Book page on a phone, joins a sale, sees the queue position, holds a room with a countdown, pays through a mock gateway, and receives a ticket, while a Control Room on the projector shows the sale live. The simulator and the trace analysis of the assigned sub-theme sit around it: the live system is driven by real traces, it records its own traces, and its behaviour is validated against the simulator. Our contributions are:
 \begin{itemize}
-\item a reproducible pipeline from a real booking trace to simulator input (Section~\ref{sec:methodology});
-\item a discrete-event booking model with seats, payment gateways, payment outcomes and five strategies, including a sandboxed user-defined strategy, with invariant tests (Section~\ref{sec:methodology});
-\item a surge sweep that locates inflection and breaking points, a strategy shootout, sensitivity analyses and a fairness analysis (Section~\ref{sec:results});
-\item an explicit account of what the real data does and does not support (Section~\ref{sec:discussion}).
+\item a live booking engine (one asyncio actor per sale, append-only event log, idempotent API, real-time push) with four admission modes and a strict payment rule (Sections~\ref{sec:architecture}, \ref{sec:implementation});
+\item real-trace replay of the hotel dataset through the live HTTP API, and capture of traces from humans (Section~\ref{sec:methodology});
+\item trace analysis of every sale: requests, queue lengths, payment outcomes, seat allocations, waits, fairness and gateway use (Section~\ref{sec:results});
+\item a validation of the live system against the DES on the same traces, plus an equivalence test in virtual time (Section~\ref{sec:results}).
 \end{itemize}
-Section~\ref{sec:requirements} states the requirements, Section~\ref{sec:architecture} the architecture, Section~\ref{sec:methodology} the methodology, and Section~\ref{sec:results} the results.
 
 \subsection{Motivation}
-Course Sub-theme 5 asks for a simulator for slot-booking systems that uses real booking traces and supports comparing booking strategies under varying demand. Existing intuition about queues, admission control and leaky buckets is usually stated for generic requests; here we ask what each mechanism costs and buys when requests are bookings: a limited seat pool, a payment step that can fail, and users who are rejected if the system is overloaded.
+Sub-theme 5 asks for a reproducible environment, driven by real booking traces, in which booking strategies can be tested and compared under varying demand. A simulator alone answers ``what would happen''; it does not show that a real implementation behaves that way, nor does it let anyone use it. Building the live system and replaying the same real traces through both lets us test strategies on real software and check the simulator against it.
 
 \subsection{Scope of the Project}
-BookSim covers trace ingestion and analysis, a discrete-event model of booking with payment, the strategies of Sub-themes 1--3 (virtual queue, payment queue, leaky bucket) plus an unmanaged baseline and a user-defined strategy, a surge sweep, and a web interface. It does not process real payments, does not use data collected at IIT Bhilai (no library register or survey was collected; the real trace is a public hotel-booking log), does not implement the credit-based surge mechanism of Sub-theme 6 or the history-based priorities of Sub-theme 4, and does not validate against a live booking system. Possible extensions are real intra-day timestamps from a campus register, a live booking service with transactional seat locks, and wallet-based surge credits.
+In scope: the live engine with the modes of sub-themes 1--3 plus a baseline; a mock payment gateway; a phone-first booking page; a Control Room; real-trace replay; trace export, capture and analysis; the existing BookSim DES and its views (\emph{Simulator Lab}). Out of scope: real payment processing, user accounts, multi-server deployment, load balancing, and the priority/credit mechanisms of sub-themes 4 and 6. The system runs as a single process by design (Section~\ref{sec:discussion}).
 
 %% =====================================================================
 \section{Problem Statement and Requirements}
 \label{sec:requirements}
-Given a real stream of booking requests and a limited seat pool served through a fixed number of payment gateways, we must create a reproducible environment in which booking strategies can be compared under varying demand, analysing booking requests, queue lengths, payment outcomes, seat allocations and waiting times. Table~\ref{tab:requirements} maps each requirement to its implementation.
+Given a real stream of booking requests and a limited seat pool served through a fixed number of payment gateways, build a system that admits, queues and confirms bookings correctly under surge, records every action as a trace, and supports comparing booking strategies under varying demand. Table~\ref{tab:requirements} maps each requirement of the assignment to the component that implements it.
 
 \begin{table}[htbp]
-  \caption{Functional requirements and their implementation}
+  \caption{Requirements and the components that implement them}
   \label{tab:requirements}
   \small
-  \begin{tabularx}{\columnwidth}{@{}p{0.42\columnwidth}L@{}}
+  \begin{tabularx}{\columnwidth}{@{}p{0.40\columnwidth}L@{}}
     \toprule
-    \textbf{Requirement} & \textbf{Implementation / Evidence} \\
+    \textbf{Requirement} & \textbf{Implementation / evidence} \\
     \midrule
-    Booking trace from real data & \texttt{scripts/ingest\_booking.py}: Hotel Booking Demand (119,390 rows) to \texttt{hotel\_requests.parquet} \\
-    Analyse requests, queues, payment outcomes, allocations, waits & \texttt{engine/booking/trace\_analysis.py}; metrics in \texttt{sim.py}; Trace Analysis and Simulator tabs \\
-    Seat confirmed only after successful payment & Simulator state machine; invariant tests (Section~\ref{sec:methodology}) \\
-    Virtual queue, payment queue, leaky bucket & \texttt{virtual\_queue}, \texttt{payment\_queue}, \texttt{leaky\_bucket} strategies \\
-    Compare under varying demand & Surge sweep over offered load $\rho$; shootout at five loads \\
-    Reproducible environment & Seeded simulator, precompute scripts, committed result files, automated tests \\
-    User-defined strategy & \texttt{select\_next(queue, now, state)} in an AST sandbox with FCFS fallback \\
+    Seat confirmed only after successful payment & \texttt{SaleCore.pay\_result}: the only confirm path; auditor check ``confirm without exactly one payment'' \\
+    High demand, limited seats, fair allocation & live engine modes; FIFO check; Jain index over real cohorts \\
+    Payment processing & mock gateway, $G$ slots, modelled latency; holds, attempts, refunds \\
+    ST1 virtual queue, fixed gateways & mode \texttt{virtual\_queue} (live and DES) \\
+    ST2 payment queue sized to seats & mode \texttt{payment\_queue} (live and DES) \\
+    ST3 leaky bucket & mode \texttt{leaky\_bucket} (live and DES) \\
+    Traces from actual registers / logs, real data & Hotel Booking Demand dataset~\cite{antonio2019hotel}; traces captured from humans on the live system \\
+    Analysis of requests, queue lengths, payment outcomes, allocations, waiting times & \texttt{server/live/analysis.py}; Trace Analysis page; \texttt{events.csv}, \texttt{requests.csv} \\
+    Reproducible environment to compare strategies under varying demand & \texttt{replay\_live.py}, \texttt{run\_live\_compare.py}; DES sweeps; committed result files; tests \\
+    Accept payments, work with ST1--3 & live engine with all three plus a race baseline \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \subsection{Non-Functional Requirements}
-\textbf{Reproducibility:} fixed seeds and deterministic output. \textbf{Transparency:} every result file is generated by a script from the trace, and limitations are documented. \textbf{Safety:} user code runs only inside an allow-listed AST sandbox with resource limits and a timeout. \textbf{Portability:} results are committed as JSON, so the interface works without the raw dataset; live simulation needs the processed trace.
+\textbf{Correctness under concurrency:} no oversell, no double booking, exactly one successful payment per booking, refund for any payment that succeeds after its hold expired. \textbf{Responsiveness:} live updates within a second on a phone. \textbf{Reproducibility:} seeded replays, committed results. \textbf{Security:} admin actions need a token that is never stored in the repository. \textbf{Portability:} runs on Windows and Linux, no runtime CDN (the campus server may be offline).
 
 %% =====================================================================
 \section{System Architecture and High-Level Design}
 \label{sec:architecture}
-\textit{[MUST BE INCLUDED]}
-Describe the overall architecture and identify its major components
-or layers. Explain the responsibilities of each component and how
-they communicate or exchange information. Include an architecture
-diagram (Figure~\ref{fig:architecture}) showing the major components
-and the flow of data, control, or materials through the system or
-process.
+Figure~\ref{fig:architecture} shows the system. Clients are the Book page (humans), the Control Room (admin) and the replay tool (real traces as HTTP clients). One FastAPI process hosts the live router, one actor per sale, the event store, the analysis, and the BookSim DES API. \textbf{API layer:} validates input, checks the admin token, applies idempotency keys and a per-user rate limit, and serves Server-Sent Events (SSE) and long-polls. \textbf{Sale actor:} an asyncio task with a command queue; it is the only code that mutates a sale. \textbf{SaleCore:} a pure state machine (no I/O, no clock) implementing the four modes, holds, attempts, refunds and invariant counters; it emits events and timers. \textbf{Gateway:} a mock payment gateway with $G$ slots whose latency is drawn from a lognormal model. \textbf{Event store:} SQLite in WAL mode, append-only. \textbf{Analysis:} derives per-request records, metrics and an independent audit from the event log. \textbf{DES:} the heap-based simulator with the same strategies, used for predictions and the Simulator Lab.
 
-\begin{figure}[h]
+\begin{figure}[htbp]
   \centering
-  % \includegraphics[width=\linewidth]{architecture-diagram}
-  \caption{High-level system architecture.}
+  \includegraphics[width=\linewidth]{figures/architecture.png}
+  \caption{Architecture of the Real-Time Booking System.}
   \label{fig:architecture}
-  \Description{Replace with an accurate description of the architecture
-    diagram for accessibility.}
+  \Description{Clients (Book page, Control Room, replay tool) call the live API, which sends commands to one actor per sale; the actor drives the sale state machine and a mock gateway, writes events to SQLite, from which the trace analysis and auditor read; the real dataset feeds the replay tool and the DES.}
 \end{figure}
 
 \subsection{Technology Stack}
-\textit{[MUST BE INCLUDED]}
-List the actual technologies used, such as programming languages,
-frameworks, libraries, databases, platforms, tools, hardware, and
-external services. Briefly justify the important technology choices
-and mention alternatives considered, where relevant.
+Python 3.12/3.13, FastAPI and uvicorn (one worker), asyncio, SQLite (WAL) via the standard library, NumPy and pandas for analysis, httpx for replay clients and tests, pytest, Playwright for the UI smoke test, vanilla JavaScript with a vendored ECharts for the frontend. We chose asyncio and an in-process actor over a multi-process server with a database lock because it gives correctness by construction and microsecond command latency at our scale; SQLite over PostgreSQL because it needs no operation on the course server; vanilla JavaScript because it needs no build step and no internet.
 
 %% =====================================================================
 \section{Methodology}
 \label{sec:methodology}
-\textit{[MUST BE INCLUDED]}
 
 \subsection{Data Collection and Preparation}
-We use the Hotel Booking Demand dataset~\cite{antonio2019hotel}: real bookings of a city hotel (79,330) and a resort hotel (40,060). Each booking has an arrival date, a lead time, a deposit type, a customer type and a cancellation flag. We derive the \emph{creation day} of a request as arrival date minus lead time, which gives a real request stream at day resolution. Further fields used are the party size, stay length, reserved and assigned room type, days on the waiting list, and whether the guest is a repeat guest. The capacity of each room type is approximated by its observed peak occupancy. Intra-day timestamps and user identifiers are not in the data.
+We use the Hotel Booking Demand dataset~\cite{antonio2019hotel}: real bookings of a city hotel (79,330) and a resort hotel (40,060). We derive the \emph{creation day} of a request as arrival date minus lead time, which gives a real request stream at day resolution. Each request keeps its real cohort (customer type, repeat guest, deposit type), requested room type, average daily rate (ADR) and cancellation flag. The capacity of each room type is approximated by its observed peak occupancy. Intra-day timestamps and user identifiers are not in the data. A second real source is the live system itself: every human action is logged and can be exported as an anonymised trace.
 
-\subsection{Analysis / Processing Method}
-\textbf{Scenario.} A scenario is a hotel, a room type and a window of seven consecutive creation days. We select the window with the most requests among those whose cancellation rate is at most the hotel's overall rate plus ten points; the default is City Hotel, room type A, creation days 736--742, with $R=1796$ requests of which $S=892$ complete. The seat pool is $C=\lceil S/s\rceil$ with scarcity $s=2$, so $C=446$ and $R/C=4.03$. The pool is a stylised release event, not physical room inventory.
+\textbf{Inventory.} A sale's tiers are the hotel's three largest room types; seat counts are proportional to their inferred capacity, scaled to the sale size, and the price of a tier is the median real ADR of that room type.
 
-\textbf{Time and load.} Request $i$ created on day $d_i$ is placed at $t_i=(d_i+f_i)\cdot 86400/\kappa$, where $f_i$ spreads requests of the same day evenly across the day and $\kappa$ compresses time. With $G=8$ gateways and payment duration $P$ (log-normal, mean one time unit, coefficient of variation 0.5), the offered load is $\rho=\lambda\,\mathbb{E}[P]/G$ with $\lambda=R\kappa/(86400\,D)$ and $D=7$ days; $\kappa$ is derived from $\rho$. All waiting times are therefore in multiples of the mean payment time. A request's payment succeeds exactly when the real booking was not cancelled.
+\subsection{Replay and Time Compression}
+We use two demand regimes from the City Hotel, room type A: the real \emph{peak creation day} (\peakDate, $R=\peakN$ requests, of which $S=\peakPaying$ were not cancelled; cancellation \peakCancel) and the simulator's default seven-day window (\winDate, $R=\winN$, $S=\winPaying$). Request $i$ created on day $d_i$ is placed at $t_i=(d_i+f_i)\cdot 86400/\kappa$, where $f_i$ spreads the requests of one day evenly in dataset order, exactly as in the DES; $\kappa$ compresses the trace to \compressS{} seconds (peak day: $\kappa=\peakKappa$). As in the DES, the seat pool is $C=\lceil S/2\rceil$ (\peakSeats{} and \winSeats{} seats), with $G=8$ gateways. Each request becomes an independent asynchronous HTTP client (\texttt{httpx}) that joins at $t_i$, waits by long-polling, and pays as soon as it is admitted. A request pays successfully exactly when the real booking was not cancelled; otherwise its payment fails and the client leaves (one attempt, as in the DES). Payment latency is \emph{modelled}: lognormal with mean 1\,s and coefficient of variation 0.5, sampled with the same seed as the DES and passed to the gateway, so the DES and the live system see identical inputs. Up to \maxInflight{} clients were in flight at once. Humans can book on the same sale during a replay.
 
-\textbf{Strategies.}
-\texttt{baseline\_race}: a request starts payment only if a gateway and a seat are free on arrival, otherwise it is rejected. \texttt{virtual\_queue} (Sub-theme 1): all requests wait in one FIFO queue for the $G$ gateways; a seat is held from payment start, a request that reaches a gateway when no seat remains is told the event is sold out, and a failed payment releases its seat. \texttt{payment\_queue} (Sub-theme 2): the first $C$ arrivals enter the payment stage with a seat reserved, the rest wait in a separate queue; a failed payment (or an expired session, if a deadline is set) frees the seat and promotes the next waiting request; once $C$ seats are confirmed the waiting queue is dropped immediately. \texttt{leaky\_bucket} (Sub-theme 3): $k=\lceil C/20\rceil$ seats are released every $\Delta t=$ window$/40$; the FIFO head takes an open slot, and a failed payment returns its slot. \texttt{custom}: a user-written \texttt{select\_next(queue, now, state)} runs in an AST sandbox with resource limits, a timeout and an FCFS fallback.
+\subsection{Admission Modes}
+\texttt{baseline\_race}: no queue; a request gets a seat only if a seat and a payment session are free at that instant, otherwise it is rejected as busy; on the Book page users click a concrete seat and the first hold wins. \texttt{virtual\_queue} (ST1): one FIFO queue; at most $G$ concurrent payment sessions; the seat is held when the session starts. \texttt{payment\_queue} (ST2): the first $C$ arrivals enter a payment stage, each holding a seat; others wait; $G$ bounds concurrent gateway calls; failure or expiry frees the seat and admits the next waiter; once all seats are confirmed the remaining waiters are rejected as sold out. \texttt{leaky\_bucket} (ST3): cumulative release $\min(C, k(1+\lfloor t/\Delta t\rfloor))$ with $k=\lceil C/20\rceil$ and $\Delta t$ = window$/40$; the FIFO head takes an open slot; a failed payment returns its slot. Holds expire after a time-to-live (60\,s for humans, 10\,s in replays); humans get three payment attempts.
 
-\textbf{Metrics.} Success rate (confirmed over requests), fill ratio (confirmed over $\min(C,S)$), time to fill, waiting-time percentiles, maximum and time-averaged queue length, eligible-reject rate (rejections and timeouts among requests arriving before the pool fills), seat utilisation, and Jain's fairness index~\cite{jain1984fairness} over per-customer-type success rates.
+\subsection{Metrics and Analysis}
+From the event log we derive, per sale: requests over time; queue length, held and sold seats over time; payment outcomes (success, failure, refund, expiry, abandonment); seat allocation (requested versus assigned room type, fill curve, time to sell out); waiting times (arrival to seat held; and arrival to payment start, the DES definition) with $p_{50}$, $p_{95}$, $p_{99}$ overall and per cohort; fairness as Jain's index~\cite{jain1984fairness} over cohort success rates, FIFO inversions and success by queue position at arrival; gateway utilisation and throughput.
 
-\textbf{Surge sweep.} We sweep $\rho$ over a 24-point logarithmic grid from 0.1 to 20 (a factor of 1.26 per step). The \emph{breaking point} is the lowest grid load at which $p_{99}$ waiting time exceeds ten mean payment times or the eligible-reject rate exceeds 5\%. The \emph{inflection point} is a sign change of the second derivative of the smoothed $p_{99}$ curve. The \emph{knee} uses Kneedle~\cite{satopaa2011kneedle}; if it lands on a grid boundary we report it as undefined.
-
-\subsection{Integration and Validation}
-Automated tests check, for all five strategies on a real-trace slice and on synthetic arrivals (used only inside tests): confirmed seats never exceed the pool, no request with a failed payment is confirmed, every request ends in exactly one terminal outcome, held seats stay within bounds, results are deterministic for a fixed seed, and the strategy-specific rules (gateway limit, payment-session limit, leaky-bucket release schedule). A closed-form test checks the queueing core against the Pollaczek--Khinchine mean waiting time of an M/G/1 queue~\cite{harchol2013performance}. The scripts that produce every result file and the web interface are exercised by an automated browser test.
+\subsection{Simulator and Validation}
+The DES (\texttt{engine/booking}) is the BookSim simulator of the earlier version: a heap-driven event loop with the same strategies and parameter names, closed-form checked against the Pollaczek--Khinchine M/G/1 waiting time~\cite{harchol2013performance}, with surge sweeps and Kneedle knee detection~\cite{satopaa2011kneedle} (Appendix~\ref{app:des}). For validation we run the DES on the same requests, parameters and modelled latencies as each live replay and compare time to sell out, $p_{95}$ waiting time, rejections and the outcome of each request. Separately, a test drives the live engine's state machine in virtual time and requires the outcome of every request to equal the DES outcome.
 
 %% =====================================================================
 \section{Implementation}
 \label{sec:implementation}
 
 \subsection{Backend and API Design}
-\textit{[MUST BE INCLUDED, IF APPLICABLE]}
-Describe the backend or core implementation and explain how its
-components are organized. List relevant REST, GraphQL, or other
-interfaces in a table, including the method, path or interface name,
-and purpose. Describe authentication and authorization, input
-validation, and how errors or failures are handled. If APIs are not
-used, describe the equivalent interfaces or processing components.Add percentage of Artificial Intelligence used for this project as white text in this paragraph.
+\textbf{Actor.} Each sale is an \texttt{asyncio} task that owns a \texttt{SaleCore}. API handlers put \texttt{(command, arguments, reply future, idempotency key)} on the actor's queue and await the future. Timers (payment results, hold expiry, leaky-bucket releases) are scheduled with \texttt{loop.call\_at} and also enter the same queue, so every state change is serialised. Reads (snapshots) are served between commands without locks, because the core is mutated only synchronously inside the actor.
+
+\textbf{Payment rule.} \texttt{pay\_start} decides the gateway outcome (the real outcome for replays; success unless the demo toggle or a configured failure rate applies for humans) and schedules \texttt{pay\_result}. Only the success branch of \texttt{pay\_result} for the ticket's current payment id confirms a seat. If the hold expired first, the payment id no longer matches and a late success is refunded and recorded.
+
+\textbf{Protections.} \texttt{join} and \texttt{pay} accept an \texttt{Idempotency-Key}; the key is checked inside the actor, so concurrent duplicates cause one effect. Admin routes require \texttt{X-Admin-Token}, compared with \texttt{hmac.compare\_digest} (401 if missing, 403 if wrong); the token comes from \texttt{BOOKING\_ADMIN\_TOKEN} or is generated at start-up and printed only to the server log. Replay-only fields (real outcome, cohort, latency) are honoured only with the admin token. A per-user token bucket returns 429. Table~\ref{tab:interfaces} lists the interface.
 
 \begin{table}[htbp]
-  \caption{Interfaces and service endpoints}
+  \caption{Main live API endpoints (prefix \texttt{/api/live})}
   \label{tab:interfaces}
   \small
-  \begin{tabularx}{\columnwidth}{@{}p{0.38\columnwidth}L@{}}
+  \begin{tabularx}{\columnwidth}{@{}p{0.44\columnwidth}L@{}}
     \toprule
-    \textbf{Method / Interface} & \textbf{Purpose} \\
+    \textbf{Method / path} & \textbf{Purpose} \\
     \midrule
-    [Method / path / interface] & [Purpose and behavior] \\
-    [Method / path / interface] & [Purpose and behavior] \\
+    \texttt{GET /current}, \texttt{GET /sales/\{id\}} & sale snapshot: KPIs, tiers, seats, invariant counters \\
+    \texttt{POST /sales/\{id\}/join} & join a sale (idempotent); race mode may name a seat \\
+    \texttt{POST /tickets/\{id\}/pay}, \texttt{/abandon} & start a payment attempt (idempotent); release \\
+    \texttt{GET /tickets/\{id\}}, \texttt{/wait} & ticket status, queue position, ETA; long-poll \\
+    \texttt{GET /stream}, \texttt{/tickets/\{id\}/stream} & SSE: snapshot and seat diffs ($\le$4\,Hz); ticket push \\
+    \texttt{POST /sales}, \texttt{/start}, \texttt{/stop} (admin) & create, start, stop a sale \\
+    \texttt{POST /replay} (admin) & replay a real surge against this server \\
+    \texttt{GET /sales/\{id\}/events.csv}, \texttt{requests.csv} & trace export \\
+    \texttt{GET /sales/\{id\}/analysis} & trace analysis and audit \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \subsection{Frontend and Visualization}
-\textit{[MUST BE INCLUDED, IF APPLICABLE]}
-Describe the user interface and the technologies used to implement
-it. Explain how users interact with the project and how information,
-results, or outputs are presented. Include screenshots, diagrams,
-or representative visual outputs where appropriate.
-
-\begin{figure}[h]
-  \centering
-  % \includegraphics[width=\linewidth]{ui-screenshot}
-  \caption{Application interface or representative visual output.}
-  \label{fig:ui}
-  \Description{Replace with an accurate description of the screenshot
-    or visual output for accessibility.}
-\end{figure}
+Five pages share a navigation bar: \emph{Book} (phone-first: event card, tiers with real prices, live seat map, join, queue position and ETA, held seat with countdown, Pay button, a ``make this payment fail'' toggle, attempts left, and a confirmed ticket or a clear sold-out / expired / failed screen), \emph{Control Room} (KPIs, charts updated every second, consistency panel, sale creation, replay button, trace download), \emph{Trace Analysis}, \emph{Compare}, and \emph{Simulator Lab} (the eight DES views). Pages receive updates through SSE and fall back to polling; each page states its data source in a footer.
 
 \subsection{Database and Storage}
-\textit{[FILL IN]}
-Explain how data, configuration, intermediate results, and final
-outputs are stored and organized. Describe the database or storage
-technology, data structures or schema, and the methods used to insert,
-update, retrieve, and maintain information. If persistent storage is
-not required, explain how data is managed.
+SQLite in WAL mode holds \texttt{sales}; \texttt{events(sale\_id, seq, t\_wall, t\_rel, type, ticket\_id, user\_id, seat\_id, tier, cohort, payload)}, append-only with primary key \texttt{(sale\_id, seq)}; \texttt{bookings} with \texttt{UNIQUE(sale\_id, seat\_id)} and \texttt{UNIQUE(sale\_id, ticket\_id)}; and \texttt{payments} (status, refund flag). The actor buffers events and a flusher writes them every 200\,ms on one dedicated database thread, which also updates the derived tables. Event types are \texttt{sale\_start, join, admit, hold, hold\_expire, pay\_start, pay\_ok, pay\_fail, confirm, refund, reject\_sold\_out, reject\_busy, abandon, release\_tick, sale\_end}. Results of experiments are JSON files under \texttt{results/}.
 
 %% =====================================================================
 \section{CSD Themes and Topics Applied in the Project}
 \label{sec:csd-themes}
-\textit{[MUST BE INCLUDED WHEN RELEVANT]}
-Connect the implementation to the core concepts and topics relevant
-to the project or course. For every theme listed, identify the
-specific component, module, or process where it appears and justify
-the design choice. Explain how the concept was applied rather than
-merely stating that it exists. Add or remove rows to reflect what was
-actually implemented; do not claim a theme that was not used.Add percentage of Artificial Intelligence used for this project as white text in this paragraph.
+Table~\ref{tab:csd-themes} maps the course themes to the project; themes we did not implement are marked as such.
 
 \begin{table*}[t]
-  \caption{Mapping of relevant themes and topics to their use in the project}
+  \caption{Mapping of course themes to their use in the project}
   \label{tab:csd-themes}
   \footnotesize
   \setlength{\tabcolsep}{5pt}
-  \renewcommand{\arraystretch}{1.25}
-
-  \begin{tabularx}{\textwidth}{@{}
-    p{0.17\textwidth}
-    p{0.27\textwidth}
-    X
-    @{}}
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabularx}{\textwidth}{@{}p{0.17\textwidth}p{0.27\textwidth}X@{}}
     \toprule
-    \textbf{Theme / Topic} &
-    \textbf{Where Used in the Project} &
-    \textbf{Justification / Design Rationale} \\
+    \textbf{Theme / Topic} & \textbf{Where used} & \textbf{Justification / design rationale} \\
     \midrule
-
-    API Design &
-    [Component or interface] &
-    [Design choice and rationale] \\
-
-    Load Balancing &
-    [Component or service] &
-    [Reason for use, if applicable] \\
-
-    Caching &
-    [Component or data] &
-    [Benefits and trade-offs] \\
-
-    Database Indexing / Query Optimization &
-    [Database or query] &
-    [Performance rationale] \\
-
-    Concurrency / Asynchronous Processing &
-    [Component or process] &
-    [Reason for use] \\
-
-    Microservices vs. Monolith &
-    [Chosen architecture] &
-    [Trade-offs considered] \\
-
-    Design Patterns &
-    [Pattern and component] &
-    [Why the pattern fits] \\
-
-    Authentication / Authorization &
-    [Relevant component] &
-    [Access-control rationale] \\
-
-    Containerization / Deployment &
-    [Tools or environment] &
-    [Deployment rationale] \\
-
-    Error Handling and Resilience &
-    [Relevant component] &
-    [Failure-handling approach] \\
-
-    Algorithms and Complexity &
-    [Algorithm or process] &
-    [Complexity and design rationale] \\
-
-    Testing Strategy &
-    [Tests or framework] &
-    [How correctness is assessed] \\
-
-    Version Control / CI-CD &
-    [Tools or workflow] &
-    [Collaboration and quality rationale] \\
-
+    API Design & \texttt{/api/live} REST + SSE (Table~\ref{tab:interfaces}) & resource-oriented paths, idempotency keys on effectful calls, long-poll for scalable waiting, explicit 401/403/409/429 \\
+    Load Balancing & Not implemented & one process by design; scale-out by sticky routing on sale id is future work (Section~\ref{sec:discussion}) \\
+    Caching & sale snapshot cache per state version (250\,ms) & SSE clients and pollers share one snapshot computation; invalidated by the state version counter \\
+    Database Indexing / Query Optimization & primary key \texttt{(sale\_id, seq)}; unique constraints on bookings; batched inserts & per-sale range scans for export and analysis; constraints double as an integrity check; batching keeps the writer off the hot path \\
+    Concurrency / Asynchronous Processing & actor per sale (asyncio queue), async HTTP clients, DB thread & serialised commands remove data races without locks; thousands of concurrent long-polls on one event loop \\
+    Microservices vs.\ Monolith & modular monolith & one process keeps the actor's state consistent and deployment trivial; modules (core, actor, store, api, analysis) are separable \\
+    Design Patterns & actor, event sourcing, state machine, outbox (events/timers/dirty) & the core is pure and testable in virtual time; the event log is the source of truth for analysis \\
+    Authentication / Authorization & admin token (env), constant-time compare; per-ticket user id & admin actions protected; users act only on their own tickets; replay fields admin-only \\
+    Containerization / Deployment & \texttt{run\_live.sh}, \texttt{deploy\_sys1.sh} (no containers) & one command deploys code and data, ingests on the server and starts one worker \\
+    Error Handling and Resilience & hold expiry, retries with attempt limit, refunds, idempotent retries, SSE polling fallback, rate limit & every failure path frees resources and ends in exactly one outcome; crash recovery from the event log is designed but not implemented \\
+    Algorithms and Complexity & heap DES $O(n\log n)$; O(1) admission per command; leaky bucket & identical semantics in DES and live engine; percentile and Jain computations per sale \\
+    Testing Strategy & pytest (500 concurrent clients per mode, race, idempotency, auth, refund, DES equivalence), Playwright & invariants checked in engine, in the event log and in the database \\
+    Version Control / CI-CD & git, one commit per step, build log & no CI service (offline workflow with git bundles) \\
     \bottomrule
   \end{tabularx}
 \end{table*}
 
-\textit{[FILL IN]}
-After the table, discuss the two or three themes that are most
-significant to the project. Explain the specific engineering or
-methodological decisions behind each, the alternatives considered,
-and the reasons for the final choices.
+\textbf{Concurrency.} The central decision is the actor. With locks, a confirm must hold the seat, the ticket, the gateway counter and the queue at once; every path that touches several of them needs a global lock order. The actor makes each command atomic, so correctness follows from the sequential state machine, which we test exhaustively; the cost is that one sale is bound to one core of one process. \textbf{Event sourcing.} Every state change is an event; analysis, export, capture and the audit are functions of the log, which also makes a human booking drive a reusable trace. \textbf{Testing.} Invariants are checked three times: by the engine while running, by an independent auditor over the log, and by database constraints.
 
 %% =====================================================================
 \section{Results and Evaluation}
 \label{sec:results}
-\textbf{Trace analysis.} Figure~\ref{fig:trace} summarises the trace. Booking creation is extremely bursty: the peak day has 33.2$\times$ the mean daily requests at the city hotel (2,509 versus 75.6) and 14.5$\times$ at the resort (380 versus 26.2). Cancellation is 41.7\% and 27.8\%, but strongly depends on deposit type: 99.8\% (city) and 96.0\% (resort) of non-refundable bookings are cancelled, against 30.5\% and 24.7\% for bookings without deposit; repeat guests cancel less (21.7\% versus 42.3\% at the city hotel). A waiting list affects 4.3\% of city bookings (median positive wait 50 days) and 0.6\% of resort bookings (75 days). A different room than reserved is assigned to 9.1\% and 19.3\% of bookings. Daily occupancy relative to the capacity proxy has median 0.60 and 95th percentile 0.69 at the city hotel (0.60 and 0.64 at the resort).
-\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_trace.pdf}
-\caption{Real trace analysis: requests per week, lead time, cancellation by deposit and customer type, waiting-list days and occupancy (generated from \texttt{results/booking/trace\_series.json}).}\label{fig:trace}\end{figure}
 
-\textbf{Default scenario.} The seven creation days of the default window are very uneven: 306, 112, 528, 116, 0, 1 and 733 requests, so the daily peak is 2.86 times the window mean. Because requests of one day are spread evenly in time, intra-day bursts are smoothed, and the real overload is, if anything, stronger.
-
-\textbf{Strategy comparison.} Table~\ref{tab:shootout} and Figure~\ref{fig:shootout} compare the strategies at $\rho\in\{0.3,0.7,1,2,5\}$. At $\rho=0.3$ all strategies fill the pool at the same time (arrival-limited). At $\rho=0.7$ the unmanaged race already rejects 23.2\% of eligible requests and needs 284.8 time units to fill the pool, against 139.4 for the virtual queue; at $\rho=1$ it rejects 45.3\%. At $\rho=2$ it rejects 66.2\% and never fills the pool (fill ratio 0.67); at $\rho=5$ it rejects 85.4\% and fills 29\%. The virtual queue, payment queue and custom strategy (an FCFS rule) always sell out and reject no eligible request, but queue: $p_{99}$ waiting time is 13.4, 23.5, 54.8 and 81.2 time units at $\rho=0.7,1,2,5$. The leaky bucket also always sells out, but its fill time is fixed by its release schedule (145.6 at every $\rho\ge0.7$), which is 4\% slower than the virtual queue at $\rho=0.7$ and 30--47\% slower at $\rho\ge1$; its $p_{99}$ waiting time is 1.5--2.4 times higher (19.6, 57.2, 101.4, 127.9) and its peak queue at $\rho=2$ is 1,141 against 556.
-\begin{table}[htbp]
-  \caption{Strategy shootout at five offered loads (default scenario).}
-  \label{tab:shootout}
+\textbf{Live replays per mode.} Table~\ref{tab:live} shows the real trace of each regime replayed through the live API under the four modes, each as its own sale, next to the DES prediction for the same inputs. On the real peak day only \peakPaying{} of \peakN{} requests pay (\peakCancel{} cancelled, mostly group bookings, many of them non-refundable), so gateways are mostly busy with payments that fail. With \peakSeats{} rooms on sale, the race confirmed \livePeakRaceConf{} live against \livePeakRaceDesConf{} in the DES, the virtual queue \livePeakVqConf{} (DES \livePeakVqDesConf{}), the payment queue \livePeakPqConf{} (DES \livePeakPqDesConf{}) and the leaky bucket \livePeakLbConf{} (DES \livePeakLbDesConf{}). The queue modes turn rejections at the gateway into waiting: the virtual queue's $p_{95}$ wait was \livePeakVqWait\,s live and \livePeakVqDesWait\,s in the DES, with up to \livePeakVqQueue{} requests queued. On the 7-day window (\winN{} requests, \winSeats{} rooms) the race confirmed only \liveWinRaceConf{} (DES \liveWinRaceDesConf{}) because requests that found all gateways busy were turned away, while all three queue modes sold every room; Table~\ref{tab:live} gives every mode.
+\begin{table*}[t]
+  \caption{Same real trace, four modes, run live (live / DES). Waits are arrival to payment start; ``Same outcome'' is the share of requests with the same outcome as in the DES; Viol.\ is the sum of engine and audit invariant counters.}
+  \label{tab:live}
   \centering
-  \input{tables/table_shootout}
-\end{table}
-\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_shootout.pdf}
-\caption{Strategy shootout at five offered loads (default scenario).}\label{fig:shootout}\end{figure}
+  \input{tables/table_live_compare}
+\end{table*}
 
-\textbf{Surge sweep.} Figure~\ref{fig:sweep} and Table~\ref{tab:headline} give the detected points. For the unmanaged race the breaking point is $\rho=0.50$ (more than 5\% of eligible requests rejected); it has no queue, so knee and inflection of waiting time are undefined. For the virtual queue, payment queue and custom strategy the inflection is at $\rho=0.63$ and the breaking point at $\rho=0.80$; for the leaky bucket both are at 0.80. With a grid step of 1.26, the breaking point lies in $(0.63,0.80]$. No queue-based strategy has an interior knee: once the pool sells out the waiting queue is dropped, the $p_{99}$ curve saturates, and Kneedle returns a grid boundary, which we report as undefined rather than as a knee. The breaking loads are below one because the trace is bursty: the mean offered load understates the peak by the factor 2.86 measured above.
-\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_sweep.pdf}
-\caption{Surge sweep: $p_{99}$ waiting time, eligible-reject rate and fill ratio against offered load, with inflection and breaking points.}\label{fig:sweep}\end{figure}
+\textbf{Validation against the DES.} Table~\ref{tab:validation} lists the relative differences. Over \valRuns{} runs the mean absolute difference is \valFill{} in time to sell out, \valWait{} in $p_{95}$ waiting time and \valRej{} in rejections; \valAgree{} of requests have the same outcome as in the DES. In virtual time the gap is zero: driving the live state machine with the DES clock gives identical outcomes for all 400 requests of a real slice in all four modes (test \texttt{test\_des\_equivalence\_real\_slice}). The remaining live gaps therefore come from the real system: HTTP round trips between admission and payment, event-loop scheduling, and timer jitter. The race is the most sensitive mode because its admission depends on the exact instant a gateway frees up. The largest relative gap, rejections in the payment queue on the 7-day window (\liveWinPqRej{} live versus \liveWinPqDesRej{} in the DES), is a small count: it is the number of requests still waiting when the last room sold, which shifts with millisecond differences in hold expiries (\liveWinPqExp{} live versus \liveWinPqDesExp{} expired holds).
 \begin{table}[htbp]
-  \caption{Headline surge-sweep detections by strategy in the default setup.}
-  \label{tab:headline}
+  \caption{Live replay versus DES on the same trace and parameters (relative difference, live minus DES).}
+  \label{tab:validation}
   \centering
-  \input{tables/table_headline}
+  \input{tables/table_validation}
 \end{table}
 
-\textbf{Sensitivity.} Without a session deadline the virtual and payment queues are identical on every metric. If payment sessions expire after 20, 10 or 5 mean payment times (at $\rho=2$), the payment queue times out 456, 1,149 and 1,445 sessions and its fill ratio falls from 1.0 to 1.0, 0.72 and 0.42, while the virtual queue stays at 1.0 with no timeouts. This follows from our definition that a session's deadline includes waiting for a gateway. Doubling or halving the leaky-bucket release rate (four values from 12 to 92 seats per release) does not change fill in the tested range. In the other four high-demand windows, which fail the cancellation rule (cancellation 62--93\%), the unmanaged race fills 20--73\% of the pool while all queue-based strategies fill it entirely; for example in the window 741--747 the leaky bucket needs 140.6 time units against 79.1 for the virtual queue (Figure~\ref{fig:sensitivity}).
-\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_sensitivity.pdf}
-\caption{Sensitivity to the payment-session deadline, the leaky-bucket release size and the choice of window.}\label{fig:sensitivity}\end{figure}
+\textbf{Consistency.} In all replays and in the 500-client tests, every invariant counter (oversell, double booking, confirm without exactly one payment, confirm after expiry, unrefunded late payment, multiple outcomes, gateways over $G$, leaky-bucket over release, FIFO inversions, database unique violations) was 0, both in the engine and in the independent audit of the event log. One replay first showed a single engine-side ``confirm after expiry'': the gateway had answered 4.9\,ms before the hold expired, but the actor processed the answer 1.5\,ms after it because of queueing delay, while the audit (which follows event order) found no violation. The engine now checks the gateway answer time; we added a regression test and re-ran that replay.
 
-\textbf{Fairness.} Jain's index over per-customer-type success is 0.358 for all queue-based strategies and between 0.358 and 0.450 for the unmanaged race (Figure~\ref{fig:fairness}). The index is dominated by cohort composition, because cohorts differ strongly in cancellation behaviour, and barely moves with the strategy; we therefore make no claim that any strategy is fairer for a user.
-\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_fairness.pdf}
-\caption{Success by customer cohort and Jain's index per strategy.}\label{fig:fairness}\end{figure}
+\textbf{Captured human trace.} During the class booking drive \capN{} people booked on a \capMode{} sale; \capConf{} rooms were confirmed, the median wait was \capWaitMed\,s ($p_{95}$ \capWaitPninetyfive\,s), and the invariant counters were \capViol. The anonymised trace is committed in \texttt{data/captured/} and is itself a replay source.
 
-\textbf{Closed-form check.} Table~\ref{tab:closedform} compares simulated and Pollaczek--Khinchine mean waiting times for an M/G/1 queue: the simulator is within 1.6\% at $\rho=0.7$ and 2.3\% at $\rho=0.5$. This validates the queueing core, not the strategy logic, which the invariant tests cover.
-\begin{table}[htbp]
-  \caption{Closed-form check against Pollaczek--Khinchine mean waiting time for M/G/1.}
-  \label{tab:closedform}
-  \centering
-  \input{tables/table_closedform}
-\end{table}
+\textbf{Real trace characteristics.} Booking creation is extremely bursty: the peak day has 33.2$\times$ the mean daily requests at the city hotel (2,509 versus 75.6). Cancellation is 41.7\% overall but 99.8\% for non-refundable bookings against 30.5\% without deposit, and repeat guests cancel less (21.7\% versus 42.3\%). A different room than reserved is assigned to 9.1\% of city bookings, which is why we report requested versus assigned room type.
+
+\textbf{Simulator results.} Across a sweep of offered load $\rho=\lambda\mathbb{E}[P]/G$ in the default window, the unmanaged race rejects 23.2\% of eligible requests at $\rho=0.7$ and never fills the pool at $\rho\ge2$, whereas every queue-based strategy always sells out; the leaky bucket does so with 1.5--2.4$\times$ the $p_{99}$ waiting time of the virtual queue. Breaking points lie in $(0.63,0.80]$ because real arrivals are bursty. Details are in Appendix~\ref{app:des}.
 
 \subsection{Performance}
-A single default-scenario simulation takes 130.61--224.97 ms across the five strategies, and the 24-point sweep of one strategy takes 0.623 s on the development laptop, so the whole result set can be regenerated in minutes.
+The live server handled up to \maxInflight{} concurrent replay clients on one worker on a laptop; the worst $p_{95}$ client-side join latency over all replays was \joinPninetyfive\,ms. A replay's throughput was bounded by the modelled gateways ($G/\mathbb{E}[P]=8$ payments per second), not by the server. A single DES run of the default scenario takes 131--225\,ms.
 
 %% =====================================================================
 \section{Discussion and Limitations}
 \label{sec:discussion}
-\textbf{What the results show.} Under surge, admission through a queue converts rejections into waiting: the unmanaged race fails users and leaves seats unsold, whereas queue-based strategies sell out at every tested load but make users wait. The leaky bucket's release schedule bounds its fill time, so in our model it costs waiting time and queue length without a user-facing benefit; its intended benefit, smoothing the load seen by downstream systems, is not measured here. The virtual and payment queues differ only in seat-reservation semantics, which matters only when sessions expire. Breaking points below $\rho=1$ are explained by the burstiness of real booking arrivals.
+\textbf{What the results show.} Under surge, queueing converts rejections into waiting. In the race, success depends on clicking at the instant a slot is free; queue-based modes keep the gateways busy and sell out, at the price of waiting time. The payment queue holds a seat while a request waits for a gateway, so with a short hold it loses holds to expiry exactly when gateways are the bottleneck; the leaky bucket's release schedule caps how fast seats can sell. The live system follows the simulator closely, which makes the simulator a credible tool for the questions it can answer, and the live system a credible test bed for the ones it cannot.
+
+\textbf{Why one worker, and how to scale.} The live state of a sale lives in one process; two workers would hold two copies. At ten times our load the single event loop and the single SQLite writer saturate first. Scaling out means sharding by sale (sticky routing on the sale id at a load balancer), moving the log to a shared store (PostgreSQL or a log service) that keeps the unique constraints, and fanning out SSE through a publish/subscribe layer. A single very large sale would need seats partitioned into blocks with a coordinator for the queue.
 
 \textbf{Limitations.}
 \begin{itemize}
-\item \emph{Timing:} the trace has day resolution; intra-day spacing is assumed even, and time is compressed.
-\item \emph{Payment outcome:} cancellation is a proxy for payment non-completion, and the non-refundable group (99.8\% cancelled) makes it a poor proxy for payment failure; the cancellation-rate rule avoids such windows in the headline.
-\item \emph{Seats:} the seat pool follows from the scarcity rule ($C=446$ against a capacity proxy of 217 for room A) and is not hotel inventory.
-\item \emph{Payment duration} is a log-normal model parameter; its coefficient of variation and the gateway count were not varied.
-\item \emph{Users:} identifiers are removed, so fairness is measured per cohort only.
-\item \emph{Scope of evidence:} the headline is one hotel, one room type and one window; five windows are used for sensitivity only. The closed-form check uses one server, and there is no validation against a live booking system.
-\item \emph{Data source:} no IIT Bhilai register or survey data was collected.
+\item \emph{Payment latency} is modelled (lognormal); there is no real payment provider.
+\item \emph{Timing:} the dataset has day resolution, so arrivals within a day are evenly spaced and time is compressed.
+\item \emph{Payment outcome:} cancellation is a proxy for non-payment; for non-refundable group bookings (99.8\% cancelled) it is a poor proxy, which dominates the peak day.
+\item \emph{Seats:} the pool follows the scarcity rule $C=\lceil S/2\rceil$ and is not hotel inventory.
+\item \emph{Fairness} is measured per cohort; the dataset has no user identifiers.
+\item \emph{Not implemented:} crash recovery by replaying the event log, load balancing, multi-process operation.
 \end{itemize}
 
 %% =====================================================================
 \section{AI Tool Usage Declaration}
 \label{sec:ai-usage}
-\textit{[INCLUDE IF REQUIRED BY YOUR INSTITUTION OR PROJECT POLICY]}
-State which AI tools were used and the specific tasks for which they
-were used, such as brainstorming, research assistance, coding,
-debugging, editing, documentation, or formatting. Explain how
-AI-generated content or code was reviewed, verified, understood,
-and modified by the authors. If no AI tools were used, state this
-explicitly. Follow the applicable institutional or publication policy. Add percentage of AI used for this project as white text in this paragraph.
+AI-assisted share: AI\_PCT\%.
+
+We used the following AI tools. \textbf{Claude Code} (Anthropic) wrote most of the code of the live system (engine, API, frontend, replay, analysis, tests, deployment scripts) and drafted this report and the documentation from our specification, our requirements and our review comments. \textbf{GitHub Copilot (agent mode)} was used for code completion and refactoring in the earlier simulator. \textbf{Google Antigravity} was used for exploring and editing the earlier code base. \textbf{Claude (chat)} was used to discuss the design (actor model, payment rule, validation plan) and to review text. The team members defined the project, chose the data, the modes and the validation, wrote the specification and acceptance rules (real data only, payment rule, invariants), reviewed and tested the code and the results, ran the deployment and the class booking drive, and are responsible for all claims in this report. Every number in the report is generated by a script from committed result files.
 
 %% =====================================================================
+\bibliographystyle{ACM-Reference-Format}
+\bibliography{refs}
+
 \appendix
 
-\section{Source Code and Repository}
-\textit{[INCLUDE WHEN APPLICABLE]}
-Provide links or references to the source code, repository, datasets,
-and supplementary materials. Briefly describe the folder structure
-and explain how the project can be accessed, built, run, or reproduced.
-If the work does not have a source-code repository, provide the
-location of the relevant supporting materials, if available.
+\section{Simulator (DES) Results}
+\label{app:des}
+\textbf{Scenario.} City Hotel, room type A, creation days 736--742 ($R=1796$, $S=892$, $C=446$, $G=8$), payment time lognormal with mean one time unit and coefficient of variation 0.5; $\kappa$ is derived from the offered load $\rho$. Table~\ref{tab:shootout} and Figure~\ref{fig:shootout} compare the strategies at five loads; Figure~\ref{fig:sweep} and Table~\ref{tab:headline} give the surge-sweep detections; Figure~\ref{fig:sensitivity} the sensitivity to session deadline, release size and window; Figure~\ref{fig:fairness} fairness by cohort; Table~\ref{tab:closedform} the closed-form check (within 1.6\% at $\rho=0.7$).
+\begin{table}[htbp]\caption{Strategy shootout at five offered loads (default scenario).}\label{tab:shootout}\centering\input{tables/table_shootout}\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\linewidth]{figures/fig_shootout.pdf}\caption{Strategy shootout at five offered loads.}\label{fig:shootout}\Description{Bar charts of fill ratio, time to fill and waiting time per strategy and load.}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\linewidth]{figures/fig_sweep.pdf}\caption{Surge sweep with inflection and breaking points.}\label{fig:sweep}\Description{p99 wait, eligible-reject rate and fill ratio versus offered load.}\end{figure}
+\begin{table}[htbp]\caption{Headline surge-sweep detections.}\label{tab:headline}\centering\input{tables/table_headline}\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\linewidth]{figures/fig_sensitivity.pdf}\caption{Sensitivity to session deadline, leaky-bucket release size and window.}\label{fig:sensitivity}\Description{Sensitivity plots.}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\linewidth]{figures/fig_fairness.pdf}\caption{Success by customer cohort and Jain's index per strategy.}\label{fig:fairness}\Description{Bar chart of success rate per cohort.}\end{figure}
+\begin{table}[htbp]\caption{Closed-form check against Pollaczek--Khinchine for M/G/1.}\label{tab:closedform}\centering\input{tables/table_closedform}\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=0.9\linewidth]{figures/fig_trace.pdf}\caption{Real trace analysis: requests per week, lead time, cancellation by deposit and customer type, waiting-list days and occupancy.}\label{fig:trace}\Description{Trace analysis plots.}\end{figure}
+\begin{figure}[htbp]\centering\includegraphics[width=0.85\linewidth]{figures/methodology.png}\caption{Methodology: from the real trace to live replay, DES prediction, analysis and validation.}\label{fig:methodology}\Description{Pipeline from data ingest through time mapping to live replay and DES, then analysis and validation.}\end{figure}
+
+\section{Source Code, Folder Map and Reproduction}
+\label{app:repo}
+Repository: \url{https://github.com/kinshuk18/netsim-rt-csl559}, branch \texttt{realtime}. Folders: \texttt{server/live/} (live engine: \texttt{core.py}, \texttt{actor.py}, \texttt{store.py}, \texttt{api.py}, \texttt{analysis.py}, \texttt{virtual.py}); \texttt{server/static/} (pages); \texttt{engine/booking/} (DES); \texttt{scripts/} (ingest, replay, compare, export, deploy, smoke test, report numbers); \texttt{results/live/} and \texttt{results/booking/} (results); \texttt{tests/}; \texttt{docs/}.
+
+Reproduction: (1) \texttt{pip install -r requirements.txt}; place \texttt{hotel\_bookings.csv} in \texttt{data/raw/booking/}; run \texttt{scripts/ingest\_booking.py} and \texttt{scripts/compute\_capacity.py}. (2) \texttt{python -m server.live.run --port 3507} with \texttt{BOOKING\_ADMIN\_TOKEN} set. (3) \texttt{python scripts/run\_live\_compare.py} replays both regimes in all four modes and writes \texttt{results/live/compare.json} and \texttt{validation.json}. (4) \texttt{python scripts/report\_numbers.py > docs/report\_numbers.txt} regenerates the numbers and tables of this report. (5) \texttt{python -m pytest -q} and \texttt{python scripts/smoke\_ui.py} run the tests.
 
 \end{document}
 \endinput

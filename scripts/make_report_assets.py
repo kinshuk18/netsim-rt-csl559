@@ -201,7 +201,7 @@ def generate_table_headline(headline: dict) -> None:
         breaking = marks["breaking"].get("rho")
         inf_txt = "NA" if inflection is None else f"{float(inflection):.6g}"
         brk_txt = "NA" if breaking is None else f"{float(breaking):.6g}"
-        rows.append("{} & inflection={}, breaking={} \\\\".format(strategy, inf_txt, brk_txt))
+        rows.append("{} & inflection={}, breaking={} \\\\".format(strategy.replace("_", r"\_"), inf_txt, brk_txt))
 
     header = """\\small
 \\begin{tabular}{ll}
