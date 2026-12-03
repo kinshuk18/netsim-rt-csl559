@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control Room — Real-Time Booking System</title>
+  <link rel="stylesheet" href="live.css">
+  <script src="vendor/echarts.min.js"></script>
+</head>
+<body class="rt">
+  <nav id="site-nav"></nav>
+  <main class="rt-main">
+    <section class="card" id="auth-card">
+      <div class="row">
+        <h2 class="grow" style="margin:0">Control Room</h2>
+        <label class="field">Admin token (from the server log or BOOKING_ADMIN_TOKEN)
+          <input id="token" type="password" autocomplete="off" placeholder="X-Admin-Token">
+        </label>
+        <button class="btn secondary" id="token-btn">Unlock</button>
+        <span id="auth-state" class="status-pill">locked</span>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row">
+        <div class="grow">
+          <div class="small muted" id="sale-kicker">No sale yet</div>
+          <h2 id="sale-title" style="margin:0">—</h2>
+        </div>
+        <label class="field">Showing sale
+          <select id="sale-select"></select>
+        </label>
+        <a class="btn secondary" id="dl-events" href="#" download>events.csv</a>
+        <a class="btn secondary" id="dl-requests" href="#" download>requests.csv</a>
+        <a class="btn secondary" id="to-analysis" href="analysis.html">Analyse →</a>
+      </div>
+      <div class="kpis" id="kpis" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <h3>Consistency panel — invariant-violation counters (must stay 0)</h3>
+      <div class="consistency" id="consistency"></div>
+      <p class="small muted" style="margin-top:6px">Checked inside the engine on every command; the bookings table also carries
+        UNIQUE(sale, seat) and UNIQUE(sale, ticket) as a second line of defence. The Trace Analysis page re-audits the event log independently.</p>
+    </section>
+
+    <div class="grid2">
+      <section class="card"><h3>Queue length &amp; seats</h3><div class="chart" id="ch-queue"></div></section>
+      <section class="card"><h3>Arrivals vs confirmations per second</h3><div class="chart" id="ch-rate"></div></section>
+      <section class="card"><h3>Payment gateways busy</h3><div class="chart" id="ch-gw"></div></section>
+      <section class="card"><h3>Live seat map</h3>
+        <div class="seatmap" id="seatmap"></div>
+        <div class="legend"><span><i style="background:var(--free)"></i>available</span>
+          <span><i style="background:var(--held)"></i>held</span><span><i style="background:var(--sold)"></i>sold</span></div>
+      </section>
+    </div>
+
+    <div class="grid2">
+      <section class="card admin-only">
+        <h3>Create a sale (humans)</h3>
+        <div class="form-grid">
+          <label class="field">Name<input id="f-name" value="CSL559 live demo"></label>
+          <label class="field">Mode<select id="f-mode">
+            <option value="virtual_queue">Virtual queue (ST1)</option>
+            <option value="payment_queue">Payment queue (ST2)</option>
+            <option value="leaky_bucket">Leaky bucket (ST3)</option>
+            <option value="baseline_race">Race (no queue)</option></select></label>
+          <label class="field">Hotel<select id="f-hotel"><option>City Hotel</option><option>Resort Hotel</option></select></label>
+          <label class="field">Seats C<input id="f-seats" type="number" value="60" min="1"></label>
+          <label class="field">Gateways G<input id="f-g" type="number" value="4" min="1"></label>
+          <label class="field">Leak k<input id="f-k" type="number" placeholder="auto ceil(C/20)"></label>
+          <label class="field">Leak Δt (s)<input id="f-dt" type="number" value="10" step="0.5"></label>
+          <label class="field">Hold TTL (s)<input id="f-hold" type="number" value="60"></label>
+          <label class="field">Max attempts<input id="f-att" type="number" value="3" min="1"></label>
+          <label class="field">Pay mean (s, modelled)<input id="f-pm" type="number" value="1.5" step="0.1"></label>
+          <label class="field">Pay cv (modelled)<input id="f-cv" type="number" value="0.5" step="0.1"></label>
+          <label class="field">Extra fail rate<input id="f-fr" type="number" value="0" step="0.05" min="0" max="1"></label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="create-btn">Create &amp; start</button>
+          <button class="btn danger" id="stop-btn">Stop current sale</button>
+          <span id="admin-msg" class="small muted"></span>
+        </div>
+      </section>
+      <section class="card admin-only">
+        <h3>Replay real surge (hits the live API)</h3>
+        <p class="small muted">Real hotel arrivals, cohorts, room types and payment outcomes (is_canceled = 0 ⇒ pays),
+          compressed in time; requests within a day are spaced evenly, as in the simulator. Humans can book at the same time.</p>
+        <div class="form-grid" style="margin-top:8px">
+          <label class="field">Real trace<select id="r-src">
+            <option value="peak_day">Peak creation day (City Hotel, 2,509 requests)</option>
+            <option value="default_window">Default 7-day window (City Hotel, room A)</option></select></label>
+          <label class="field">Mode<select id="r-mode">
+            <option value="virtual_queue">Virtual queue (ST1)</option>
+            <option value="payment_queue">Payment queue (ST2)</option>
+            <option value="leaky_bucket">Leaky bucket (ST3)</option>
+            <option value="baseline_race">Race (no queue)</option></select></label>
+          <label class="field">Compress to (s)<input id="r-comp" type="number" value="150"></label>
+          <label class="field">Gateways G<input id="r-g" type="number" value="8"></label>
+          <label class="field">Seats (blank = paying/2)<input id="r-seats" type="number"></label>
+        </div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="replay-btn">Replay real surge</button>
+          <span id="replay-msg" class="small muted"></span>
+        </div>
+        <pre id="replay-log" class="small muted" style="white-space:pre-wrap;margin-top:8px"></pre>
+      </section>
+    </div>
+  </main>
+  <footer class="src" id="footer-src">Data source: Hotel Booking Demand dataset (Antonio, de Almeida &amp; Nunes 2019) for tiers, prices and replayed arrivals; live human actions on this system. Payment latency is modelled (lognormal).</footer>
+  <script src="js/live-common.js"></script>
+  <script src="js/control.js"></script>
+</body>
+</html>

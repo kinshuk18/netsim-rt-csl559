@@ -1,0 +1,179 @@
+/* Control Room: live KPIs, charts (1 Hz), consistency panel, sale admin, replay. */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  let token = RT.storeGet("rtbs_admin") || "";
+  let saleId = null;     // sale being shown (null = follow current)
+  let follow = true;
+  let src = null;
+  let seats = new Map();
+  let series = [];
+  let lastSaleId = null;
+
+  const INV_LABEL = {
+    oversell: "Oversold seats",
+    double_booking: "Double bookings",
+    confirm_without_payment: "Confirm without exactly 1 payment",
+    confirm_after_expiry: "Confirm after hold expiry",
+    unrefunded_late_payment: "Late payment not refunded",
+    multiple_terminal: "Ticket with 2 outcomes",
+    gateway_over_limit: "Gateways over limit G",
+    leak_over_release: "Leaky bucket over release",
+    fifo_inversion: "FIFO inversions",
+    db_unique_violation: "DB UNIQUE violations",
+  };
+
+  function hdr() { return { "X-Admin-Token": token }; }
+
+  async function checkToken() {
+    if (!token) { setAuth(false); return; }
+    try { await RT.api("/api/live/admin/check", { method: "POST", headers: hdr() }); setAuth(true); }
+    catch (e) { setAuth(false, e.status === 403 ? "wrong token" : "locked"); }
+  }
+  function setAuth(ok, msg) {
+    $("auth-state").textContent = ok ? "admin unlocked" : (msg || "locked");
+    $("auth-state").className = "status-pill " + (ok ? "ok" : "warn");
+    document.querySelectorAll(".admin-only button").forEach((b) => { b.disabled = !ok; });
+  }
+
+  async function loadSales() {
+    try {
+      const d = await RT.api("/api/live/sales");
+      const opts = ['<option value="">Follow current sale</option>'].concat(
+        d.sales.filter((s) => s.loaded).map((s) =>
+          `<option value="${s.sale_id}">${s.sale_id} · ${RT.esc(s.name)} · ${s.mode} · ${s.status}</option>`));
+      const sel = $("sale-select");
+      const v = sel.value;
+      sel.innerHTML = opts.join("");
+      sel.value = v;
+    } catch (e) { /* ignore */ }
+  }
+
+  function connect() {
+    if (src) src.close();
+    const q = follow || !saleId ? "" : "?sale_id=" + encodeURIComponent(saleId);
+    const poll = follow || !saleId ? "/api/live/current" : `/api/live/sales/${saleId}`;
+    src = RT.liveSource("/api/live/stream" + q, "sale", onSale, poll, 1000);
+  }
+
+  async function onSale(s) {
+    if (!s || !s.sale_id) { $("sale-title").textContent = "No sale yet — create one below"; return; }
+    if (s.sale_id !== lastSaleId) {
+      lastSaleId = s.sale_id;
+      seats = new Map();
+      try { series = (await RT.api(`/api/live/sales/${s.sale_id}/series`)).series || []; } catch (e) { series = []; }
+      loadSales();
+    }
+    if (s.seats) { seats = new Map(); s.seats.forEach(([id, tier, st]) => seats.set(id, st)); }
+    (s.seat_diff || []).forEach(([id, st]) => seats.set(id, st));
+    if (s.sample && (!series.length || series[series.length - 1].t < s.sample.t)) series.push(s.sample);
+    render(s);
+  }
+
+  function render(s) {
+    const k = s.kpi;
+    $("sale-kicker").textContent = `${s.sale_id} · ${RT.MODE_LABEL[s.mode] || s.mode} · ${s.status} · t=${RT.fmt(s.t_rel, 0)} s` +
+      (s.source && s.source !== "human" ? " · " + s.source : "");
+    $("sale-title").textContent = `${s.name} — ${s.hotel}`;
+    $("dl-events").href = `/api/live/sales/${s.sale_id}/events.csv`;
+    $("dl-requests").href = `/api/live/sales/${s.sale_id}/requests.csv`;
+    $("to-analysis").href = `analysis.html?sale=${s.sale_id}`;
+    const items = [
+      ["Requests", k.requests], ["Queue", k.queue], ["Held", k.held], ["Sold", `${k.sold}/${k.seats}`],
+      ["Available", k.available], ["Gateways busy", `${k.gateways_busy}/${k.gateways}`],
+      ["Wait p50 (s)", RT.fmt(k.wait_p50, 1)], ["Wait p95 (s)", RT.fmt(k.wait_p95, 1)], ["Wait p99 (s)", RT.fmt(k.wait_p99, 1)],
+      ["Confirms/s (10 s)", RT.fmt(k.throughput, 2)], ["Arrivals/s (10 s)", RT.fmt(k.arrival_rate, 2)],
+      ["Pay ok / fail", `${k.pay_ok} / ${k.pay_fail}`], ["Expired", k.expired], ["Refunds", k.refunds],
+      ["Rejected busy", k.reject_busy], ["Rejected sold-out", k.reject_sold_out],
+    ];
+    if (s.mode === "leaky_bucket") items.splice(5, 0, ["Released", k.released]);
+    $("kpis").innerHTML = items.map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+    const v = s.violations || {};
+    $("consistency").innerHTML = Object.keys(INV_LABEL).map((key) =>
+      `<div class="inv${v[key] ? " bad" : ""}"><span>${INV_LABEL[key]}</span><b>${v[key] || 0}</b></div>`).join("");
+    renderCharts(s);
+    renderMap();
+  }
+
+  function renderCharts(s) {
+    const t = series.map((x) => x.t);
+    const line = (name, key, color, area) => ({ name, type: "line", showSymbol: false, data: series.map((x) => [x.t, x[key]]),
+      lineStyle: { width: 2, color }, itemStyle: { color }, areaStyle: area ? { opacity: 0.12, color } : undefined, step: "end" });
+    const base = { animation: false, grid: { left: 44, right: 12, top: 30, bottom: 28 }, tooltip: { trigger: "axis" },
+      legend: { textStyle: { color: "#9fb0cc" }, top: 0 },
+      xAxis: Object.assign({ type: "value", name: "t (s)", min: 0 }, RT.baseAxis),
+      yAxis: Object.assign({ type: "value" }, RT.baseAxis) };
+    RT.chart("ch-queue", Object.assign({}, base, { series: [
+      line("queue", "queue", "#f5a524", true), line("held", "held", "#ffd27a"), line("sold", "sold", "#e5484d"),
+      line("available", "available", "#2f6fed")] }));
+    RT.chart("ch-rate", Object.assign({}, base, { series: [
+      line("arrivals/s", "arrival_rate", "#2f6fed", true), line("confirms/s", "throughput", "#22c08a", true)] }));
+    RT.chart("ch-gw", Object.assign({}, base, {
+      yAxis: Object.assign({ type: "value", max: s.params.gateways }, RT.baseAxis),
+      series: [line(`busy (G=${s.params.gateways})`, "busy", "#a78bfa", true)] }));
+  }
+
+  function renderMap() {
+    const html = [];
+    seats.forEach((st, id) => html.push(`<div class="seat${st !== "available" ? " " + st : ""}" title="${id}"></div>`));
+    $("seatmap").innerHTML = html.join("");
+  }
+
+  async function createSale() {
+    const num = (id) => { const v = $(id).value; return v === "" ? null : Number(v); };
+    const body = {
+      name: $("f-name").value || "Live demo", mode: $("f-mode").value, hotel: $("f-hotel").value,
+      seats: num("f-seats"), gateways: num("f-g"), leak_dt_s: num("f-dt"), hold_timeout_s: num("f-hold"),
+      max_attempts: num("f-att"), pay_mean_s: num("f-pm"), pay_cv: num("f-cv"), fail_rate: num("f-fr") || 0,
+      source: "human", autostart: true,
+    };
+    if (num("f-k")) body.leak_k = num("f-k");
+    try {
+      const s = await RT.api("/api/live/sales", { method: "POST", headers: hdr(), body: JSON.stringify(body) });
+      $("admin-msg").textContent = "Started " + s.sale_id + ". Book page now shows it.";
+      $("sale-select").value = ""; follow = true; connect();
+    } catch (e) { $("admin-msg").textContent = "Error: " + e.message; }
+  }
+
+  async function stopSale() {
+    if (!lastSaleId) return;
+    try {
+      await RT.api(`/api/live/sales/${lastSaleId}/stop`, { method: "POST", headers: hdr() });
+      $("admin-msg").textContent = "Stopped " + lastSaleId;
+    } catch (e) { $("admin-msg").textContent = "Error: " + e.message; }
+  }
+
+  async function replay() {
+    const body = { source: $("r-src").value, mode: $("r-mode").value, compress_s: Number($("r-comp").value),
+      gateways: Number($("r-g").value) };
+    if ($("r-seats").value) body.seats = Number($("r-seats").value);
+    try {
+      await RT.api("/api/live/replay", { method: "POST", headers: hdr(), body: JSON.stringify(body) });
+      $("replay-msg").textContent = "Replay started — the new sale becomes current in a moment.";
+      setTimeout(() => { $("sale-select").value = ""; follow = true; connect(); }, 2500);
+    } catch (e) { $("replay-msg").textContent = "Error: " + e.message; }
+  }
+
+  async function pollReplay() {
+    try {
+      const d = await RT.api("/api/live/replay/status");
+      $("replay-log").textContent = d.log_tail || "";
+      if (d.running) $("replay-msg").textContent = "Replay running…";
+    } catch (e) { /* ignore */ }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    $("token").value = token;
+    $("token-btn").onclick = () => { token = $("token").value.trim(); RT.storeSet("rtbs_admin", token); checkToken(); };
+    $("create-btn").onclick = createSale;
+    $("stop-btn").onclick = stopSale;
+    $("replay-btn").onclick = replay;
+    $("sale-select").onchange = (e) => { saleId = e.target.value || null; follow = !saleId; lastSaleId = null; connect(); };
+    const q = new URLSearchParams(location.search).get("sale");
+    if (q) { saleId = q; follow = false; }
+    checkToken();
+    loadSales();
+    connect();
+    setInterval(pollReplay, 2000);
+  });
+})();
