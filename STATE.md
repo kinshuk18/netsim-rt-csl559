@@ -62,3 +62,4 @@ P2d.1: DONE — boundary knee (rho_grid[0] or rho_grid[-1]) set to rho=None, kne
 P2d.2: DONE — added window_burstiness (requests_per_created_day, pmr_day=2.8569, note) and preserved knee_status in scripts/precompute_booking.py; re-ran precompute; pytest 54/54 passed.
 P2d.3: DONE — scripts/headline_booking.py emits INFO for undefined null knees and keeps WARN for all other anomalies (3 WARN + 4 INFO); pytest 54/54 passed.
 P2d.4: DONE — re-ran precompute_booking & headline_booking; verified results/booking/*.json tracked (5 files); pytest 54/54 passed.
+P3a.1: DONE — created server/booking_api.py (GET /api/booking/meta, GET /api/booking/{name} with strict allowlist & 404 JSON) and included router in server/main.py; pytest 54/54 passed.
