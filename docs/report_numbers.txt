@@ -1,0 +1,105 @@
+[default_config]
+hotel=City Hotel room_type=A window=736..742 R=1796 S=892 C=446 G=8 pay_mean_s=1 pay_cv=0.5 scarcity=2 kappa=2000 leak_k=23 leak_dt_s=7.56 hold_timeout_s=30 pay_deadline_s=null slo_wait_s=10
+
+[detections]
+baseline_race: knee_status=undefined knee_rho=null knee_reason=wait_p99 is constant across rho_grid; no convex increasing knee inflection_rho=null inflection_reason=wait_p99 is constant across rho_grid; no inflection point breaking_rho=0.5015 breaking_reason=eligible_reject_rate > 0.05
+virtual_queue: knee_status=undefined knee_rho=null knee_reason=boundary artifact: wait_p99 saturates after sell-out; no interior convex knee inflection_rho=0.6315 inflection_reason=second-derivative sign change on gaussian-smoothed wait_p99 curve breaking_rho=0.7951 breaking_reason=wait_p99 > slo_wait_s
+payment_queue: knee_status=undefined knee_rho=null knee_reason=boundary artifact: wait_p99 saturates after sell-out; no interior convex knee inflection_rho=0.6315 inflection_reason=second-derivative sign change on gaussian-smoothed wait_p99 curve breaking_rho=0.7951 breaking_reason=wait_p99 > slo_wait_s
+leaky_bucket: knee_status=undefined knee_rho=null knee_reason=boundary artifact: wait_p99 saturates after sell-out; no interior convex knee inflection_rho=0.7951 inflection_reason=second-derivative sign change on gaussian-smoothed wait_p99 curve breaking_rho=0.7951 breaking_reason=wait_p99 > slo_wait_s
+custom: knee_status=undefined knee_rho=null knee_reason=boundary artifact: wait_p99 saturates after sell-out; no interior convex knee inflection_rho=0.6315 inflection_reason=second-derivative sign change on gaussian-smoothed wait_p99 curve breaking_rho=0.7951 breaking_reason=wait_p99 > slo_wait_s
+
+[shootout]
+rho=0.3
+baseline_race: success_rate=0.2483 fill_ratio=1 time_to_fill_s=292.2 wait_p50=0 wait_p95=0 wait_p99=0 eligible_reject_rate=0.008685 max_queue=0 queue_len_mean=0 jain_customer_type=0.3583
+virtual_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=292.2 wait_p50=0 wait_p95=0 wait_p99=0 eligible_reject_rate=0 max_queue=7 queue_len_mean=0.006473 jain_customer_type=0.3583
+payment_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=292.2 wait_p50=0 wait_p95=0 wait_p99=0 eligible_reject_rate=0 max_queue=7 queue_len_mean=0.006473 jain_customer_type=0.3583
+leaky_bucket: success_rate=0.2483 fill_ratio=1 time_to_fill_s=292.2 wait_p50=0 wait_p95=0 wait_p99=0 eligible_reject_rate=0 max_queue=7 queue_len_mean=0.006473 jain_customer_type=0.3583
+custom: success_rate=0.2483 fill_ratio=1 time_to_fill_s=292.2 wait_p50=0 wait_p95=0 wait_p99=0 eligible_reject_rate=0 max_queue=7 queue_len_mean=0.006473 jain_customer_type=0.3583
+rho=0.7
+baseline_race: success_rate=0.2483 fill_ratio=1 time_to_fill_s=284.8 wait_p50=0 wait_p95=0 wait_p99=0 eligible_reject_rate=0.2316 max_queue=0 queue_len_mean=0 jain_customer_type=0.401
+virtual_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=139.4 wait_p50=0 wait_p95=11.07 wait_p99=13.35 eligible_reject_rate=0 max_queue=155 queue_len_mean=11.66 jain_customer_type=0.3583
+payment_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=139.4 wait_p50=0 wait_p95=11.07 wait_p99=13.35 eligible_reject_rate=0 max_queue=155 queue_len_mean=11.66 jain_customer_type=0.3583
+leaky_bucket: success_rate=0.2483 fill_ratio=1 time_to_fill_s=145.6 wait_p50=0 wait_p95=14.74 wait_p99=19.6 eligible_reject_rate=0 max_queue=173 queue_len_mean=15.85 jain_customer_type=0.3583
+custom: success_rate=0.2483 fill_ratio=1 time_to_fill_s=139.4 wait_p50=0 wait_p95=11.07 wait_p99=13.35 eligible_reject_rate=0 max_queue=155 queue_len_mean=11.66 jain_customer_type=0.3583
+rho=1
+baseline_race: success_rate=0.2483 fill_ratio=1 time_to_fill_s=220.3 wait_p50=0 wait_p95=0 wait_p99=0 eligible_reject_rate=0.4529 max_queue=0 queue_len_mean=0 jain_customer_type=0.4096
+virtual_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=111.9 wait_p50=0.2166 wait_p95=21.13 wait_p99=23.48 eligible_reject_rate=0 max_queue=264 queue_len_mean=38.21 jain_customer_type=0.3583
+payment_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=111.9 wait_p50=0.2166 wait_p95=21.13 wait_p99=23.48 eligible_reject_rate=0 max_queue=264 queue_len_mean=38.21 jain_customer_type=0.3583
+leaky_bucket: success_rate=0.2483 fill_ratio=1 time_to_fill_s=145.6 wait_p50=3.708 wait_p95=53.46 wait_p99=57.21 eligible_reject_rate=0 max_queue=355 queue_len_mean=103.2 jain_customer_type=0.3583
+custom: success_rate=0.2483 fill_ratio=1 time_to_fill_s=111.9 wait_p50=0.2166 wait_p95=21.13 wait_p99=23.48 eligible_reject_rate=0 max_queue=264 queue_len_mean=38.21 jain_customer_type=0.3583
+rho=2
+baseline_race: success_rate=0.1659 fill_ratio=0.6682 time_to_fill_s=null wait_p50=0 wait_p95=0 wait_p99=0 eligible_reject_rate=0.662 max_queue=0 queue_len_mean=0 jain_customer_type=0.4222
+virtual_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=98.99 wait_p50=10.48 wait_p95=52.96 wait_p99=54.8 eligible_reject_rate=0 max_queue=556 queue_len_mean=287 jain_customer_type=0.3583
+payment_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=98.99 wait_p50=10.48 wait_p95=52.96 wait_p99=54.8 eligible_reject_rate=0 max_queue=556 queue_len_mean=287 jain_customer_type=0.3583
+leaky_bucket: success_rate=0.2483 fill_ratio=1 time_to_fill_s=145.6 wait_p50=41.36 wait_p95=99.52 wait_p99=101.4 eligible_reject_rate=0 max_queue=1141 queue_len_mean=587.8 jain_customer_type=0.3583
+custom: success_rate=0.2483 fill_ratio=1 time_to_fill_s=98.99 wait_p50=10.48 wait_p95=52.96 wait_p99=54.8 eligible_reject_rate=0 max_queue=556 queue_len_mean=287 jain_customer_type=0.3583
+rho=5
+baseline_race: success_rate=0.07238 fill_ratio=0.2915 time_to_fill_s=null wait_p50=0 wait_p95=0 wait_p99=0 eligible_reject_rate=0.8536 max_queue=0 queue_len_mean=0 jain_customer_type=0.45
+virtual_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=98.88 wait_p50=56.71 wait_p95=80.33 wait_p99=81.21 eligible_reject_rate=0 max_queue=1427 queue_len_mean=946.2 jain_customer_type=0.3583
+payment_queue: success_rate=0.2483 fill_ratio=1 time_to_fill_s=98.88 wait_p50=56.71 wait_p95=80.33 wait_p99=81.21 eligible_reject_rate=0 max_queue=1427 queue_len_mean=946.2 jain_customer_type=0.3583
+leaky_bucket: success_rate=0.2483 fill_ratio=1 time_to_fill_s=145.6 wait_p50=102.6 wait_p95=127 wait_p99=127.9 eligible_reject_rate=0 max_queue=1474 queue_len_mean=1038 jain_customer_type=0.3583
+custom: success_rate=0.2483 fill_ratio=1 time_to_fill_s=98.88 wait_p50=56.71 wait_p95=80.33 wait_p99=81.21 eligible_reject_rate=0 max_queue=1427 queue_len_mean=946.2 jain_customer_type=0.3583
+
+[sensitivity_pay_deadline_s]
+pay_deadline_s=null virtual_queue_fill=1 virtual_queue_timed_out=0 payment_queue_fill=1 payment_queue_timed_out=0
+pay_deadline_s=20 virtual_queue_fill=1 virtual_queue_timed_out=0 payment_queue_fill=1 payment_queue_timed_out=456
+pay_deadline_s=10 virtual_queue_fill=1 virtual_queue_timed_out=0 payment_queue_fill=0.7197 payment_queue_timed_out=1149
+pay_deadline_s=5 virtual_queue_fill=1 virtual_queue_timed_out=0 payment_queue_fill=0.4215 payment_queue_timed_out=1445
+
+[sensitivity_leak_k]
+leak_k=12
+virtual_queue: fill=1 timed_out=0
+payment_queue: fill=1 timed_out=0
+leaky_bucket: fill=1 timed_out=0
+leak_k=23
+virtual_queue: fill=1 timed_out=0
+payment_queue: fill=1 timed_out=0
+leaky_bucket: fill=1 timed_out=0
+leak_k=46
+virtual_queue: fill=1 timed_out=0
+payment_queue: fill=1 timed_out=0
+leaky_bucket: fill=1 timed_out=0
+leak_k=92
+virtual_queue: fill=1 timed_out=0
+payment_queue: fill=1 timed_out=0
+leaky_bucket: fill=1 timed_out=0
+
+[sensitivity_top5_windows]
+window=480..486 R=2509 S=184 seats_C=92 cancel_rate=0.9267 qualifies=false
+baseline_race: fill=0.1957 time_to_fill_s=null wait_p99_s=0 eligible_reject_rate=0.9175
+virtual_queue: fill=1 time_to_fill_s=273.9 wait_p99_s=253.8 eligible_reject_rate=0
+payment_queue: fill=1 time_to_fill_s=273.9 wait_p99_s=253.8 eligible_reject_rate=0
+leaky_bucket: fill=1 time_to_fill_s=276.7 wait_p99_s=256.6 eligible_reject_rate=0
+custom: fill=1 time_to_fill_s=273.9 wait_p99_s=253.8 eligible_reject_rate=0
+window=741..747 R=2317 S=492 seats_C=246 cancel_rate=0.7877 qualifies=false
+baseline_race: fill=0.7317 time_to_fill_s=null wait_p99_s=0 eligible_reject_rate=0.7026
+virtual_queue: fill=1 time_to_fill_s=79.13 wait_p99_s=44.81 eligible_reject_rate=0
+payment_queue: fill=1 time_to_fill_s=79.13 wait_p99_s=44.81 eligible_reject_rate=0
+leaky_bucket: fill=1 time_to_fill_s=140.6 wait_p99_s=106.2 eligible_reject_rate=0
+custom: fill=1 time_to_fill_s=79.13 wait_p99_s=44.81 eligible_reject_rate=0
+window=742..748 R=2316 S=491 seats_C=246 cancel_rate=0.788 qualifies=false
+baseline_race: fill=0.7317 time_to_fill_s=null wait_p99_s=0 eligible_reject_rate=0.7012
+virtual_queue: fill=1 time_to_fill_s=68.07 wait_p99_s=54.1 eligible_reject_rate=0
+payment_queue: fill=1 time_to_fill_s=68.07 wait_p99_s=54.1 eligible_reject_rate=0
+leaky_bucket: fill=1 time_to_fill_s=150.1 wait_p99_s=136.1 eligible_reject_rate=0
+custom: fill=1 time_to_fill_s=68.07 wait_p99_s=54.1 eligible_reject_rate=0
+window=740..746 R=2286 S=491 seats_C=246 cancel_rate=0.7852 qualifies=false
+baseline_race: fill=0.7358 time_to_fill_s=null wait_p99_s=0 eligible_reject_rate=0.7183
+virtual_queue: fill=1 time_to_fill_s=78.85 wait_p99_s=45 eligible_reject_rate=0
+payment_queue: fill=1 time_to_fill_s=78.85 wait_p99_s=45 eligible_reject_rate=0
+leaky_bucket: fill=1 time_to_fill_s=140.6 wait_p99_s=106.7 eligible_reject_rate=0
+custom: fill=1 time_to_fill_s=78.85 wait_p99_s=45 eligible_reject_rate=0
+window=738..744 R=2024 S=772 seats_C=386 cancel_rate=0.6186 qualifies=false
+baseline_race: fill=0.5829 time_to_fill_s=null wait_p99_s=0 eligible_reject_rate=0.7045
+virtual_queue: fill=1 time_to_fill_s=86.16 wait_p99_s=46.29 eligible_reject_rate=0
+payment_queue: fill=1 time_to_fill_s=86.16 wait_p99_s=46.29 eligible_reject_rate=0
+leaky_bucket: fill=1 time_to_fill_s=155 wait_p99_s=115.1 eligible_reject_rate=0
+custom: fill=1 time_to_fill_s=86.16 wait_p99_s=46.29 eligible_reject_rate=0
+
+[window_burstiness]
+max_per_day=733 mean_per_day=256.6 pmr_day=2.857 note=effective peak rho ~ rho * pmr_day
+requests_per_created_day=736:306 737:112 738:528 739:116 740:0 741:1 742:733
+
+[trace_analysis]
+hotel=City Hotel n_requests=79330 peak_to_mean=33.18 cancel_overall=0.4173 cancel_by_deposit_type=No Deposit=0.3047 Non Refund=0.9981 Refundable=0.7 wait_days_share_gt_0=0.0434 room_mismatch_rate=0.09066 occupancy_p50=0.6031 occupancy_p95=0.6892
+hotel=Resort Hotel n_requests=40060 peak_to_mean=14.51 cancel_overall=0.2776 cancel_by_deposit_type=No Deposit=0.2474 Non Refund=0.9599 Refundable=0.1549 wait_days_share_gt_0=0.006365 room_mismatch_rate=0.1928 occupancy_p50=0.5993 occupancy_p95=0.6376
