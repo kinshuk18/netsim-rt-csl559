@@ -11,8 +11,9 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field, field_validator
 
 from engine.booking.cli import _load_window_slice, _run_on_slice
-from engine.booking.model import STRATEGIES
+from engine.booking.model import STRATEGIES, BookingConfig, requests_from_dataframe
 from engine.booking.sweep import compute_kappa_for_rho
+from engine.sandbox import run_sandboxed_booking_simulation
 from server.cache import get_cache
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -54,6 +55,11 @@ class BookingSimulateRequest(BaseModel):
         if v not in STRATEGIES:
             raise ValueError(f"Unknown strategy '{v}'. Must be one of {STRATEGIES}.")
         return v
+
+
+class BookingCustomRequest(BookingSimulateRequest):
+    strategy: str = Field(default="custom")
+    code: str = Field(..., max_length=5000)
 
 
 def _read_json_if_exists(path: Path) -> Any:
@@ -212,6 +218,77 @@ def post_booking_simulate(req: BookingSimulateRequest) -> Any:
         custom_code=None,
     )
     response = _format_sim_response(req, metrics, kappa, start_day, end_day, demand_r, seats_c)
+    response["cached"] = False
+    cache.put(config_dict, response)
+    return response
+
+
+@router.post("/custom")
+def post_booking_custom(req: BookingCustomRequest) -> Any:
+    """Run sandboxed custom selector on the default window with FCFS fallback."""
+    if not REQUESTS_PARQUET_PATH.exists():
+        return JSONResponse(
+            status_code=503,
+            content={"error": "dataset not on this server; use precomputed endpoints"},
+        )
+
+    cache = get_cache()
+    config_dict = req.model_dump()
+    config_dict["strategy"] = "custom"
+    config_dict["trace_path"] = str(REQUESTS_PARQUET_PATH)
+    config_dict["policy"] = "custom"
+    config_dict["endpoint"] = "booking_custom"
+
+    cached = cache.get(config_dict)
+    if cached:
+        cached["cached"] = True
+        return cached
+
+    try:
+        win_df, start_day, end_day, paying_demand_s, seats, capacity_proxy, win_info, kappa = (
+            _load_slice_and_kappa(req)
+        )
+    except ValueError as exc:
+        return JSONResponse(status_code=400, content={"error": str(exc)})
+
+    window_seconds = (DEFAULT_WINDOW_DAYS * 86400.0) / float(kappa)
+    eff_leak_dt_s = (window_seconds / 40.0) if req.leak_dt_s is None else float(req.leak_dt_s)
+    cfg = BookingConfig(
+        strategy="custom",
+        seats=seats,
+        gateways=req.gateways,
+        pay_mean_s=req.pay_mean_s,
+        pay_cv=req.pay_cv,
+        kappa=kappa,
+        leak_k=req.leak_k,
+        leak_dt_s=eff_leak_dt_s,
+        hold_timeout_s=DEFAULT_HOLD_TIMEOUT_S,
+        pay_slots=None,
+        pay_deadline_s=req.pay_deadline_s,
+        seed=req.seed,
+        custom_code=None,
+    )
+    requests = requests_from_dataframe(win_df, cfg)
+    metrics, fallback_used = run_sandboxed_booking_simulation(req.code, requests, cfg)
+    metrics["hotel"] = req.hotel
+    metrics["room_type"] = req.room_type
+    metrics["window_days"] = DEFAULT_WINDOW_DAYS
+    metrics["window_created_day_start"] = start_day
+    metrics["window_created_day_end"] = end_day
+    metrics["scarcity"] = float(req.scarcity)
+    metrics["paying_demand_S"] = paying_demand_s
+    metrics["capacity_proxy"] = capacity_proxy
+    metrics["hotel_cancel_rate"] = win_info["hotel_cancel_rate"]
+    metrics["window_cancel_threshold"] = win_info["threshold"]
+    metrics["window_top5"] = win_info["top_windows"]
+    metrics["window_741_747"] = win_info["window_741_747"]
+    metrics["window_selection_relaxed"] = win_info["relaxed"]
+
+    req_for_fmt = req.model_copy(update={"strategy": "custom"})
+    response = _format_sim_response(
+        req_for_fmt, metrics, kappa, start_day, end_day, len(requests), seats
+    )
+    response["fallback_used"] = bool(fallback_used)
     response["cached"] = False
     cache.put(config_dict, response)
     return response

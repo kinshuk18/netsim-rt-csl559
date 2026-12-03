@@ -257,3 +257,75 @@ def run_sandboxed_simulation(
     d["custom_policy_error"] = "Process terminated unexpectedly. Reverted to FCFS."
     d["fallback"] = "fcfs"
     return d
+
+
+def _booking_child_worker(code: str, requests: list[Any], config: Any, conn: Any) -> None:
+    """Run booking DES with custom policy inside a resource-limited child process."""
+    try:
+        resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
+        mem_bytes = 512 * 1024 * 1024
+        resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))
+
+        from engine.booking.sim import simulate_booking
+
+        res = simulate_booking(requests, config, custom_code=code)
+        conn.send(("OK", dict(res.metrics)))
+    except Exception as exc:
+        conn.send(("ERROR", str(exc)))
+    finally:
+        conn.close()
+
+
+def _booking_fcfs_fallback(
+    requests: list[Any], config: Any, reason: str
+) -> tuple[Dict[str, Any], bool]:
+    from engine.booking.sim import simulate_booking
+
+    res = simulate_booking(requests, config, custom_code=None)
+    metrics = dict(res.metrics)
+    metrics["custom_status"] = "fallback"
+    metrics["custom_error"] = reason
+    return metrics, True
+
+
+def run_sandboxed_booking_simulation(
+    code: str,
+    requests: list[Any],
+    config: Any,
+    timeout_s: float = 5.0,
+) -> tuple[Dict[str, Any], bool]:
+    """Execute booking custom selector in AST-validated, rlimit-isolated child process."""
+    valid, err_msg = validate_code_ast(code)
+    if not valid:
+        return _booking_fcfs_fallback(requests, config, f"Security/AST rejection: {err_msg}")
+
+    parent_conn, child_conn = mp.Pipe()
+    p = mp.Process(target=_booking_child_worker, args=(code, requests, config, child_conn))
+    p.start()
+    p.join(timeout=timeout_s)
+
+    if p.is_alive():
+        p.terminate()
+        p.join(timeout=0.5)
+        return _booking_fcfs_fallback(
+            requests,
+            config,
+            f"Execution exceeded wall-clock limit of {timeout_s}s. Reverted to FCFS.",
+        )
+
+    if parent_conn.poll():
+        status, payload = parent_conn.recv()
+        if status == "OK":
+            fallback_used = payload.get("custom_status") != "ok"
+            return payload, fallback_used
+        return _booking_fcfs_fallback(
+            requests,
+            config,
+            f"Runtime error in user code: {payload}. Reverted to FCFS.",
+        )
+
+    return _booking_fcfs_fallback(
+        requests,
+        config,
+        "Process terminated unexpectedly. Reverted to FCFS.",
+    )

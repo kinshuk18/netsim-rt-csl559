@@ -64,3 +64,4 @@ P2d.3: DONE — scripts/headline_booking.py emits INFO for undefined null knees 
 P2d.4: DONE — re-ran precompute_booking & headline_booking; verified results/booking/*.json tracked (5 files); pytest 54/54 passed.
 P3a.1: DONE — created server/booking_api.py (GET /api/booking/meta, GET /api/booking/{name} with strict allowlist & 404 JSON) and included router in server/main.py; pytest 54/54 passed.
 P3a.2: DONE — added POST /api/booking/simulate with Pydantic range validation, rho->kappa derivation, DuckDB ResultCache keying, 503 when parquet missing; pytest 54/54 passed.
+P3a.3: DONE — added run_sandboxed_booking_simulation (AST allowlist, RLIMIT_CPU/RLIMIT_AS, timeout, FCFS fallback) in engine/sandbox.py and POST /api/booking/custom returning metrics + fallback_used; pytest 54/54 passed.
