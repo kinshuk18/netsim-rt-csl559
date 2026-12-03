@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import secrets
+import subprocess
 import sys
 import time
 from typing import Any, Optional
@@ -54,7 +55,7 @@ class Manager:
         self.store = EventStore(db_path)
         self.sales: dict[str, SaleActor] = {}
         self.current: Optional[str] = None
-        self.replay_proc: Optional[asyncio.subprocess.Process] = None
+        self.replay_proc: Optional[subprocess.Popen] = None
         self.replay_meta: dict[str, Any] = {}
         self.buckets: dict[str, list[float]] = {}
 
@@ -471,9 +472,15 @@ async def start_replay(body: ReplayBody, request: Request,
     """Spawn ``scripts/replay_live.py`` as a separate process against this server."""
     _check_admin(x_admin_token)
     m = get_manager()
-    if m.replay_proc is not None and m.replay_proc.returncode is None:
+    if m.replay_proc is not None and m.replay_proc.poll() is None:
         raise HTTPException(status_code=409, detail="a replay is already running")
-    base = str(request.base_url).rstrip("/")
+    # Talk to this very process over loopback: the external URL may be NAT-mapped
+    # (e.g. 3507 -> 3000) and not reachable from inside the server.
+    server_addr = request.scope.get("server")
+    if server_addr and server_addr[1]:
+        base = f"http://127.0.0.1:{server_addr[1]}"
+    else:
+        base = str(request.base_url).rstrip("/")
     args = [sys.executable, str(BASE_DIR / "scripts" / "replay_live.py"), "--base", base,
             "--source", body.source, "--mode", normalize_mode(body.mode),
             "--compress-s", str(body.compress_s), "--gateways", str(body.gateways),
@@ -485,9 +492,11 @@ async def start_replay(body: ReplayBody, request: Request,
     env["BOOKING_ADMIN_TOKEN"] = ADMIN_TOKEN
     log_path = BASE_DIR / "data" / "live" / "replay_last.log"
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    logf = open(log_path, "wb")
-    m.replay_proc = await asyncio.create_subprocess_exec(
-        *args, cwd=str(BASE_DIR), env=env, stdout=logf, stderr=asyncio.subprocess.STDOUT)
+    # Plain Popen (non-blocking spawn) works on every event loop and OS; asyncio's
+    # create_subprocess_exec is unavailable on the Windows selector loop.
+    with open(log_path, "wb") as logf:
+        m.replay_proc = subprocess.Popen(args, cwd=str(BASE_DIR), env=env,
+                                         stdout=logf, stderr=subprocess.STDOUT)
     m.replay_meta = {"started_wall": time.time(), **body.model_dump()}
     return {"ok": True, "pid": m.replay_proc.pid, "replay": m.replay_meta}
 
@@ -496,10 +505,11 @@ async def start_replay(body: ReplayBody, request: Request,
 def replay_status() -> Any:
     m = get_manager()
     p = m.replay_proc
-    running = p is not None and p.returncode is None
+    rc = None if p is None else p.poll()
+    running = p is not None and rc is None
     log_path = BASE_DIR / "data" / "live" / "replay_last.log"
     tail = ""
     if log_path.exists():
         tail = "\n".join(log_path.read_text(encoding="utf-8", errors="replace").splitlines()[-8:])
-    return {"running": running, "returncode": None if p is None else p.returncode,
+    return {"running": running, "returncode": rc,
             "meta": m.replay_meta, "log_tail": tail}

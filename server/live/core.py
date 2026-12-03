@@ -514,8 +514,13 @@ class SaleCore:
         self._touch(t)
         self._check_bounds()
 
-    def pay_result(self, now: float, ticket_id: str, pay_id: str, ok: bool) -> dict[str, Any]:
+    def pay_result(self, now: float, ticket_id: str, pay_id: str, ok: bool,
+                   answered_at: Optional[float] = None) -> dict[str, Any]:
+        """Apply a gateway answer. ``answered_at`` is when the gateway answered (the
+        timer's due time); the live actor may process it a few ms later under load.
+        The hold is still live here unless ``expire`` ran first (pay_id check below)."""
         t = self.tickets[ticket_id]
+        answered = now if answered_at is None else min(now, answered_at)
         if t.pay_inflight != pay_id:
             # The hold expired (or the ticket was abandoned) while the call was
             # in flight: a success must be refunded.
@@ -537,8 +542,8 @@ class SaleCore:
             self._emit(now, "pay_ok", t, pay_id=pay_id)
             t.pay_ok_count += 1
             seat = self.seats[t.seat_id]  # type: ignore[index]
-            if t.hold_expires is None or now > t.hold_expires + 1e-9:
-                # Defensive: the expire timer should already have fired.
+            if t.hold_expires is None or answered > t.hold_expires + 1e-9:
+                # Defensive: the expire timer (due earlier) should already have fired.
                 self.violations["confirm_after_expiry"] += 1
             if seat.state == "sold":
                 self.violations["double_booking"] += 1

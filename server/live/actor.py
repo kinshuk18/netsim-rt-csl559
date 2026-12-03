@@ -141,6 +141,8 @@ class SaleActor:
         self.buffer.extend(events)
         for t_due, _prio, cmd, kw in timers:
             self._timer_id += 1
+            if cmd == "pay_result":
+                kw = {**kw, "answered_at": t_due}  # gateway answer time, not processing time
             h = self.loop.call_at(self.t0 + t_due, self._enqueue_timer, self._timer_id, cmd, kw)
             self._timer_handles[self._timer_id] = h
         for tid in dirty:

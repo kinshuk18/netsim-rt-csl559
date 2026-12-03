@@ -204,6 +204,27 @@ def test_hold_expiry_then_late_success_is_refunded() -> None:
     assert all(v == 0 for v in core.violations.values())
 
 
+def test_answer_before_expiry_processed_late_is_not_a_violation() -> None:
+    """Under load the actor may process a gateway answer a few ms after the hold's
+    expiry time although the gateway answered before it (seen once in a live
+    replay: answered 4.9 ms before expiry, processed 1.5 ms after)."""
+    p = SaleParams(mode="payment_queue", seats=1, gateways=1, hold_timeout_s=5.0, max_attempts=1)
+    core = SaleCore("Z", p, [("A001", "A")])
+    core.start(0.0)
+    core.join(0.0, user_id="u1", ticket_id="Z-T1")
+    core.pay_start(1.0, "Z-T1", duration_s=3.995, outcome_ok=True)
+    core.pay_result(5.002, "Z-T1", pay_id="Z-P000001", ok=True, answered_at=4.995)
+    assert core.tickets["Z-T1"].outcome == "confirmed"
+    assert all(v == 0 for v in core.violations.values())
+    # An answer that really came after the expiry time is still flagged.
+    core2 = SaleCore("W", p, [("A001", "A")])
+    core2.start(0.0)
+    core2.join(0.0, user_id="u1", ticket_id="W-T1")
+    core2.pay_start(1.0, "W-T1", duration_s=4.5, outcome_ok=True)
+    core2.pay_result(5.5, "W-T1", pay_id="W-P000001", ok=True, answered_at=5.5)
+    assert core2.violations["confirm_after_expiry"] == 1
+
+
 def test_payment_failure_retry_then_success() -> None:
     p = SaleParams(mode="payment_queue", seats=1, gateways=1, hold_timeout_s=60, max_attempts=3)
     core = SaleCore("Y", p, [("A001", "A")])
