@@ -130,7 +130,7 @@
         const d = dets[strat] || {};
         return `
           <div class="card" style="background:var(--bg-input);">
-            <h4 style="font-size:0.95rem;color:#38bdf8;">${escHtml(STRATEGY_LABELS[strat] || strat)}</h4>
+            <h4 style="font-size:0.95rem;color:#0f766e;">${escHtml(STRATEGY_LABELS[strat] || strat)}</h4>
             ${renderPointLine("Knee", d.knee)}
             ${renderPointLine("Inflection", d.inflection)}
             ${renderPointLine("Breaking", d.breaking)}

@@ -17,11 +17,11 @@
   };
 
   const STRATEGY_COLORS = {
-    baseline_race: "#ef4444",
-    virtual_queue: "#3b82f6",
-    payment_queue: "#10b981",
-    leaky_bucket: "#f59e0b",
-    custom: "#a855f7",
+    baseline_race: "#6b7280",
+    virtual_queue: "#1e40af",
+    payment_queue: "#0f766e",
+    leaky_bucket: "#a16207",
+    custom: "#57534e",
   };
 
   const state = {
@@ -75,7 +75,7 @@
     if (state.charts[domId]) {
       state.charts[domId].dispose();
     }
-    const chart = echarts.init(dom, "dark");
+    const chart = echarts.init(dom, (window.RT && RT.THEME) || null);
     chart.setOption(
       Object.assign(
         {

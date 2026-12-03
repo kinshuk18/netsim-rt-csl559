@@ -3,49 +3,65 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Trace Analysis — Real-Time Booking System</title>
-  <link rel="stylesheet" href="live.css">
+  <title>Trace Analysis - BookSim Live</title>
+  <link rel="stylesheet" href="css/site.css">
   <script src="vendor/echarts.min.js"></script>
 </head>
-<body class="rt">
-  <nav id="site-nav"></nav>
-  <main class="rt-main">
-    <section class="card">
-      <div class="row">
-        <div class="grow">
-          <h2 style="margin:0">Trace Analysis</h2>
-          <p class="small muted">Everything on this page is derived from the sale's append-only event log
-            (one row per event), the same log you can download as CSV.</p>
-        </div>
-        <label class="field">Sale
-          <select id="sale-select"></select>
-        </label>
-        <a class="btn secondary" id="dl-events" href="#" download>events.csv</a>
-        <a class="btn secondary" id="dl-requests" href="#" download>requests.csv</a>
+<body class="site">
+  <header id="site-nav"></header>
+  <main class="page">
+    <div class="page-head row" style="align-items:flex-end">
+      <div class="grow">
+        <h1>Trace Analysis</h1>
+        <p>Everything on this page is derived from the selected sale's append-only event log (one row per event),
+          the same log you can download as CSV.</p>
       </div>
-      <div class="kpis" id="kpis" style="margin-top:12px"></div>
+      <label class="field" style="min-width:260px">Sale
+        <select id="sale-select"></select>
+      </label>
+      <a class="btn secondary" id="dl-events" href="#" download>events.csv</a>
+      <a class="btn secondary" id="dl-requests" href="#" download>requests.csv</a>
+    </div>
+    <div class="state-msg" id="load-state" role="status">Loading sales...</div>
+
+    <section class="panel">
+      <h2 class="panel-title">1. Summary</h2>
+      <div class="kpis" id="kpis"></div>
     </section>
 
-    <section class="card">
-      <h3>Independent audit of the event log (must be 0)</h3>
-      <div class="consistency" id="audit"></div>
+    <section class="panel">
+      <h2 class="panel-title">2. Independent audit of the event log</h2>
+      <table class="tbl inv-table">
+        <thead><tr><th>Invariant</th><th class="r">Count</th><th>Status</th></tr></thead>
+        <tbody id="audit"></tbody>
+      </table>
+      <p class="xsmall muted" style="margin-top:8px">Recomputed from the events alone, independently of the engine's own counters. Every count must be 0.</p>
     </section>
 
+    <h2 style="font-size:16px;margin:24px 0 12px">3. Figures</h2>
     <div class="grid2">
-      <section class="card"><h3>Booking requests over time</h3><div class="chart" id="ch-req"></div></section>
-      <section class="card"><h3>Queue length over time</h3><div class="chart" id="ch-queue"></div></section>
-      <section class="card"><h3>Payment outcomes</h3><div class="chart" id="ch-pay"></div></section>
-      <section class="card"><h3>Seat fill curve</h3><div class="chart" id="ch-fill"></div></section>
-      <section class="card"><h3>Seat allocation: requested vs assigned room type</h3><div class="scroll-x" id="tbl-alloc"></div>
-        <p class="small muted" id="alloc-note" style="margin-top:6px"></p></section>
-      <section class="card"><h3>Waiting time by cohort (arrival → seat held)</h3><div class="chart" id="ch-wait"></div></section>
-      <section class="card"><h3>Fairness: success rate by real customer type</h3><div class="chart" id="ch-fair"></div>
-        <p class="small muted" id="fair-note"></p></section>
-      <section class="card"><h3>Queue position at arrival vs outcome</h3><div class="chart" id="ch-pos"></div></section>
-      <section class="card"><h3>Gateways busy over time</h3><div class="chart" id="ch-gw"></div></section>
+      <section class="panel"><figure class="fig"><h3>Figure 1. Booking requests over time</h3><div class="chart" id="ch-req"></div>
+        <figcaption class="src-cap">Source: event log</figcaption></figure></section>
+      <section class="panel"><figure class="fig"><h3>Figure 2. Queue, held and sold rooms over time</h3><div class="chart" id="ch-queue"></div>
+        <figcaption class="src-cap">Source: event log</figcaption></figure></section>
+      <section class="panel"><figure class="fig"><h3>Figure 3. Payment outcomes</h3><div class="chart" id="ch-pay"></div>
+        <figcaption class="src-cap">Source: event log</figcaption></figure></section>
+      <section class="panel"><figure class="fig"><h3>Figure 4. Room fill curve</h3><div class="chart" id="ch-fill"></div>
+        <figcaption class="src-cap">Source: event log</figcaption></figure></section>
+      <section class="panel"><figure class="fig"><h3>Table 1. Requested vs assigned room type (confirmed bookings)</h3>
+        <div class="scroll-x" id="tbl-alloc"></div>
+        <figcaption id="alloc-note"></figcaption></figure></section>
+      <section class="panel"><figure class="fig"><h3>Figure 5. Waiting time by customer type (arrival to room held)</h3><div class="chart" id="ch-wait"></div>
+        <figcaption class="src-cap">Source: event log</figcaption></figure></section>
+      <section class="panel"><figure class="fig"><h3>Figure 6. Success rate by real customer type</h3><div class="chart" id="ch-fair"></div>
+        <figcaption id="fair-note"></figcaption></figure></section>
+      <section class="panel"><figure class="fig"><h3>Figure 7. Queue position at arrival vs outcome</h3><div class="chart" id="ch-pos"></div>
+        <figcaption class="src-cap">Source: event log</figcaption></figure></section>
+      <section class="panel"><figure class="fig"><h3>Figure 8. Payment gateways busy over time</h3><div class="chart" id="ch-gw"></div>
+        <figcaption class="src-cap">Source: event log</figcaption></figure></section>
     </div>
   </main>
-  <footer class="src" id="footer-src">Data source: the selected sale's own event log (real-trace replay of the Hotel Booking Demand dataset, Antonio et al. 2019, or live human actions). Payment latency is modelled (lognormal).</footer>
+  <footer class="site-footer" id="site-footer"><p class="src" id="footer-src">Source: the selected sale's own event log (a real-trace replay of the Hotel Booking Demand dataset, or live actions by people). Payment latency is modelled (lognormal).</p></footer>
   <script src="js/live-common.js"></script>
   <script src="js/analysis.js"></script>
 </body>

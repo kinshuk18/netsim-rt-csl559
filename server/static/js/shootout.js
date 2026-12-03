@@ -38,7 +38,7 @@
         const w = m.wait_s || {};
         return `
           <tr>
-            <td><strong style="color:${STRATEGY_COLORS[s] || "#f8fafc"}">${escHtml(STRATEGY_LABELS[s] || s)}</strong></td>
+            <td><strong style="color:${STRATEGY_COLORS[s] || "#111827"}">${escHtml(STRATEGY_LABELS[s] || s)}</strong></td>
             <td>${fmtPct(m.fill_ratio, 1)}</td>
             <td>${fmtPct(m.success_rate, 1)}</td>
             <td>${m.time_to_fill_s == null ? "unfilled" : fmtNum(m.time_to_fill_s, 2) + " s"}</td>
@@ -85,7 +85,7 @@
             type: "bar",
             data: values.map((v, i) => ({
               value: v,
-              itemStyle: { color: STRATEGY_COLORS[stratKeys[i]] || "#3b82f6" },
+              itemStyle: { color: STRATEGY_COLORS[stratKeys[i]] || "#1e40af" },
             })),
           },
         ],

@@ -121,8 +121,8 @@
           type: "line",
           showSymbol: false,
           data: qSeries,
-          lineStyle: { width: 2, color: "#3b82f6" },
-          areaStyle: { color: "rgba(59, 130, 246, 0.16)" },
+          lineStyle: { width: 2, color: "#1e40af" },
+          areaStyle: { color: "rgba(30, 64, 175, 0.12)" },
         },
       ],
     });
@@ -139,7 +139,7 @@
           name: "Outcomes",
           type: "bar",
           data: outKeys.map((k) => out[k]),
-          itemStyle: { color: "#10b981" },
+          itemStyle: { color: "#15803d" },
         },
       ],
     });
@@ -175,7 +175,7 @@
           name: "Cohort Success",
           type: "bar",
           data: vals,
-          itemStyle: { color: "#a855f7" },
+          itemStyle: { color: "#57534e" },
         },
       ],
     });

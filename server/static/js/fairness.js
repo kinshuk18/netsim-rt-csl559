@@ -49,7 +49,7 @@
         name: STRATEGY_LABELS[s] || s,
         type: "bar",
         data: custTypes.map((ct) => ((stratsMap[s] || {}).cohort_success_by_customer_type || {})[ct] || 0),
-        itemStyle: { color: STRATEGY_COLORS[s] || "#3b82f6" },
+        itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
     });
 
@@ -72,7 +72,7 @@
         name: STRATEGY_LABELS[s] || s,
         type: "bar",
         data: repKeys.map((rk) => ((stratsMap[s] || {}).cohort_success_by_is_repeated_guest || {})[rk] || 0),
-        itemStyle: { color: STRATEGY_COLORS[s] || "#3b82f6" },
+        itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
     });
 
@@ -94,7 +94,7 @@
           type: "bar",
           data: stratKeys.map((s) => ({
             value: (stratsMap[s] || {}).jain_customer_type_success || 0,
-            itemStyle: { color: STRATEGY_COLORS[s] || "#3b82f6" },
+            itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
           })),
         },
       ],
@@ -114,7 +114,7 @@
           .join("");
         return `
           <tr>
-            <td><strong style="color:${STRATEGY_COLORS[s] || "#f8fafc"}">${escHtml(STRATEGY_LABELS[s] || s)}</strong></td>
+            <td><strong style="color:${STRATEGY_COLORS[s] || "#111827"}">${escHtml(STRATEGY_LABELS[s] || s)}</strong></td>
             <td><code>${fmtNum(m.jain_customer_type_success, 4)}</code></td>
             ${ctCols}
             ${repCols}

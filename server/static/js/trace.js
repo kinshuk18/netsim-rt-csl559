@@ -37,8 +37,8 @@
           smooth: false,
           showSymbol: false,
           data: weekly.map((d) => d.requests),
-          lineStyle: { width: 2, color: "#3b82f6" },
-          areaStyle: { color: "rgba(59, 130, 246, 0.15)" },
+          lineStyle: { width: 2, color: "#1e40af" },
+          areaStyle: { color: "rgba(30, 64, 175, 0.12)" },
         },
       ],
     });
@@ -59,7 +59,7 @@
           name: "Bookings",
           type: "bar",
           data: lt.counts || [],
-          itemStyle: { color: "#10b981" },
+          itemStyle: { color: "#15803d" },
         },
       ],
     });
@@ -85,7 +85,7 @@
           name: "Cancel Rate",
           type: "bar",
           data: depKeys.map((k) => depMap[k]),
-          itemStyle: { color: "#f59e0b" },
+          itemStyle: { color: "#a16207" },
         },
       ],
     });
@@ -110,7 +110,7 @@
           name: "Cancel Rate",
           type: "bar",
           data: custKeys.map((k) => custMap[k]),
-          itemStyle: { color: "#a855f7" },
+          itemStyle: { color: "#57534e" },
         },
       ],
     });
@@ -131,7 +131,7 @@
           name: "Wait Days > 0",
           type: "bar",
           data: wd.counts || [],
-          itemStyle: { color: "#38bdf8" },
+          itemStyle: { color: "#0f766e" },
         },
       ],
     });
@@ -155,8 +155,8 @@
           type: "line",
           showSymbol: false,
           data: occ.map((d) => d.occupancy_over_capacity),
-          lineStyle: { width: 2, color: "#ef4444" },
-          areaStyle: { color: "rgba(239, 68, 68, 0.14)" },
+          lineStyle: { width: 2, color: "#b91c1c" },
+          areaStyle: { color: "rgba(185, 28, 28, 0.12)" },
         },
       ],
     });

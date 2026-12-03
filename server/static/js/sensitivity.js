@@ -34,7 +34,7 @@
         name: STRATEGY_LABELS[s] || s,
         type: "bar",
         data: items.map((it) => ((it.strategies || {})[s] || {}).fill_ratio || 0),
-        itemStyle: { color: STRATEGY_COLORS[s] || "#3b82f6" },
+        itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
     });
 
@@ -94,8 +94,8 @@
         type: "line",
         symbolSize: 7,
         data: items.map((it) => ((((it.strategies || {})[s] || {}).wait_s || {}).p99 || 0)),
-        lineStyle: { width: 2.2, color: STRATEGY_COLORS[s] || "#3b82f6" },
-        itemStyle: { color: STRATEGY_COLORS[s] || "#3b82f6" },
+        lineStyle: { width: 2.2, color: STRATEGY_COLORS[s] || "#1e40af" },
+        itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
     });
 
@@ -156,7 +156,7 @@
         name: STRATEGY_LABELS[s] || s,
         type: "bar",
         data: windows.map((win) => ((win.strategies || {})[s] || {}).wait_p99_s || 0),
-        itemStyle: { color: STRATEGY_COLORS[s] || "#3b82f6" },
+        itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
     });
 

@@ -3,25 +3,15 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Simulator Lab — Real-Time Booking System</title>
+  <title>Simulator Lab - BookSim Live</title>
+  <link rel="stylesheet" href="css/site.css">
   <link rel="stylesheet" href="style.css">
-  <style>
-#site-nav {
-  display: flex; gap: 4px; align-items: center; padding: 8px 12px; background: #0e1529;
-  border-bottom: 1px solid #27345a; overflow-x: auto; white-space: nowrap; position: sticky; top: 0; z-index: 20;
-}
-#site-nav .brand { font-weight: 800; color: #f5a524; text-decoration: none; margin-right: 10px; letter-spacing: .5px; }
-#site-nav .brand span { font-size: 10px; color: #9fb0cc; margin-left: 6px; font-weight: 600; }
-#site-nav .nav-link { color: #9fb0cc; text-decoration: none; padding: 6px 10px; border-radius: 8px; font-size: 14px; }
-#site-nav .nav-link.active, #site-nav .nav-link:hover { color: #eef2fb; background: #1a2440; }
-  </style>
   <script src="vendor/echarts.min.js"></script>
 </head>
-<body>
-  <nav id="site-nav"></nav>
+<body class="site">
+  <header id="site-nav"></header>
   <header class="app-header">
     <div class="header-left">
-      <div class="logo-pill">CSL559</div>
       <div>
         <h1>BookSim: Booking Simulator and Trace Analysis</h1>
         <p class="subtitle">CSL559 Sub-theme 5, trace-driven slot-booking simulator</p>
@@ -62,7 +52,7 @@
           <p class="text-muted mb-3" style="font-size:0.88rem;line-height:1.5;">
             During peak booking releases, arrival demand <code>R</code> exceeds available seats <code>C</code> while payment verification runs on <code>G</code> finite gateways. Admission control determines whether excess demand fails immediately, waits in a virtual admission gate, or holds seats while waiting for payment.
           </p>
-          <h4 class="mb-2" style="font-size:0.9rem;color:#cbd5e1;">Core Correctness Invariants</h4>
+          <h4 class="mb-2" style="font-size:0.9rem;color:#374151;">Core Correctness Invariants</h4>
           <ul class="info-list">
             <li><strong>No duplicate seat:</strong> Seat allocation is strictly serialized; a single inventory slot cannot be committed to two requests.</li>
             <li><strong>No confirm without successful payment:</strong> Only non-cancelling requests that finish payment processing within any active deadline confirm a seat.</li>
@@ -475,9 +465,7 @@
     </section>
   </main>
 
-  <footer class="app-footer">
-    <p>Simulator Lab (BookSim DES) &bull; Data source: Hotel Booking Demand dataset (Antonio, de Almeida &amp; Nunes 2019), 119,390 real bookings; payment latency is modelled (lognormal).</p>
-  </footer>
+  <footer class="site-footer" id="site-footer"><p class="src">Simulator Lab (BookSim DES). Source: Hotel Booking Demand dataset (Antonio, de Almeida &amp; Nunes 2019), 119,390 real bookings; payment latency is modelled (lognormal).</p></footer>
 
   <script src="js/live-common.js"></script>
   <script src="js/common.js"></script>

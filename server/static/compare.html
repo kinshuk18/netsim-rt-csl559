@@ -3,28 +3,30 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Compare Modes — Real-Time Booking System</title>
-  <link rel="stylesheet" href="live.css">
+  <title>Compare modes - BookSim Live</title>
+  <link rel="stylesheet" href="css/site.css">
   <script src="vendor/echarts.min.js"></script>
 </head>
-<body class="rt">
-  <nav id="site-nav"></nav>
-  <main class="rt-main">
-    <section class="card">
-      <h2>Compare: the same real trace under the 4 modes</h2>
-      <p class="small muted">Each row is a separate LIVE sale: the real hotel trace was replayed through the HTTP API by
-        independent async clients. "DES" is the discrete-event simulator's prediction for the same requests, parameters
-        and modelled payment durations. Source files: <code>results/live/compare.json</code>, <code>results/live/validation.json</code>.</p>
-      <p id="empty" class="err hidden">No compare results yet. Run <code>python scripts/run_live_compare.py</code> against a running server.</p>
-    </section>
+<body class="site">
+  <header id="site-nav"></header>
+  <main class="page">
+    <div class="page-head">
+      <h1>Compare: the same real trace under the four modes</h1>
+      <p>Each row is a separate live sale: the real hotel trace was replayed through the HTTP API by independent
+        asynchronous clients. "DES" is the prediction of the original discrete-event simulator
+        (<code>engine/booking/sim.py</code>) for the same requests, parameters and modelled payment durations.
+        Source files: <code>results/live/compare.json</code>, <code>results/live/validation.json</code>.</p>
+    </div>
+    <div class="state-msg" id="load-state" role="status">Loading results...</div>
+    <p id="empty" class="state-msg hidden">No compare results yet. Run <code>python scripts/run_live_compare.py</code> against a running server.</p>
     <div id="regimes"></div>
-    <section class="card">
-      <h2>Validation: live replay vs DES</h2>
+    <section class="panel">
+      <h2 class="panel-title">Validation: live replay vs DES</h2>
       <div id="val-summary" class="kpis"></div>
-      <div class="scroll-x" id="val-table" style="margin-top:10px"></div>
+      <div class="scroll-x" id="val-table" style="margin-top:12px"></div>
     </section>
   </main>
-  <footer class="src">Data source: Hotel Booking Demand dataset (Antonio, de Almeida &amp; Nunes 2019), City Hotel room type A — real arrivals (evenly spaced within each creation day), cohorts and payment outcomes (is_canceled = 0 ⇒ pays). Payment latency is modelled (lognormal, mean 1 s, cv 0.5).</footer>
+  <footer class="site-footer" id="site-footer"><p class="src">Source: Hotel Booking Demand dataset, City Hotel room type A: real arrivals (evenly spaced within each creation day), customer types and payment outcomes (is_canceled = 0 means the payment succeeds). Payment latency is modelled (lognormal, mean 1 s, cv 0.5).</p></footer>
   <script src="js/live-common.js"></script>
   <script src="js/compare.js"></script>
 </body>

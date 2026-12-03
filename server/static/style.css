@@ -1,16 +1,16 @@
 :root {
-  --bg-dark: #090d16;
-  --bg-card: #131b2e;
-  --bg-input: #1a243c;
-  --border: #24304f;
-  --primary: #3b82f6;
-  --primary-hover: #2563eb;
-  --success: #10b981;
-  --warning: #f59e0b;
-  --danger: #ef4444;
-  --text-main: #f8fafc;
-  --text-muted: #94a3b8;
-  --radius: 8px;
+  --bg-dark: #f6f7f9;
+  --bg-card: #ffffff;
+  --bg-input: #f9fafb;
+  --border: #e5e7eb;
+  --primary: #1e40af;
+  --primary-hover: #1e3a8a;
+  --success: #15803d;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --text-main: #111827;
+  --text-muted: #4b5563;
+  --radius: 6px;
 }
 
 * {
@@ -47,7 +47,7 @@ body {
 .logo-pill {
   display: inline-flex;
   align-items: center;
-  background: linear-gradient(135deg, #2563eb, #38bdf8);
+  background: var(--primary);
   color: #fff;
   font-weight: 800;
   padding: 6px 12px;
@@ -74,9 +74,9 @@ body {
 }
 
 .persistent-banner {
-  background-color: rgba(245, 158, 11, 0.12);
-  border-bottom: 1px solid rgba(245, 158, 11, 0.35);
-  color: #fde68a;
+  background-color: #fffbeb;
+  border-bottom: 1px solid #fde68a;
+  color: #78350f;
   padding: 10px 28px;
   font-size: 0.84rem;
   line-height: 1.4;
@@ -84,23 +84,23 @@ body {
 
 .badge {
   padding: 4px 10px;
-  border-radius: 20px;
+  border-radius: 4px;
   font-size: 0.75rem;
   font-weight: 600;
   display: inline-block;
 }
-.badge-success { background-color: rgba(16, 185, 129, 0.2); color: #34d399; border: 1px solid #059669; }
-.badge-primary { background-color: rgba(59, 130, 246, 0.2); color: #60a5fa; border: 1px solid #2563eb; }
-.badge-warning { background-color: rgba(245, 158, 11, 0.2); color: #fbbf24; border: 1px solid #d97706; }
-.badge-danger { background-color: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid #dc2626; }
-.badge-secondary { background-color: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid #475569; }
+.badge-success { background-color: #ecfdf3; color: #15803d; border: 1px solid #bbf7d0; }
+.badge-primary { background-color: #eef2fb; color: #1e40af; border: 1px solid #c7d2fe; }
+.badge-warning { background-color: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+.badge-danger { background-color: #fef2f2; color: #b91c1c; border: 1px solid #fecaca; }
+.badge-secondary { background-color: #f9fafb; color: #4b5563; border: 1px solid #e5e7eb; }
 .badge-outline { background: transparent; border: 1px solid var(--border); color: var(--text-muted); }
 
 .tab-nav {
   display: flex;
   gap: 6px;
   padding: 10px 28px;
-  background-color: rgba(19, 27, 46, 0.85);
+  background-color: #ffffff;
   border-bottom: 1px solid var(--border);
   overflow-x: auto;
 }
@@ -137,7 +137,7 @@ body {
 
 .main-container {
   flex: 1;
-  max-width: 1400px;
+  max-width: 1120px;
   width: 100%;
   margin: 0 auto;
   padding: 24px 28px;
@@ -297,7 +297,7 @@ body {
 .metric-box .val {
   font-size: 1.25rem;
   font-weight: 700;
-  color: #38bdf8;
+  color: #1e40af;
 }
 .metric-box .sub {
   font-size: 0.72rem;
@@ -324,7 +324,7 @@ body {
   font-style: italic;
   margin-top: 8px;
   padding: 6px 10px;
-  background: rgba(30, 41, 59, 0.4);
+  background: #f3f4f6;
   border-left: 3px solid var(--primary);
   border-radius: 3px;
 }
@@ -344,7 +344,7 @@ body {
   line-height: 1.45;
 }
 .info-list code {
-  color: #38bdf8;
+  color: #1e40af;
   font-family: monospace;
   font-weight: 600;
 }
@@ -352,8 +352,8 @@ body {
 .code-editor {
   width: 100%;
   height: 250px;
-  background-color: #0b1120;
-  color: #38bdf8;
+  background-color: #f9fafb;
+  color: #1e40af;
   border: 1px solid var(--border);
   border-radius: 6px;
   padding: 12px;
@@ -383,7 +383,7 @@ th {
   font-weight: 600;
 }
 tr:hover td {
-  background-color: rgba(255,255,255,0.02);
+  background-color: #f9fafb;
 }
 
 .hidden { display: none !important; }
@@ -402,19 +402,19 @@ tr:hover td {
   line-height: 1.45;
 }
 .alert-danger {
-  background-color: rgba(239, 68, 68, 0.15);
-  border: 1px solid #ef4444;
-  color: #fca5a5;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
 }
 .alert-warning {
-  background-color: rgba(245, 158, 11, 0.15);
-  border: 1px solid #f59e0b;
-  color: #fde68a;
+  background-color: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #78350f;
 }
 .alert-info {
-  background-color: rgba(59, 130, 246, 0.15);
-  border: 1px solid #3b82f6;
-  color: #bfdbfe;
+  background-color: #eef2fb;
+  border: 1px solid #c7d2fe;
+  color: #1e3a8a;
 }
 
 .app-footer {

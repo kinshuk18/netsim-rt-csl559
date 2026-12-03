@@ -30,7 +30,7 @@
     return stratKeys.map((strat) => {
       const sObj = strategiesObj[strat] || {};
       const pts = sObj.points || [];
-      const color = STRATEGY_COLORS[strat] || "#3b82f6";
+      const color = STRATEGY_COLORS[strat] || "#1e40af";
       const seriesItem = {
         name: STRATEGY_LABELS[strat] || strat,
         type: "line",
@@ -48,7 +48,7 @@
         if (det.knee && det.knee.knee_status !== "undefined" && det.knee.rho != null) {
           const yVal = det.knee.wait_p99_s != null ? det.knee.wait_p99_s : findYAtRho(pts, det.knee.rho, accessor);
           if (yVal != null) {
-            markPts.push({ name: "Knee", coord: [det.knee.rho, yVal], itemStyle: { color: "#34d399" } });
+            markPts.push({ name: "Knee", coord: [det.knee.rho, yVal], itemStyle: { color: "#15803d" } });
           }
         }
         if (det.inflection && det.inflection.rho != null) {
@@ -62,7 +62,7 @@
               coord: [det.inflection.rho, yVal],
               symbol: "diamond",
               symbolSize: 12,
-              itemStyle: { color: "#fbbf24" },
+              itemStyle: { color: "#a16207" },
             });
           }
         }
@@ -74,7 +74,7 @@
               coord: [det.breaking.rho, yVal],
               symbol: "triangle",
               symbolSize: 12,
-              itemStyle: { color: "#f87171" },
+              itemStyle: { color: "#b91c1c" },
             });
           }
         }
@@ -112,7 +112,7 @@
 
     return `
       <div class="card" style="background:var(--bg-input);">
-        <h4 style="font-size:0.95rem;color:${STRATEGY_COLORS[strat] || "#38bdf8"};">${escHtml(STRATEGY_LABELS[strat] || strat)}</h4>
+        <h4 style="font-size:0.95rem;color:${STRATEGY_COLORS[strat] || "#0f766e"};">${escHtml(STRATEGY_LABELS[strat] || strat)}</h4>
         <div class="mt-2" style="font-size:0.82rem;">
           <strong>Knee:</strong> ${kneeBadge}
           <div class="text-muted" style="font-size:0.76rem;margin-top:2px;">${escHtml(knee.reason || "")}</div>
