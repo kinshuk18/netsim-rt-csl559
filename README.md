@@ -88,7 +88,21 @@ custom-strategy sandbox relies on POSIX fork + rlimits).
 export BOOKING_ADMIN_TOKEN='...'; bash scripts/deploy_sys1.sh     # ssh -p 2507 student@10.1.75.40
 ```
 
-Copies code + dataset, ingests on the server, starts one worker. See the script header for port mapping.
+Bash on the deploying machine; the server runs Ubuntu 24.04 with `python3.12` (`python3.12-venv` installed).
+The script copies the code and dataset, builds the processed trace on the server, and starts **one** uvicorn
+worker on port 3507 (`APP_PORT` overrides) with `setsid nohup`, so it survives logout. The log goes to
+`~/rtbs/data/live/server.log` (gitignored). The admin token is sent over SSH stdin, never on a command line.
+Then open `http://10.1.75.40:3507/`.
+
+Gitignored files the running app needs (the script stops with a clear message if they are missing):
+
+| File | Needed for | Without it |
+|---|---|---|
+| `data/processed/hotel_requests.parquet` | real trace: replay, Simulator Lab runs, room prices | *Replay real surge* and `replay_live.py` fail; Lab simulations return an error; prices fall back to the CSV |
+| `data/raw/booking/hotel_bookings.csv` | source of the parquet (built on the server by `ingest_booking.py`); price fallback | the parquet cannot be built, so deploy stops |
+
+Created at runtime, no action needed: `data/live/live.db` (event store), `results/cache.duckdb` (Lab cache),
+`data/live/server.log`. On a server you can also run `DETACH=1 bash scripts/run_live.sh`.
 
 ## Layout
 
