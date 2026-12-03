@@ -177,7 +177,27 @@ def run_smoke() -> int:
             page.wait_for_timeout(800)
             print("PASS: Trace Analysis and Compare pages render")
 
-            # Check 7: Console / page errors (allow only 503 status error if dataset is absent)
+            # Check 7: every page at phone and laptop sizes: no console errors, no horizontal scroll
+            pages = ["/", "/control.html", f"/analysis.html?sale={sale_id}", "/compare.html", "/lab.html"]
+            for vw in ({"width": 390, "height": 844}, {"width": 1366, "height": 768}):
+                ctx = browser.new_context(viewport=vw, is_mobile=vw["width"] < 768)
+                for path in pages:
+                    pg = ctx.new_page()
+                    errs = []
+                    pg.on("console", lambda msg, errs=errs: errs.append(msg.text) if msg.type == "error" else None)
+                    pg.on("pageerror", lambda err, errs=errs: errs.append(str(err)))
+                    pg.goto(base_url + path, wait_until="load")
+                    pg.wait_for_timeout(1500)
+                    sw, iw = pg.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+                    errs = [e for e in errs if dataset_available or "503" not in e]
+                    if errs or sw > iw:
+                        print(f"FAIL: {path} at {vw['width']}x{vw['height']}: errors={errs} scrollWidth={sw} innerWidth={iw}")
+                        return 1
+                    pg.close()
+                ctx.close()
+            print("PASS: 5 pages x (390x844, 1366x768): no console errors, no horizontal scroll")
+
+            # Check 8: Console / page errors (allow only 503 status error if dataset is absent)
             unexpected_console = [
                 e for e in console_errors
                 if dataset_available or "503" not in e
