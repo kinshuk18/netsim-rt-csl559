@@ -59,7 +59,11 @@ def collect_warnings(data: dict[str, Any]) -> list[str]:
                 entry = det.get(kind) or {}
                 if entry.get("rho") is None:
                     reason = entry.get("reason") or "no reason provided"
-                    warnings.append(f"WARN: {strat}.{kind} is null ({reason})")
+                    status = entry.get("knee_status", entry.get("status"))
+                    if kind == "knee" and status == "undefined":
+                        warnings.append(f"INFO: {strat}.{kind} is undefined ({reason})")
+                    else:
+                        warnings.append(f"WARN: {strat}.{kind} is null ({reason})")
             knee_rho = (det.get("knee") or {}).get("rho")
             inf_rho = (det.get("inflection") or {}).get("rho")
             brk_rho = (det.get("breaking") or {}).get("rho")
