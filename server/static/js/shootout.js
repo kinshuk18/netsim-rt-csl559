@@ -7,6 +7,7 @@
     escHtml,
     fmtNum,
     fmtPct,
+    fmtVal,
     renderChart,
     registerTab,
     getPrecomputed,
@@ -20,8 +21,8 @@
     if (badges) {
       badges.innerHTML = `
         <span class="badge badge-primary">${escHtml(data.hotel)} Room ${escHtml(data.room_type)}</span>
-        <span class="badge badge-outline">Window ${data.window_created_day_start}..${data.window_created_day_end}</span>
-        <span class="badge badge-outline">R=${data.demand_R}, S=${data.paying_demand_S}, C=${data.seats_C}, G=${data.gateways_G}</span>
+        <span class="badge badge-outline">Window ${fmtVal(data.window_created_day_start)}..${fmtVal(data.window_created_day_end)}</span>
+        <span class="badge badge-outline">R=${fmtVal(data.demand_R)}, S=${fmtVal(data.paying_demand_S)}, C=${fmtVal(data.seats_C)}, G=${fmtVal(data.gateways_G)}</span>
         <span class="badge badge-secondary">rho_analytic=${fmtNum(bucket.rho_analytic, 3)}, kappa=${fmtNum(bucket.kappa, 1)}</span>
       `;
     }
@@ -45,7 +46,7 @@
             <td>${fmtNum(w.p50, 2)} / ${fmtNum(w.p95, 2)} / ${fmtNum(w.p99, 2)}</td>
             <td>${fmtPct(m.eligible_reject_rate, 2)}</td>
             <td>${fmtPct(m.reject_rate, 2)}</td>
-            <td>${m.max_queue != null ? m.max_queue : 0}</td>
+            <td>${fmtVal(m.max_queue)}</td>
             <td>${fmtNum(m.jain_customer_type_success, 4)}</td>
           </tr>
         `;
@@ -95,25 +96,25 @@
     makeBar(
       "shootout-ttf-chart",
       "Time to Fill (s)",
-      stratKeys.map((s) => (stratsMap[s].time_to_fill_s == null ? 0 : stratsMap[s].time_to_fill_s)),
+      stratKeys.map((s) => stratsMap[s].time_to_fill_s ?? null),
       (v) => `${fmtNum(v, 2)} s`
     );
     makeBar(
       "shootout-waitp99-chart",
       "Wait p99 (s)",
-      stratKeys.map((s) => ((stratsMap[s].wait_s || {}).p99 != null ? stratsMap[s].wait_s.p99 : 0)),
+      stratKeys.map((s) => (stratsMap[s].wait_s || {}).p99 ?? null),
       (v) => `${fmtNum(v, 2)} s`
     );
     makeBar(
       "shootout-reject-chart",
       "Eligible Reject Rate",
-      stratKeys.map((s) => stratsMap[s].eligible_reject_rate || 0),
+      stratKeys.map((s) => stratsMap[s].eligible_reject_rate ?? null),
       (v) => fmtPct(v, 2)
     );
     makeBar(
       "shootout-fill-chart",
       "Fill Ratio",
-      stratKeys.map((s) => stratsMap[s].fill_ratio || 0),
+      stratKeys.map((s) => stratsMap[s].fill_ratio ?? null),
       (v) => fmtPct(v, 1)
     );
   }

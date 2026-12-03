@@ -7,6 +7,7 @@
     escHtml,
     fmtNum,
     fmtPct,
+    fmtVal,
     renderChart,
     registerTab,
     getPrecomputed,
@@ -33,7 +34,7 @@
       series: strats.map((s) => ({
         name: STRATEGY_LABELS[s] || s,
         type: "bar",
-        data: items.map((it) => ((it.strategies || {})[s] || {}).fill_ratio || 0),
+        data: items.map((it) => ((it.strategies || {})[s] || {}).fill_ratio ?? null),
         itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
     });
@@ -49,7 +50,7 @@
             <td><code>${escHtml(label)}</code></td>
             <td>${escHtml(STRATEGY_LABELS[s] || s)}</td>
             <td>${fmtPct(m.fill_ratio, 1)}</td>
-            <td>${m.timed_out != null ? m.timed_out : 0}</td>
+            <td>${fmtVal(m.timed_out)}</td>
             <td>${fmtPct(m.timeout_rate, 2)}</td>
             <td>${fmtNum(w.p99, 2)} s</td>
             <td>${m.time_to_fill_s == null ? "unfilled" : fmtNum(m.time_to_fill_s, 2) + " s"}</td>
@@ -78,7 +79,7 @@
 
   function renderLeakK(items) {
     if (!Array.isArray(items) || !items.length) return;
-    const xLabels = items.map((x) => `k=${x.leak_k} (${x.multiplier}x)`);
+    const xLabels = items.map((x) => `k=${fmtVal(x.leak_k)} (${fmtVal(x.multiplier)}x)`);
     const strats = Object.keys(items[0].strategies || {});
 
     renderChart("sens-leakk-chart", {
@@ -93,7 +94,7 @@
         name: STRATEGY_LABELS[s] || s,
         type: "line",
         symbolSize: 7,
-        data: items.map((it) => ((((it.strategies || {})[s] || {}).wait_s || {}).p99 || 0)),
+        data: items.map((it) => (((it.strategies || {})[s] || {}).wait_s || {}).p99 ?? null),
         lineStyle: { width: 2.2, color: STRATEGY_COLORS[s] || "#1e40af" },
         itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
@@ -106,12 +107,12 @@
         const w = m.wait_s || {};
         rows.push(`
           <tr>
-            <td><code>${it.leak_k}</code> (${it.multiplier}x)</td>
+            <td><code>${fmtVal(it.leak_k)}</code> (${fmtVal(it.multiplier)}x)</td>
             <td>${escHtml(STRATEGY_LABELS[s] || s)}</td>
             <td>${fmtPct(m.fill_ratio, 1)}</td>
             <td>${fmtNum(w.p99, 2)} s</td>
             <td>${fmtNum(m.queue_len_mean, 1)}</td>
-            <td>${m.max_queue != null ? m.max_queue : 0}</td>
+            <td>${fmtVal(m.max_queue)}</td>
             <td>${m.time_to_fill_s == null ? "unfilled" : fmtNum(m.time_to_fill_s, 2) + " s"}</td>
           </tr>
         `);
@@ -138,7 +139,7 @@
 
   function renderTop5Windows(windows) {
     if (!Array.isArray(windows) || !windows.length) return;
-    const xLabels = windows.map((w) => `${w.window} (R=${w.R})`);
+    const xLabels = windows.map((w) => `${fmtVal(w.window)} (R=${fmtVal(w.R)})`);
     const firstStrats = windows[0].strategies || {};
     const strats = STRATEGY_ORDER.filter((s) => firstStrats[s]).concat(
       Object.keys(firstStrats).filter((s) => !STRATEGY_ORDER.includes(s))
@@ -155,7 +156,7 @@
       series: strats.map((s) => ({
         name: STRATEGY_LABELS[s] || s,
         type: "bar",
-        data: windows.map((win) => ((win.strategies || {})[s] || {}).wait_p99_s || 0),
+        data: windows.map((win) => ((win.strategies || {})[s] || {}).wait_p99_s ?? null),
         itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
     });
@@ -174,9 +175,9 @@
         return `
           <tr>
             <td><code>${escHtml(win.window)}</code></td>
-            <td>${win.R}</td>
-            <td>${win.S}</td>
-            <td>${win.seats_C}</td>
+            <td>${fmtVal(win.R)}</td>
+            <td>${fmtVal(win.S)}</td>
+            <td>${fmtVal(win.seats_C)}</td>
             <td>${fmtPct(win.cancel_rate, 1)}</td>
             ${stratCols}
           </tr>

@@ -77,7 +77,7 @@
     const k = s.kpi;
     $("sale-kicker").textContent = `${s.sale_id} · ${RT.MODE_LABEL[s.mode] || s.mode} · ${s.status} · t=${RT.fmt(s.t_rel, 0)} s` +
       (s.source && s.source !== "human" ? " · " + s.source : "");
-    $("sale-title").textContent = `${s.name} — ${s.hotel}`;
+    $("sale-title").textContent = `${RT.saleName(s.name)} · ${s.hotel}`;
     $("dl-events").href = `/api/live/sales/${s.sale_id}/events.csv`;
     $("dl-requests").href = `/api/live/sales/${s.sale_id}/requests.csv`;
     $("to-analysis").href = `analysis.html?sale=${s.sale_id}`;
@@ -110,12 +110,15 @@
   }
 
   function renderCharts(s) {
-    const t = series.map((x) => x.t);
-    const line = (name, key, color, area) => ({ name, type: "line", showSymbol: false, data: series.map((x) => [x.t, x[key]]),
+    // The server keeps sampling after a sale ends: stop the lines and the x-axis at its end time (t_rel).
+    const end = s.status === "ended" ? s.t_rel : null;
+    const shown = end == null ? series : series.filter((x) => x.t <= end);
+    const line = (name, key, color, area) => ({ name, type: "line", showSymbol: false, data: shown.map((x) => [x.t, x[key]]),
       lineStyle: { width: 2, color }, itemStyle: { color }, areaStyle: area ? { opacity: 0.12, color } : undefined, step: "end" });
     const base = { animation: false, grid: { left: 52, right: 16, top: 34, bottom: 40 }, tooltip: { trigger: "axis" },
       legend: { top: 0 },
-      xAxis: Object.assign({ type: "value", name: "time (s)", nameLocation: "middle", nameGap: 26, min: 0 }, RT.baseAxis),
+      xAxis: Object.assign({ type: "value", name: "time (s)", nameLocation: "middle", nameGap: 26, min: 0,
+        max: end == null ? null : Math.ceil(end) }, RT.baseAxis),
       yAxis: Object.assign({ type: "value", name: "rooms / requests" }, RT.baseAxis) };
     RT.chart("ch-queue", Object.assign({}, base, { series: [
       line("queue", "queue", RT.C.brand, true), line("held", "held", RT.C.held), line("sold", "sold", RT.C.ok),

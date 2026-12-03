@@ -1,6 +1,6 @@
 // Overview tab: renders headline findings from /api/booking/headline.
 (function () {
-  const { STRATEGY_ORDER, STRATEGY_LABELS, escHtml, fmtNum, registerTab, getPrecomputed } = window.BookSim;
+  const { STRATEGY_ORDER, STRATEGY_LABELS, escHtml, fmtNum, fmtVal, registerTab, getPrecomputed } = window.BookSim;
 
   function formatStrategyList(val) {
     if (Array.isArray(val)) {
@@ -12,12 +12,7 @@
   function renderPointLine(label, obj) {
     if (!obj) return "";
     const isUndefined = obj.knee_status === "undefined" || obj.rho === null || obj.rho === undefined;
-    const valText =
-      obj.knee_status === "undefined"
-        ? "undefined"
-        : obj.rho === null || obj.rho === undefined
-          ? "null"
-          : `rho = ${fmtNum(obj.rho, 4)}`;
+    const valText = isUndefined ? "–" : `rho = ${fmtNum(obj.rho, 4)}`;   // the reason below says why
     const badgeClass = isUndefined ? "badge-warning" : "badge-primary";
     return `
       <div class="mt-2" style="font-size:0.82rem;">
@@ -32,8 +27,8 @@
     if (!bw) return "";
     const rows = Object.entries(bw)
       .map(([metric, entry]) => {
-        const bestVal = entry.best_val == null ? "null" : fmtNum(entry.best_val, 4);
-        const worstVal = entry.worst_val == null ? "null" : fmtNum(entry.worst_val, 4);
+        const bestVal = fmtNum(entry.best_val, 4);
+        const worstVal = fmtNum(entry.worst_val, 4);
         return `
           <tr>
             <td><code>${escHtml(metric)}</code></td>
@@ -68,7 +63,7 @@
           <td><code>${escHtml(k)}</code></td>
           <td>${fmtNum(v.vq_fill, 3)}</td>
           <td>${fmtNum(v.pq_fill, 3)}</td>
-          <td>${v.pq_timed_out}</td>
+          <td>${fmtVal(v.pq_timed_out)}</td>
           <td>${fmtNum(v.pq_p99, 2)} s</td>
         </tr>
       `
@@ -108,7 +103,7 @@
 
     const dc = data.default_config || {};
     if (cfgBadge) {
-      cfgBadge.textContent = `${dc.hotel || ""} Room ${dc.room_type || ""} (${dc.window || ""}) | R=${dc.R}, S=${dc.S}, C=${dc.C}, G=${dc.G}`;
+      cfgBadge.textContent = `${dc.hotel || ""} Room ${dc.room_type || ""} (${dc.window || ""}) | R=${fmtVal(dc.R)}, S=${fmtVal(dc.S)}, C=${fmtVal(dc.C)}, G=${fmtVal(dc.G)}`;
     }
 
     const wb = data.window_burstiness || {};
@@ -116,7 +111,7 @@
       <div class="alert alert-warning mb-4">
         <strong>Window Burstiness:</strong>
         PMR (day) = <code>${fmtNum(wb.pmr_day, 4)}</code>
-        (max/day = ${wb.max_per_day}, mean/day = ${fmtNum(wb.mean_per_day, 2)}) &mdash;
+        (max/day = ${fmtVal(wb.max_per_day)}, mean/day = ${fmtNum(wb.mean_per_day, 2)}) &mdash;
         ${escHtml(wb.note || "")}
       </div>
     `;

@@ -22,8 +22,12 @@
       const t = s.started_wall || s.created_wall;
       return t ? new Date(t * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "not started";
     };
+    const title = (s) => {
+      const name = RT.saleName(s.name), mode = RT.MODE_LABEL[s.mode] || s.mode;
+      return name.endsWith(mode) ? name : `${name} · ${mode}`;   // replay names already end with the mode
+    };
     sel.innerHTML = d.sales.map((s) =>
-      `<option value="${s.sale_id}">${RT.esc(s.name)} · ${RT.MODE_LABEL[s.mode] || s.mode} · ${when(s)} (${s.sale_id})</option>`).join("");
+      `<option value="${s.sale_id}">${RT.esc(title(s))} · ${when(s)} (${s.sale_id})</option>`).join("");
     const want = pref || (d.sales[0] && d.sales[0].sale_id);   // list is newest first
     if (want) sel.value = want;
     return sel.value;
@@ -46,6 +50,7 @@
     history.replaceState(null, "", "?sale=" + saleId);
     $("dl-events").href = `/api/live/sales/${saleId}/events.csv`;
     $("dl-requests").href = `/api/live/sales/${saleId}/requests.csv`;
+    $("dl-events").classList.remove("hidden"); $("dl-requests").classList.remove("hidden");
     const a = await RT.api(`/api/live/sales/${saleId}/analysis`);
     const al = a.allocation || {}, w = (a.waits || {}).admit_wait_s || {}, pay = a.payments || {};
     const fr = a.fairness || {}, th = a.throughput || {};
@@ -114,7 +119,10 @@
     $("fair-note").textContent = `Jain index over cohort success rates: ${RT.fmt(fr.jain_cohort_success, 3)} (1 = equal). FIFO inversions: ${fr.fifo_inversions}. Cohorts are real customer types from the dataset (live humans form their own cohort). Lower success for a cohort mostly reflects its real cancellation (non-payment) rate.`;
     const pv = fr.position_vs_outcome || [];
     RT.chart("ch-pos", Object.assign(base(), {
-      xAxis: ax({ type: "category", data: pv.map((x) => x.queue_ahead), name: "ahead at arrival" }), yAxis: ax({ type: "value", max: 1, name: "P(confirmed)" }),
+      grid: { left: 48, right: 14, top: 28, bottom: 62 },
+      xAxis: ax({ type: "category", data: pv.map((x) => x.queue_ahead), name: "ahead at arrival", nameLocation: "middle", nameGap: 46,
+        axisLabel: { color: RT.C.muted, interval: 0, rotate: 35 } }),   // every queue-position bin is labelled
+      yAxis: ax({ type: "value", max: 1, name: "P(confirmed)" }),
       series: [{ type: "bar", data: pv.map((x) => x.success), color: RT.C.brand }] }));
     RT.chart("ch-gw", Object.assign(base(), {
       xAxis: ax({ type: "value", name: "t (s)" }), yAxis: ax({ type: "value", max: (a.params || {}).gateways }),
@@ -131,11 +139,18 @@
     try { id = await loadList(pref); } catch (e) { fail(e); return; }
     $("sale-select").onchange = (e) => { $("load-state").className = "state-msg"; $("load-state").textContent = "Loading..."; show(e.target.value).catch(fail); };
     if (!id) {
-      $("load-state").textContent = "No sales yet. Create one in the Control Room or run a replay.";
-      $("kpis").innerHTML = '<p class="state-msg">No sale to summarise yet.</p>';
-      $("audit").innerHTML = '<tr><td colspan="3" class="muted">No sale to audit yet.</td></tr>';
+      const unknown = !!pref;   // ?sale= named a sale that is not in this server's list
+      if (unknown) {
+        $("load-state").innerHTML = "This sale is not in this server's database; the committed runs were recorded on the " +
+          'build machine. Their results are on the <a href="compare.html">Compare page</a>.';
+      } else {
+        $("load-state").textContent = "No sales yet. Create one in the Control Room or run a replay.";
+      }
+      $("kpis").innerHTML = `<p class="state-msg">No sale to summarise${unknown ? "" : " yet"}.</p>`;
+      $("audit").innerHTML = `<tr><td colspan="3" class="muted">No sale to audit${unknown ? "" : " yet"}.</td></tr>`;
       $("dl-events").classList.add("hidden"); $("dl-requests").classList.add("hidden");
-      setEmpty("No sale yet. Start a demo sale or a replay in the Control Room, then come back here.");
+      setEmpty(unknown ? "No data for this sale on this server."
+        : "No sale yet. Start a demo sale or a replay in the Control Room, then come back here.");
       return;
     }
     $("load-state").textContent = "Loading the analysis...";

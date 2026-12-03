@@ -155,6 +155,15 @@
     leaky_bucket: "Leaky bucket (ST3)",
   };
 
+  /* scripts/replay_live.py names its sales "Replay <source> · <mode>"; show readable labels for those ids. */
+  const SOURCE_LABEL = { peak_day: "real peak day", default_window: "real 7-day window" };
+  function saleName(name) {
+    const m = /^Replay (.+) · (\w+)$/.exec(name || "");
+    if (!m) return name;
+    const src = SOURCE_LABEL[m[1]] || (m[1].startsWith("captured:") ? "captured trace" : m[1]);
+    return `Replay: ${src} · ${MODE_LABEL[m[2]] || m[2]}`;
+  }
+
   /* One colour per mode on every page (matches --m-* in css/site.css). */
   const MODE_COLOR = {
     baseline_race: "#6b7280", virtual_queue: "#1e40af", payment_queue: "#0f766e", leaky_bucket: "#a16207",
@@ -187,6 +196,6 @@
   }
 
   window.RT = { renderNav, esc, fmt, userId, newKey, api, liveSource, chart, MODE_LABEL, baseAxis,
-    storeGet, storeSet, MODE_COLOR, C, THEME, FONT, saleStatusLabel };
+    storeGet, storeSet, MODE_COLOR, C, THEME, FONT, saleStatusLabel, saleName };
   document.addEventListener("DOMContentLoaded", () => { renderNav(); renderFooter(); });
 })();

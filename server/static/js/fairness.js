@@ -31,6 +31,9 @@
     const custTypes = Array.from(custTypesSet);
     const repKeys = Array.from(repKeysSet).sort();
 
+    // Room above the plot for a legend that wraps to 3 rows on a phone, plus the y-axis name.
+    const legendGrid = { left: 55, right: 24, top: 108, bottom: 42, containLabel: true };
+
     // 1. Cohort success by customer_type
     renderChart("fairness-customer-chart", {
       tooltip: {
@@ -38,6 +41,7 @@
         valueFormatter: (v) => fmtPct(v, 1),
       },
       legend: { data: stratKeys.map((s) => STRATEGY_LABELS[s] || s), top: 4 },
+      grid: legendGrid,
       xAxis: { type: "category", data: custTypes },
       yAxis: {
         type: "value",
@@ -48,7 +52,7 @@
       series: stratKeys.map((s) => ({
         name: STRATEGY_LABELS[s] || s,
         type: "bar",
-        data: custTypes.map((ct) => ((stratsMap[s] || {}).cohort_success_by_customer_type || {})[ct] || 0),
+        data: custTypes.map((ct) => ((stratsMap[s] || {}).cohort_success_by_customer_type || {})[ct] ?? null),
         itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
     });
@@ -61,6 +65,7 @@
         valueFormatter: (v) => fmtPct(v, 1),
       },
       legend: { data: stratKeys.map((s) => STRATEGY_LABELS[s] || s), top: 4 },
+      grid: legendGrid,
       xAxis: { type: "category", data: repLabels },
       yAxis: {
         type: "value",
@@ -71,7 +76,7 @@
       series: stratKeys.map((s) => ({
         name: STRATEGY_LABELS[s] || s,
         type: "bar",
-        data: repKeys.map((rk) => ((stratsMap[s] || {}).cohort_success_by_is_repeated_guest || {})[rk] || 0),
+        data: repKeys.map((rk) => ((stratsMap[s] || {}).cohort_success_by_is_repeated_guest || {})[rk] ?? null),
         itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
       })),
     });
@@ -93,7 +98,7 @@
           name: "Jain Fairness",
           type: "bar",
           data: stratKeys.map((s) => ({
-            value: (stratsMap[s] || {}).jain_customer_type_success || 0,
+            value: (stratsMap[s] || {}).jain_customer_type_success ?? null,
             itemStyle: { color: STRATEGY_COLORS[s] || "#1e40af" },
           })),
         },

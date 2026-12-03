@@ -46,16 +46,21 @@
 
   function fmtNum(val, digits = 2) {
     if (val === null || val === undefined || Number.isNaN(Number(val))) {
-      return "null";
+      return "–";
     }
     return Number(val).toFixed(digits);
   }
 
   function fmtPct(val, digits = 1) {
     if (val === null || val === undefined || Number.isNaN(Number(val))) {
-      return "null";
+      return "–";
     }
     return (Number(val) * 100).toFixed(digits) + "%";
+  }
+
+  /* A raw API value, or "–" when it is missing. */
+  function fmtVal(val) {
+    return val === null || val === undefined ? "–" : String(val);
   }
 
   async function fetchJson(url, options) {
@@ -76,13 +81,19 @@
       state.charts[domId].dispose();
     }
     const chart = echarts.init(dom, (window.RT && RT.THEME) || null);
+    // An x-axis name at the default position (right end) is clipped: centre it under the tick labels instead.
+    const x = option.xAxis;
+    const named = x && x.name
+      ? { xAxis: Object.assign({ nameLocation: "middle", nameGap: x.axisLabel && x.axisLabel.rotate ? 46 : 28 }, x) }
+      : {};
     chart.setOption(
       Object.assign(
         {
           backgroundColor: "transparent",
           grid: { left: 55, right: 24, top: 44, bottom: 42, containLabel: true },
         },
-        option
+        option,
+        named
       )
     );
     state.charts[domId] = chart;
@@ -220,6 +231,7 @@
     escHtml,
     fmtNum,
     fmtPct,
+    fmtVal,
     fetchJson,
     renderChart,
     resizeCharts,

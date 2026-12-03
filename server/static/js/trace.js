@@ -1,6 +1,6 @@
 // Trace Analysis tab: renders hotel trace distributions from /api/booking/trace_series.
 (function () {
-  const { escHtml, fmtNum, fmtPct, renderChart, registerTab, getPrecomputed } = window.BookSim;
+  const { escHtml, fmtNum, fmtPct, fmtVal, renderChart, registerTab, getPrecomputed } = window.BookSim;
 
   function buildBinLabels(edges) {
     if (!Array.isArray(edges) || edges.length < 2) return [];
@@ -18,8 +18,8 @@
     if (badges) {
       const overallCancel = hotelData.cancellation_rate ? hotelData.cancellation_rate.overall : null;
       badges.innerHTML = `
-        <span class="badge badge-primary">Requests: ${hotelData.n_requests}</span>
-        <span class="badge badge-outline">Total Capacity: ${hotelData.total_capacity} rooms</span>
+        <span class="badge badge-primary">Requests: ${fmtVal(hotelData.n_requests)}</span>
+        <span class="badge badge-outline">Total Capacity: ${fmtVal(hotelData.total_capacity)} rooms</span>
         <span class="badge badge-warning">Overall Cancel Rate: ${fmtPct(overallCancel, 1)}</span>
       `;
     }
@@ -137,7 +137,7 @@
     });
     const wdCap = document.getElementById("trace-waitdays-caption");
     if (wdCap) {
-      wdCap.textContent = `Requests with wait_days > 0: n = ${wd.n || 0} (${fmtPct(wd.share_gt_0, 2)} of ${hotelData.n_requests}).`;
+      wdCap.textContent = `Requests with wait_days > 0: n = ${fmtVal(wd.n)} (${fmtPct(wd.share_gt_0, 2)} of ${fmtVal(hotelData.n_requests)}).`;
     }
 
     // 5. Weekly occupancy / capacity series

@@ -5,6 +5,7 @@ CSL559 Computer Systems Design - IIT Bhilai
 
 import json
 import hashlib
+import threading
 from pathlib import Path
 from typing import Optional, Dict, Any
 import duckdb
@@ -16,6 +17,8 @@ class ResultCache:
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.conn = duckdb.connect(str(self.db_path))
+        # Request threads share this one connection; DuckDB refuses overlapping calls on it.
+        self._lock = threading.Lock()
         self._init_schema()
 
     def _init_schema(self):
@@ -38,8 +41,8 @@ class ResultCache:
 
     def get(self, config_dict: Dict[str, Any]) -> Optional[Dict[str, Any]]:
         h = self._compute_hash(config_dict)
-        cursor = self.conn.execute("SELECT result_json FROM sim_cache WHERE config_hash = ?", [h])
-        row = cursor.fetchone()
+        with self._lock:  # execute and fetch together, or another thread takes the result
+            row = self.conn.execute("SELECT result_json FROM sim_cache WHERE config_hash = ?", [h]).fetchone()
         if row:
             return json.loads(row[0])
         return None
@@ -52,11 +55,12 @@ class ResultCache:
         load = float(config_dict.get("load_multiplier", 1.0))
         res_str = json.dumps(result_dict)
 
-        self.conn.execute("""
-            INSERT OR REPLACE INTO sim_cache 
-            (config_hash, trace_name, policy, num_servers, load_multiplier, result_json)
-            VALUES (?, ?, ?, ?, ?, ?)
-        """, [h, trace_name, policy, servers, load, res_str])
+        with self._lock:
+            self.conn.execute("""
+                INSERT OR REPLACE INTO sim_cache 
+                (config_hash, trace_name, policy, num_servers, load_multiplier, result_json)
+                VALUES (?, ?, ?, ?, ?, ?)
+            """, [h, trace_name, policy, servers, load, res_str])
 
         # Also write results/<hash>.json for offline file access
         json_file = self.db_path.parent / f"{h}.json"
@@ -69,9 +73,11 @@ class ResultCache:
 
 # Singleton cache instance
 _GLOBAL_CACHE: Optional[ResultCache] = None
+_CACHE_INIT_LOCK = threading.Lock()
 
 def get_cache() -> ResultCache:
     global _GLOBAL_CACHE
-    if _GLOBAL_CACHE is None:
-        _GLOBAL_CACHE = ResultCache()
+    with _CACHE_INIT_LOCK:  # two first requests must not each open their own connection
+        if _GLOBAL_CACHE is None:
+            _GLOBAL_CACHE = ResultCache()
     return _GLOBAL_CACHE

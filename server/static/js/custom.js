@@ -4,6 +4,7 @@
     escHtml,
     fmtNum,
     fmtPct,
+    fmtVal,
     fetchJson,
     registerTab,
     getPrecomputed,
@@ -64,57 +65,57 @@
 
     const cw = customMetrics.wait_s || {};
     const vw = vq.wait_s || {};
+    // "–" when either side is missing: a delta against an absent value would be invented.
+    const delta = (a, b, fmt, unit = "") => (a == null || b == null ? "–" : fmt(a - b) + unit);
+    const pct = (v) => fmtPct(v, 2), num = (v) => fmtNum(v, 2);
     const rows = [
       {
         label: "Fill Ratio",
         cVal: fmtPct(customMetrics.fill_ratio, 2),
         vVal: fmtPct(vq.fill_ratio, 2),
-        delta: fmtPct((customMetrics.fill_ratio || 0) - (vq.fill_ratio || 0), 2),
+        delta: delta(customMetrics.fill_ratio, vq.fill_ratio, pct),
       },
       {
         label: "Success Rate",
         cVal: fmtPct(customMetrics.success_rate, 2),
         vVal: fmtPct(vq.success_rate, 2),
-        delta: fmtPct((customMetrics.success_rate || 0) - (vq.success_rate || 0), 2),
+        delta: delta(customMetrics.success_rate, vq.success_rate, pct),
       },
       {
         label: "Time to Fill (s)",
         cVal: customMetrics.time_to_fill_s == null ? "unfilled" : fmtNum(customMetrics.time_to_fill_s, 2),
         vVal: vq.time_to_fill_s == null ? "unfilled" : fmtNum(vq.time_to_fill_s, 2),
-        delta:
-          customMetrics.time_to_fill_s != null && vq.time_to_fill_s != null
-            ? fmtNum(customMetrics.time_to_fill_s - vq.time_to_fill_s, 2) + " s"
-            : "n/a",
+        delta: delta(customMetrics.time_to_fill_s, vq.time_to_fill_s, num, " s"),
       },
       {
         label: "Wait p50 (s)",
         cVal: fmtNum(cw.p50, 2),
         vVal: fmtNum(vw.p50, 2),
-        delta: fmtNum((cw.p50 || 0) - (vw.p50 || 0), 2) + " s",
+        delta: delta(cw.p50, vw.p50, num, " s"),
       },
       {
         label: "Wait p99 (s)",
         cVal: fmtNum(cw.p99, 2),
         vVal: fmtNum(vw.p99, 2),
-        delta: fmtNum((cw.p99 || 0) - (vw.p99 || 0), 2) + " s",
+        delta: delta(cw.p99, vw.p99, num, " s"),
       },
       {
         label: "Eligible Reject Rate",
         cVal: fmtPct(customMetrics.eligible_reject_rate, 2),
         vVal: fmtPct(vq.eligible_reject_rate, 2),
-        delta: fmtPct((customMetrics.eligible_reject_rate || 0) - (vq.eligible_reject_rate || 0), 2),
+        delta: delta(customMetrics.eligible_reject_rate, vq.eligible_reject_rate, pct),
       },
       {
         label: "Max Queue",
-        cVal: String(customMetrics.max_queue != null ? customMetrics.max_queue : 0),
-        vVal: String(vq.max_queue != null ? vq.max_queue : 0),
-        delta: String((customMetrics.max_queue || 0) - (vq.max_queue || 0)),
+        cVal: fmtVal(customMetrics.max_queue),
+        vVal: fmtVal(vq.max_queue),
+        delta: delta(customMetrics.max_queue, vq.max_queue, String),
       },
       {
         label: "Jain Fairness",
         cVal: fmtNum(customMetrics.jain_customer_type_success, 4),
         vVal: fmtNum(vq.jain_customer_type_success, 4),
-        delta: fmtNum((customMetrics.jain_customer_type_success || 0) - (vq.jain_customer_type_success || 0), 4),
+        delta: delta(customMetrics.jain_customer_type_success, vq.jain_customer_type_success, (v) => fmtNum(v, 4)),
       },
     ];
 
@@ -171,11 +172,11 @@
     }
 
     const cards = [
-      { label: "Success Rate", val: fmtPct(m.success_rate, 2), sub: `${m.confirmed} / ${m.demand_R}` },
-      { label: "Fill Ratio", val: fmtPct(m.fill_ratio, 2), sub: `${m.confirmed} / ${m.seats_C}` },
+      { label: "Success Rate", val: fmtPct(m.success_rate, 2), sub: `${fmtVal(m.confirmed)} / ${fmtVal(m.demand_R)}` },
+      { label: "Fill Ratio", val: fmtPct(m.fill_ratio, 2), sub: `${fmtVal(m.confirmed)} / ${fmtVal(m.seats_C)}` },
       { label: "Time to Fill", val: m.time_to_fill_s == null ? "unfilled" : `${fmtNum(m.time_to_fill_s, 2)} s`, sub: `rho = ${fmtNum(m.rho_analytic, 3)}` },
       { label: "Wait p50 / p95 / p99", val: `${fmtNum(w.p50, 2)} / ${fmtNum(w.p95, 2)} / ${fmtNum(w.p99, 2)} s`, sub: "wait_s quantiles" },
-      { label: "Max Queue", val: String(m.max_queue != null ? m.max_queue : 0), sub: `mean ${fmtNum(m.queue_len_mean, 2)}` },
+      { label: "Max Queue", val: fmtVal(m.max_queue), sub: `mean ${fmtNum(m.queue_len_mean, 2)}` },
       { label: "Eligible Reject", val: fmtPct(m.eligible_reject_rate, 2), sub: `total reject ${fmtPct(m.reject_rate, 2)}` },
       { label: "Jain Fairness", val: fmtNum(m.jain_customer_type_success, 4), sub: "by customer_type" },
     ];

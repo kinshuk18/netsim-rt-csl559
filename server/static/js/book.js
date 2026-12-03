@@ -15,6 +15,15 @@
 
   function ticketKey(saleId) { return "rtbs_ticket_" + saleId; }
 
+  /* Rebuild a container only when its key changes, so buttons are not replaced mid-click by live updates.
+     The key sits on the rendered node: any other write to the container drops it. */
+  function renderOnce(box, key, html) {
+    if (box.firstElementChild && box.firstElementChild.renderKey === key) return false;
+    box.innerHTML = html;
+    if (box.firstElementChild) box.firstElementChild.renderKey = key;
+    return true;
+  }
+
   /* ---------------------------------------------------------- sale stream */
   function onSale(s) {
     if (!s || !s.sale_id) {
@@ -56,21 +65,27 @@
     $("ev-avail").textContent = `${k.available} of ${k.seats} rooms free`;
     $("ev-sub").textContent = `${s.hotel} · ${k.queue} in queue · ${k.held} being paid for`;
     if (!selTier && s.tiers.length) selTier = s.tiers[0].code;
-    $("tiers").innerHTML = s.tiers.map((t) => {
-      const cls = t.available === 0 ? " none" : (t.available <= Math.max(1, Math.ceil(t.count * 0.1)) ? " low" : "");
-      return `
-      <div class="tier${t.code === selTier ? " sel" : ""}" data-tier="${RT.esc(t.code)}" role="radio" tabindex="0"
-           aria-checked="${t.code === selTier}">
+    const box = $("tiers");
+    const cards = s.tiers.map((t) => `
+      <div class="tier" data-tier="${RT.esc(t.code)}" role="radio" tabindex="0">
         <div class="tname">${RT.esc(t.name)}</div>
         <div class="price">€${RT.fmt(t.price_eur, 2)}</div>
-        <div class="left${cls}">${t.available === 0 ? "None left" : `${t.available} of ${t.count} left`}</div>
+        <div class="left"></div>
         <div class="unit">per night (median ADR)</div>
-      </div>`;
-    }).join("");
-    document.querySelectorAll(".tier").forEach((el) => {
-      const pick = () => { selTier = el.dataset.tier; renderEvent(); };
-      el.addEventListener("click", pick);
-      el.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); pick(); } });
+      </div>`).join("");
+    if (renderOnce(box, cards, cards)) {
+      box.querySelectorAll(".tier").forEach((el) => {
+        const pick = () => { selTier = el.dataset.tier; renderEvent(); };
+        el.addEventListener("click", pick);
+        el.addEventListener("keydown", (e) => { if (e.key === " " || e.key === "Enter") { e.preventDefault(); pick(); } });
+      });
+    }
+    s.tiers.forEach((t, i) => {
+      const el = box.children[i], left = el.querySelector(".left");
+      el.classList.toggle("sel", t.code === selTier);
+      el.setAttribute("aria-checked", t.code === selTier);
+      left.className = "left" + (t.available === 0 ? " none" : (t.available <= Math.max(1, Math.ceil(t.count * 0.1)) ? " low" : ""));
+      left.textContent = t.available === 0 ? "None left" : `${t.available} of ${t.count} left`;
     });
   }
 
@@ -92,19 +107,18 @@
     const mine = ticket && !ticket.outcome ? ticket.seat_id : (ticket && ticket.outcome === "confirmed" ? ticket.seat_id : null);
     const pick = sale && sale.mode === "baseline_race" && sale.status === "running" && (!ticket || ticket.outcome);
     let avail = 0;
-    const html = [];
-    seats.forEach(([tier, st], id) => {
+    const box = $("seatmap"), ids = Array.from(seats.keys());
+    renderOnce(box, ids.join(), ids.map((id) => `<button data-seat="${id}">${id.replace(/^([A-Z])0*/, "$1")}</button>`).join(""));
+    ids.forEach((id, i) => {
+      const st = seats.get(id)[1], el = box.children[i], can = pick && st === "available";
       if (st === "available") avail += 1;
-      const cls = "seat" + (st !== "available" ? " " + st : "") + (id === mine ? " mine" : "") +
-        (pick && st === "available" ? " pickable" : "");
-      html.push(`<button class="${cls}" data-seat="${id}" title="${id} · ${st}" aria-label="room ${id} ${st}"${pick && st === "available" ? "" : ' tabindex="-1"'}>${id.replace(/^([A-Z])0*/, "$1")}</button>`);
+      el.className = "seat" + (st !== "available" ? " " + st : "") + (id === mine ? " mine" : "") + (can ? " pickable" : "");
+      el.title = `${id} · ${st}`;
+      el.setAttribute("aria-label", `room ${id} ${st}`);
+      if (can) el.removeAttribute("tabindex"); else el.setAttribute("tabindex", "-1");
+      el.onclick = can ? () => join(id) : null;
     });
-    $("seatmap").innerHTML = html.join("");
     $("map-count").textContent = `${avail} of ${seats.size} available`;
-    if (pick) {
-      document.querySelectorAll(".seat.pickable").forEach((el) =>
-        el.addEventListener("click", () => join(el.dataset.seat)));
-    }
   }
 
   function renderJoin() {
@@ -254,23 +268,30 @@
       if (ahead != null && firstAhead[t.ticket_id] == null) firstAhead[t.ticket_id] = ahead;
       const a0 = firstAhead[t.ticket_id];
       const progress = ahead != null && a0 ? Math.min(100, 100 * (a0 - ahead) / a0) : (ahead === 0 ? 100 : 0);
-      c.innerHTML = `
+      const hold = sale ? RT.fmt(sale.params.hold_timeout_s, 0) : "–";
+      if (renderOnce(c, [t.ticket_id, "waiting", hold].join("|"), `
         <span class="tag brand">In the queue</span>
         <div class="row" style="align-items:flex-end;margin-top:12px">
           <div class="grow"><div class="label">Your position</div>
-            <div class="big" id="pos">${ahead != null ? ahead + 1 : "–"}</div></div>
+            <div class="big" id="pos"></div></div>
         </div>
-        <div class="meter" role="progressbar" aria-label="Progress through the queue" aria-valuemin="0" aria-valuemax="100"
-             aria-valuenow="${Math.round(progress)}"><div style="width:${progress}%"></div></div>
+        <div class="meter" id="qmeter" role="progressbar" aria-label="Progress through the queue" aria-valuemin="0"
+             aria-valuemax="100"><div id="qbar"></div></div>
         <div class="stat-row">
-          <div><div class="label">People ahead</div><div class="v" id="ahead">${ahead ?? "–"}</div></div>
-          <div><div class="label">Estimated wait</div><div class="v">${t.eta_s != null ? RT.fmt(t.eta_s, 0) + " s" : "–"}</div></div>
+          <div><div class="label">People ahead</div><div class="v" id="ahead"></div></div>
+          <div><div class="label">Estimated wait</div><div class="v" id="eta"></div></div>
         </div>
         <p class="small muted">The estimate uses the live confirmation rate of this sale. When you reach the front, a room is held
-          for you for ${sale ? RT.fmt(sale.params.hold_timeout_s, 0) : "–"} s, so keep this page open. Your place is kept on this
+          for you for ${hold} s, so keep this page open. Your place is kept on this
           device if you reload the page.</p>
-        <button class="btn secondary block" id="leave-btn" style="margin-top:12px">Leave the queue</button>`;
-      $("leave-btn").onclick = leave;
+        <button class="btn secondary block" id="leave-btn" style="margin-top:12px">Leave the queue</button>`)) {
+        $("leave-btn").onclick = leave;
+      }
+      $("pos").textContent = ahead != null ? ahead + 1 : "–";
+      $("ahead").textContent = ahead ?? "–";
+      $("eta").textContent = t.eta_s != null ? RT.fmt(t.eta_s, 0) + " s" : "–";
+      $("qmeter").setAttribute("aria-valuenow", Math.round(progress));
+      $("qbar").style.width = progress + "%";
     } else if (t.status === "held" || t.status === "paying") {
       const paying = t.paying;
       const declined = !paying && t.attempts > 0;
@@ -333,7 +354,7 @@
       countdownTimer = setInterval(tick, 250);
     } else if (t.outcome === "confirmed") {
       setStep("confirmed");
-      c.innerHTML = `
+      if (renderOnce(c, [t.ticket_id, "confirmed", sale ? sale.sale_id : "", nick].join("|"), `
         <div class="ticket">
           <div class="t-top">
             <span class="tag ok">Confirmed</span>
@@ -351,18 +372,20 @@
               <span class="xsmall muted">(joined at ${RT.fmt(t.t_join, 1)} s)</span></dd></div>
           </dl>
         </div>
-        <button class="btn secondary block" id="copy-btn" style="margin-top:12px">Copy reference</button>`;
-      $("copy-btn").onclick = () => copyRef(t.booking_id);
+        <button class="btn secondary block" id="copy-btn" style="margin-top:12px">Copy reference</button>`)) {
+        $("copy-btn").onclick = () => copyRef(t.booking_id);
+      }
     } else {
       const [title, text, action] = OUTCOME_TEXT[t.outcome] || ["Finished", t.outcome, "Back to the sale"];
       setStep(OUTCOME_STEP[t.outcome] || "queue", true);
       const tone = t.outcome === "abandoned" ? "" : "bad";
-      c.innerHTML = `
+      if (renderOnce(c, [t.ticket_id, t.outcome].join("|"), `
         <span class="tag ${tone}">${RT.esc(title)}</span>
         <div class="state-title">${RT.esc(title)}</div>
         <p class="muted small">${RT.esc(text)}</p>
-        <button class="btn block lg" id="again-btn" style="margin-top:12px">${RT.esc(action)}</button>`;
-      $("again-btn").onclick = again;
+        <button class="btn block lg" id="again-btn" style="margin-top:12px">${RT.esc(action)}</button>`)) {
+        $("again-btn").onclick = again;
+      }
     }
     if (t.outcome && ticketSrc) { /* keep stream: it slows itself down */ }
     renderMap();

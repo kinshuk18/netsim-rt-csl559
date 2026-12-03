@@ -6,6 +6,7 @@
     escHtml,
     fmtNum,
     fmtPct,
+    fmtVal,
     fetchJson,
     renderChart,
     registerTab,
@@ -75,13 +76,13 @@
     }
 
     const cards = [
-      { label: "Success Rate", val: fmtPct(m.success_rate, 2), sub: `${m.confirmed} / ${m.demand_R} reqs` },
-      { label: "Fill Ratio", val: fmtPct(m.fill_ratio, 2), sub: `${m.confirmed} / ${m.seats_C} seats` },
+      { label: "Success Rate", val: fmtPct(m.success_rate, 2), sub: `${fmtVal(m.confirmed)} / ${fmtVal(m.demand_R)} reqs` },
+      { label: "Fill Ratio", val: fmtPct(m.fill_ratio, 2), sub: `${fmtVal(m.confirmed)} / ${fmtVal(m.seats_C)} seats` },
       { label: "Time to Fill", val: m.time_to_fill_s == null ? "unfilled" : `${fmtNum(m.time_to_fill_s, 2)} s`, sub: `rho = ${fmtNum(m.rho_analytic, 3)}` },
       { label: "Wait p50 / p95 / p99", val: `${fmtNum(w.p50, 2)} / ${fmtNum(w.p95, 2)} / ${fmtNum(w.p99, 2)} s`, sub: "admission + payment wait" },
-      { label: "Max Queue", val: String(m.max_queue != null ? m.max_queue : 0), sub: `mean ${fmtNum(m.queue_len_mean, 2)}` },
+      { label: "Max Queue", val: fmtVal(m.max_queue), sub: `mean ${fmtNum(m.queue_len_mean, 2)}` },
       { label: "Reject Rate", val: fmtPct(m.reject_rate, 2), sub: `eligible reject ${fmtPct(m.eligible_reject_rate, 2)}` },
-      { label: "Timeout Rate", val: fmtPct(m.timeout_rate, 2), sub: `${m.timed_out} timed out` },
+      { label: "Timeout Rate", val: fmtPct(m.timeout_rate, 2), sub: `${fmtVal(m.timed_out)} timed out` },
       { label: "Jain Fairness", val: fmtNum(m.jain_customer_type_success, 4), sub: "by customer_type" },
     ];
 
@@ -99,7 +100,7 @@
 
     const note = document.getElementById("sim-runtime-note");
     if (note) {
-      note.textContent = `Window ${cfg.window || ""} | R=${cfg.R}, S=${cfg.S}, C=${cfg.C}, kappa=${fmtNum(cfg.kappa, 1)} | pay_fail_rate=${fmtPct(m.pay_fail_rate, 1)}`;
+      note.textContent = `Window ${cfg.window || ""} | R=${fmtVal(cfg.R)}, S=${fmtVal(cfg.S)}, C=${fmtVal(cfg.C)}, kappa=${fmtNum(cfg.kappa, 1)} | pay_fail_rate=${fmtPct(m.pay_fail_rate, 1)}`;
       note.classList.remove("hidden");
     }
 

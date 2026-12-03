@@ -97,17 +97,17 @@
 
     const kneeUndefined = knee.knee_status === "undefined" || knee.rho == null;
     const kneeBadge = kneeUndefined
-      ? `<span class="badge badge-warning">undefined</span>`
+      ? `<span class="badge badge-warning">–</span>`
       : `<span class="badge badge-success">rho = ${fmtNum(knee.rho, 4)}</span>`;
 
     const inflBadge =
       infl.rho == null
-        ? `<span class="badge badge-secondary">null</span>`
+        ? `<span class="badge badge-secondary">–</span>`
         : `<span class="badge badge-warning">rho = ${fmtNum(infl.rho, 4)}</span>`;
 
     const brkBadge =
       brk.rho == null
-        ? `<span class="badge badge-secondary">null</span>`
+        ? `<span class="badge badge-secondary">–</span>`
         : `<span class="badge badge-danger">rho = ${fmtNum(brk.rho, 4)}</span>`;
 
     return `
@@ -152,7 +152,7 @@
       series: buildSweepSeries(
         stratKeys,
         strategiesObj,
-        (p) => (p.wait_s && p.wait_s.p99 != null ? p.wait_s.p99 : 0),
+        (p) => (p.wait_s || {}).p99 ?? null,
         true
       ),
     });
@@ -173,7 +173,7 @@
       series: buildSweepSeries(
         stratKeys,
         strategiesObj,
-        (p) => p.eligible_reject_rate || 0,
+        (p) => p.eligible_reject_rate ?? null,
         true
       ),
     });
@@ -191,7 +191,7 @@
         max: 1.0,
         axisLabel: { formatter: (v) => (v * 100).toFixed(0) + "%" },
       },
-      series: buildSweepSeries(stratKeys, strategiesObj, (p) => p.fill_ratio || 0, true),
+      series: buildSweepSeries(stratKeys, strategiesObj, (p) => p.fill_ratio ?? null, true),
     });
 
     document.getElementById("sweep-detections-grid").innerHTML = stratKeys

@@ -175,6 +175,8 @@ table.inv-table .dot { margin-right: 6px; vertical-align: 1px; }
 .legend .l-held { background: #fef3c7; border-color: var(--held); }
 .legend .l-sold { background: #e5e7eb; border-color: #d1d5db; }
 .legend .l-mine { background: var(--ok); border-color: var(--ok); }
+/* Control Room: sold = confirmed colour. The Book page keeps grey for "not available to you". */
+.seatmap.ops .seat.sold, .legend.ops .l-sold { background: var(--ok); border-color: var(--ok); }
 
 /* ------------------------------------------------------------------ book page */
 .sale-head .sale-meta { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; align-items: baseline; }
