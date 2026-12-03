@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Trace Analysis — Real-Time Booking System</title>
+  <link rel="stylesheet" href="live.css">
+  <script src="vendor/echarts.min.js"></script>
+</head>
+<body class="rt">
+  <nav id="site-nav"></nav>
+  <main class="rt-main">
+    <section class="card">
+      <div class="row">
+        <div class="grow">
+          <h2 style="margin:0">Trace Analysis</h2>
+          <p class="small muted">Everything on this page is derived from the sale's append-only event log
+            (one row per event), the same log you can download as CSV.</p>
+        </div>
+        <label class="field">Sale
+          <select id="sale-select"></select>
+        </label>
+        <a class="btn secondary" id="dl-events" href="#" download>events.csv</a>
+        <a class="btn secondary" id="dl-requests" href="#" download>requests.csv</a>
+      </div>
+      <div class="kpis" id="kpis" style="margin-top:12px"></div>
+    </section>
+
+    <section class="card">
+      <h3>Independent audit of the event log (must be 0)</h3>
+      <div class="consistency" id="audit"></div>
+    </section>
+
+    <div class="grid2">
+      <section class="card"><h3>Booking requests over time</h3><div class="chart" id="ch-req"></div></section>
+      <section class="card"><h3>Queue length over time</h3><div class="chart" id="ch-queue"></div></section>
+      <section class="card"><h3>Payment outcomes</h3><div class="chart" id="ch-pay"></div></section>
+      <section class="card"><h3>Seat fill curve</h3><div class="chart" id="ch-fill"></div></section>
+      <section class="card"><h3>Seat allocation: requested vs assigned room type</h3><div class="scroll-x" id="tbl-alloc"></div>
+        <p class="small muted" id="alloc-note" style="margin-top:6px"></p></section>
+      <section class="card"><h3>Waiting time by cohort (arrival → seat held)</h3><div class="chart" id="ch-wait"></div></section>
+      <section class="card"><h3>Fairness: success rate by real customer type</h3><div class="chart" id="ch-fair"></div>
+        <p class="small muted" id="fair-note"></p></section>
+      <section class="card"><h3>Queue position at arrival vs outcome</h3><div class="chart" id="ch-pos"></div></section>
+      <section class="card"><h3>Gateways busy over time</h3><div class="chart" id="ch-gw"></div></section>
+    </div>
+  </main>
+  <footer class="src" id="footer-src">Data source: the selected sale's own event log (real-trace replay of the Hotel Booking Demand dataset, Antonio et al. 2019, or live human actions). Payment latency is modelled (lognormal).</footer>
+  <script src="js/live-common.js"></script>
+  <script src="js/analysis.js"></script>
+</body>
+</html>

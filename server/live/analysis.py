@@ -294,6 +294,9 @@ def analyze_sale(events: list[dict[str, Any]], meta: dict[str, Any]) -> dict[str
         "duration_s": t_end,
         "audit": audit(events, seats, gateways, mode),
     }
+    if meta.get("status") != "ended":
+        # Tickets still in flight are not violations while the sale runs.
+        out["audit"]["missing_terminal"] = None
     if req.empty:
         out["n_requests"] = 0
         return out
