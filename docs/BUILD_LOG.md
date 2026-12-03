@@ -1,0 +1,22 @@
+# BUILD_LOG — Real-Time Booking System
+
+One line per completed step: time (IST) | step | commit | result.
+
+16:15 | RT0.1 | 97b23b4 | .gitattributes (LF) committed first
+16:15 | RT0.2 | 98db0c4 | baseline pytest: 65 passed, 2 skipped, 1 fail (sandbox fork timing on Windows) -> skipif(win32); ingest data already present
+16:28 | RT1 | a424993 | live engine + 14 tests green (500-client invariants x4 modes, DES==live x4)
+16:28 | RT2 | b0a1e9d | Book + Control Room; human booking verified end to end in browser (fail->retry->confirmed)
+16:46 | RT3.1 | eadce3e | replay_live.py + run_live_compare.py + Compare page; fixed httpcore O(n^2) pool + sniffio import cost by sharding pools
+16:46 | RT4.1 | c05175a | Trace Analysis page, export_capture.py (anonymised)
+16:46 | RT5.1 | cfc2812 | run_live.sh, deploy_sys1.sh (APP_PORT default 3000 = previous working NAT mapping to external 3507; override APP_PORT=3507)
+16:46 | RT5.2 | e6d8b5b | diagrams regenerated (Graphviz absent on Windows -> matplotlib fallback renderer)
+16:46 | RT5.3 | a7e4381 | README + smoke_ui.py extended (Book flow, Control Room)
+16:46 | RT6.1 | 663d34a | VIVA_QA (28 Q&As), DEMO_SCRIPT, SUBMISSION_CHECKLIST
+16:46 | CUT | - | STRETCH QR code skipped; SHOULD crash recovery skipped (event log complete; rebuild = future work); rate limit done
+16:46 | NOTE | - | report template asked for AI % as white text; spec requires visible -> visible "AI-assisted share: AI_PCT%" used, white-text lines removed
+16:46 | NOTE | - | no LaTeX toolchain on this machine -> page count not measured; compile on Overleaf
+17:07 | NOTE | - | default_window payment_queue: engine flagged confirm_after_expiry=1 (audit 0); gateway answered 4.9 ms before expiry, actor processed 1.5 ms after -> check now uses answer time (answered_at), regression test added, replay re-run
+17:17 | RT3.2 | 53d1539 | expiry check on gateway answer time (+regression test); /replay via Popen on loopback; button replay verified on Windows (peak_day vq 92/92, agreement 100%)
+17:17 | RT3.3 | e9d79eb | 8 live replays (peak_day + default_window x 4 modes), compare.json + validation.json; violations 0; mean |rel diff| fill 1.5%, p95 wait 2.7%, rejects 8.5%; same outcome 95.4%
+17:17 | TEST | - | pytest: 80 passed, 3 skipped (Windows sandbox fork test; 2x 'processed data not in CI'); smoke_ui.py: all PASS
+17:17 | RT6.2 | 35e9a39 | report rewritten, live macros/tables generated, escape grep 0, report_overleaf.zip rebuilt; report/main.pdf stale (no LaTeX here)
