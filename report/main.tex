@@ -46,35 +46,27 @@ Booking systems break under demand surges in ways that are hard to study on live
 %% =====================================================================
 \section{Introduction}
 \label{sec:intro}
-\textit{[MUST BE INCLUDED]}
-Introduce the topic and provide the background needed to understand
-the work. Explain the problem being addressed, why it is important,
-the overall goal of the project or study, and the context in which
-the work is carried out. Conclude with a brief roadmap of the
-remaining sections of the report.
+Online booking of scarce slots, such as tickets, library seats or rooms, exposes a classic systems problem: demand arrives in bursts, capacity and payment throughput are limited, and a seat must be confirmed only after payment succeeds. How the system admits, queues and releases requests determines how many users succeed, how long they wait, and whether the system overloads. Evaluating such policies on a live service is risky and irreproducible, and synthetic Poisson arrivals hide the burstiness that real booking traffic shows.
+
+This project builds BookSim, a simulator that replays a real booking trace against configurable booking strategies. Our contributions are:
+\begin{itemize}
+\item a reproducible pipeline from a real booking trace to simulator input (Section~\ref{sec:methodology});
+\item a discrete-event booking model with seats, payment gateways, payment outcomes and five strategies, including a sandboxed user-defined strategy, with invariant tests (Section~\ref{sec:methodology});
+\item a surge sweep that locates inflection and breaking points, a strategy shootout, sensitivity analyses and a fairness analysis (Section~\ref{sec:results});
+\item an explicit account of what the real data does and does not support (Section~\ref{sec:discussion}).
+\end{itemize}
+Section~\ref{sec:requirements} states the requirements, Section~\ref{sec:architecture} the architecture, Section~\ref{sec:methodology} the methodology, and Section~\ref{sec:results} the results.
 
 \subsection{Motivation}
-\textit{[FILL IN]}
-Explain why this work is needed. Describe the challenges, shortcomings,
-or limitations of existing approaches and explain how the proposed
-work may address them. Clarify the practical, academic, or technical
-benefits expected from the project.
+Course Sub-theme 5 asks for a simulator for slot-booking systems that uses real booking traces and supports comparing booking strategies under varying demand. Existing intuition about queues, admission control and leaky buckets is usually stated for generic requests; here we ask what each mechanism costs and buys when requests are bookings: a limited seat pool, a payment step that can fail, and users who are rejected if the system is overloaded.
 
 \subsection{Scope of the Project}
-\textit{[MUST BE INCLUDED]}
-Describe what the project covers and what it does not cover. Identify
-the main features, activities, intended users, assumptions, boundaries,
-and exclusions. Clearly distinguish the work completed from possible
-future extensions.
+BookSim covers trace ingestion and analysis, a discrete-event model of booking with payment, the strategies of Sub-themes 1--3 (virtual queue, payment queue, leaky bucket) plus an unmanaged baseline and a user-defined strategy, a surge sweep, and a web interface. It does not process real payments, does not use data collected at IIT Bhilai (no library register or survey was collected; the real trace is a public hotel-booking log), does not implement the credit-based surge mechanism of Sub-theme 6 or the history-based priorities of Sub-theme 4, and does not validate against a live booking system. Possible extensions are real intra-day timestamps from a campus register, a live booking service with transactional seat locks, and wallet-based surge credits.
 
 %% =====================================================================
 \section{Problem Statement and Requirements}
 \label{sec:requirements}
-\textit{[MUST BE INCLUDED]}
-State the problem clearly and precisely. Describe the objectives and
-functional requirements that the project is expected to satisfy.
-Explain how each requirement is addressed by a component, module,
-method, or activity in the project. A table is recommended.
+Given a real stream of booking requests and a limited seat pool served through a fixed number of payment gateways, we must create a reproducible environment in which booking strategies can be compared under varying demand, analysing booking requests, queue lengths, payment outcomes, seat allocations and waiting times. Table~\ref{tab:requirements} maps each requirement to its implementation.
 
 \begin{table}[htbp]
   \caption{Functional requirements and their implementation}
@@ -84,21 +76,19 @@ method, or activity in the project. A table is recommended.
     \toprule
     \textbf{Requirement} & \textbf{Implementation / Evidence} \\
     \midrule
-    [Requirement 1] & [Module, component, or section] \\
-    [Requirement 2] & [Module, component, or section] \\
-    [Requirement 3] & [Module, component, or section] \\
-    [Requirement 4] & [Module, component, or section] \\
+    Booking trace from real data & \texttt{scripts/ingest\_booking.py}: Hotel Booking Demand (119,390 rows) to \texttt{hotel\_requests.parquet} \\
+    Analyse requests, queues, payment outcomes, allocations, waits & \texttt{engine/booking/trace\_analysis.py}; metrics in \texttt{sim.py}; Trace Analysis and Simulator tabs \\
+    Seat confirmed only after successful payment & Simulator state machine; invariant tests (Section~\ref{sec:methodology}) \\
+    Virtual queue, payment queue, leaky bucket & \texttt{virtual\_queue}, \texttt{payment\_queue}, \texttt{leaky\_bucket} strategies \\
+    Compare under varying demand & Surge sweep over offered load $\rho$; shootout at five loads \\
+    Reproducible environment & Seeded simulator, precompute scripts, committed result files, automated tests \\
+    User-defined strategy & \texttt{select\_next(queue, now, state)} in an AST sandbox with FCFS fallback \\
     \bottomrule
   \end{tabularx}
 \end{table}
 
 \subsection{Non-Functional Requirements}
-\textit{[MUST BE INCLUDED]}
-State the quality attributes expected of the project or system.
-Consider performance, scalability, availability, reliability, usability,
-maintainability, compatibility, and security, as relevant. Include
-measurable targets where possible, such as response time, expected
-workload, supported platforms, or acceptable error rates.
+\textbf{Reproducibility:} fixed seeds and deterministic output. \textbf{Transparency:} every result file is generated by a script from the trace, and limitations are documented. \textbf{Safety:} user code runs only inside an allow-listed AST sandbox with resource limits and a timeout. \textbf{Portability:} results are committed as JSON, so the interface works without the raw dataset; live simulation needs the processed trace.
 
 %% =====================================================================
 \section{System Architecture and High-Level Design}
