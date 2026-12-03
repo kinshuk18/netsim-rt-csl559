@@ -1,0 +1,78 @@
+/* Compare page: live replays per mode + DES prediction, per demand regime. */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const short = { baseline_race: "Race", virtual_queue: "VQ (ST1)", payment_queue: "PQ (ST2)", leaky_bucket: "LB (ST3)" };
+  const f = (v, d = 1) => (v == null ? "–" : RT.fmt(v, d));
+  const pct = (v) => (v == null ? "–" : (v >= 0 ? "+" : "") + (100 * v).toFixed(1) + "%");
+
+  function regimeCard(key, r, idx) {
+    const rows = r.rows;
+    const t = r.trace, p = r.params;
+    const tbl = `<table class="tbl"><tr><th>Mode</th><th>Sale</th><th>Confirmed live / DES</th><th>Sold out live / DES (s)</th>
+      <th>Wait p50 live / DES</th><th>Wait p95 live / DES</th><th>Rejects live / DES</th><th>Expired live / DES</th>
+      <th>Max queue</th><th>Gateway util.</th><th>Jain</th><th>Agreement</th><th>Join p95 (ms)</th><th>Violations</th></tr>` +
+      rows.map((x) => `<tr><td>${short[x.mode]}</td>
+        <td><a href="analysis.html?sale=${x.sale_id}" style="color:#9fc0ff">${x.sale_id}</a></td>
+        <td>${x.live_confirmed} / ${x.des_confirmed}</td>
+        <td>${f(x.live_fill_time_s)} / ${f(x.des_fill_time_s)}</td>
+        <td>${f(x.live_wait_p50_s)} / ${f(x.des_wait_p50_s)}</td>
+        <td>${f(x.live_wait_p95_s)} / ${f(x.des_wait_p95_s)}</td>
+        <td>${x.live_rejects} / ${x.des_rejects}</td>
+        <td>${x.live_expired} / ${x.des_timed_out}</td>
+        <td>${x.live_max_queue}</td><td>${f(100 * x.gateway_utilisation, 0)}%</td><td>${f(x.jain_live, 3)}</td>
+        <td>${f(100 * x.per_request_agreement, 1)}%</td><td>${f(x.client_join_p95_ms, 0)}</td>
+        <td><b style="color:${x.audit_violations + x.engine_violations ? "#ff8a8d" : "#22c08a"}">${x.audit_violations + x.engine_violations}</b></td></tr>`).join("") +
+      "</table>";
+    return `<section class="card">
+      <h2>${RT.esc(r.label)}</h2>
+      <p class="small muted">${t.n} real requests (${t.paying} paid, cancel rate ${f(100 * t.cancel_rate, 1)}%), created ${RT.esc(t.created_date)};
+        compressed to ${p.compress_s} s (κ = ${f(p.kappa, 0)}); C = ${p.seats} seats, G = ${p.gateways} gateways,
+        hold ${p.hold_timeout_s} s, leaky k = ${p.leak_k}, Δt = ${f(p.leak_dt_s, 2)} s, 1 payment attempt (as in the DES).</p>
+      <div class="headline">${RT.esc(r.headline)}</div>
+      <div class="grid3" style="margin-top:10px">
+        <div><h3>Confirmed seats</h3><div class="chart" id="c-conf-${idx}"></div></div>
+        <div><h3>Time to sell out (s)</h3><div class="chart" id="c-fill-${idx}"></div></div>
+        <div><h3>p95 wait (s)</h3><div class="chart" id="c-wait-${idx}"></div></div>
+      </div>
+      <div class="scroll-x" style="margin-top:10px">${tbl}</div></section>`;
+  }
+
+  function bars(id, rows, liveKey, desKey) {
+    const cats = rows.map((x) => short[x.mode]);
+    RT.chart(id, {
+      animation: false, grid: { left: 44, right: 10, top: 28, bottom: 28 }, tooltip: { trigger: "axis" },
+      legend: { textStyle: { color: "#9fb0cc" }, top: 0 },
+      xAxis: Object.assign({ type: "category", data: cats }, RT.baseAxis), yAxis: Object.assign({ type: "value" }, RT.baseAxis),
+      series: [{ name: "live", type: "bar", data: rows.map((x) => x[liveKey]), color: "#f5a524" },
+        { name: "DES", type: "bar", data: rows.map((x) => x[desKey]), color: "#2f6fed" }],
+    });
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const cmp = await RT.api("/api/live/results/compare");
+    const val = await RT.api("/api/live/results/validation");
+    if (cmp.available === false) { $("empty").classList.remove("hidden"); return; }
+    const keys = Object.keys(cmp.regimes);
+    $("regimes").innerHTML = keys.map((k, i) => regimeCard(k, cmp.regimes[k], i)).join("");
+    keys.forEach((k, i) => {
+      const rows = cmp.regimes[k].rows;
+      bars(`c-conf-${i}`, rows, "live_confirmed", "des_confirmed");
+      bars(`c-fill-${i}`, rows, "live_fill_time_s", "des_fill_time_s");
+      bars(`c-wait-${i}`, rows, "live_wait_p95_s", "des_wait_p95_s");
+    });
+    if (val.available === false) return;
+    const s = val.summary || {};
+    $("val-summary").innerHTML = [
+      ["Runs", s.n_runs], ["Mean |Δ| fill time", pct(s.mean_abs_rel_diff_fill_time).replace("+", "")],
+      ["Mean |Δ| p95 wait", pct(s.mean_abs_rel_diff_wait_p95).replace("+", "")],
+      ["Mean |Δ| rejects", pct(s.mean_abs_rel_diff_rejects).replace("+", "")],
+      ["Same outcome per request", f(100 * (s.mean_per_request_agreement || 0), 1) + "%"],
+    ].map(([l, v]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("");
+    $("val-table").innerHTML = `<table class="tbl"><tr><th>Regime</th><th>Mode</th><th>Fill time Δ</th><th>p95 wait Δ</th><th>Rejects Δ</th><th>Confirmed live/DES</th><th>Agreement</th></tr>` +
+      val.runs.map((r) => `<tr><td>${r.regime}</td><td>${short[r.mode]}</td><td>${pct(r.fill_time.rel_diff)}</td>
+        <td>${pct(r.wait_p95.rel_diff)}</td><td>${pct(r.rejects.rel_diff)}</td><td>${r.confirmed.live}/${r.confirmed.des}</td>
+        <td>${f(100 * (r.per_request_agreement || 0), 1)}%</td></tr>`).join("") + "</table>" +
+      `<p class="small muted" style="margin-top:8px">${RT.esc(s.virtual_time_equivalence || "")}. Remaining live-vs-DES gaps come from real system effects: HTTP round trips, event-loop scheduling and timer jitter, all absent from the DES.</p>`;
+  });
+})();

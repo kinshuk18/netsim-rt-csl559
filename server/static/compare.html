@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Compare Modes — Real-Time Booking System</title>
+  <link rel="stylesheet" href="live.css">
+  <script src="vendor/echarts.min.js"></script>
+</head>
+<body class="rt">
+  <nav id="site-nav"></nav>
+  <main class="rt-main">
+    <section class="card">
+      <h2>Compare: the same real trace under the 4 modes</h2>
+      <p class="small muted">Each row is a separate LIVE sale: the real hotel trace was replayed through the HTTP API by
+        independent async clients. "DES" is the discrete-event simulator's prediction for the same requests, parameters
+        and modelled payment durations. Source files: <code>results/live/compare.json</code>, <code>results/live/validation.json</code>.</p>
+      <p id="empty" class="err hidden">No compare results yet. Run <code>python scripts/run_live_compare.py</code> against a running server.</p>
+    </section>
+    <div id="regimes"></div>
+    <section class="card">
+      <h2>Validation: live replay vs DES</h2>
+      <div id="val-summary" class="kpis"></div>
+      <div class="scroll-x" id="val-table" style="margin-top:10px"></div>
+    </section>
+  </main>
+  <footer class="src">Data source: Hotel Booking Demand dataset (Antonio, de Almeida &amp; Nunes 2019), City Hotel room type A — real arrivals (evenly spaced within each creation day), cohorts and payment outcomes (is_canceled = 0 ⇒ pays). Payment latency is modelled (lognormal, mean 1 s, cv 0.5).</footer>
+  <script src="js/live-common.js"></script>
+  <script src="js/compare.js"></script>
+</body>
+</html>
