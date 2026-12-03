@@ -225,6 +225,67 @@ def test_answer_before_expiry_processed_late_is_not_a_violation() -> None:
     assert core2.violations["confirm_after_expiry"] == 1
 
 
+@pytest.mark.parametrize("mode", MODES)
+def test_expire_processed_before_early_answer_two_users_one_seat(mode: str, tmp_path: Path) -> None:
+    """Opposite ordering to the test above, forced deterministically: A's gateway
+    answers OK at t=4.9 (before A's hold expires at 5.0), but the actor processes
+    A's hold_expire first, the seat goes to B, and only then A's pay_ok arrives.
+    Required: A's payment is refunded (refund event), the seat is never confirmed
+    to A after release, B gets exactly one booking, no double booking anywhere
+    (engine counters, independent audit, DB UNIQUE constraints)."""
+    from server.live.store import EventStore
+
+    p = SaleParams(mode=mode, seats=1, gateways=2, hold_timeout_s=5.0, max_attempts=1, leak_k=1)
+    core = SaleCore("R", p, [("A001", "A")])
+    core.start(0.0)
+    if mode == "leaky_bucket":
+        core.release_tick(0.0, step=0)          # idempotent: target stays at 1 seat
+    core.join(0.0, user_id="userA", ticket_id="R-TA", seat_id="A001")
+    assert core.tickets["R-TA"].status == "held" and core.seats["A001"].ticket_id == "R-TA"
+    core.pay_start(1.0, "R-TA", duration_s=3.9, outcome_ok=True)   # gateway answers at 4.9
+    # 1) hold_expire is processed first (as if the answer were delayed in the queue)
+    core.expire(5.0, "R-TA", hold_seq=1)
+    assert core.tickets["R-TA"].outcome == "expired" and core.seats["A001"].state == "available"
+    # 2) B takes the released seat
+    core.join(5.01, user_id="userB", ticket_id="R-TB", seat_id="A001")
+    assert core.tickets["R-TB"].status == "held" and core.seats["A001"].ticket_id == "R-TB"
+    # 3) A's early-answered success arrives now
+    res = core.pay_result(5.02, "R-TA", pay_id="R-P000001", ok=True, answered_at=4.9)
+    assert res.get("late") is True
+    assert core.seats["A001"].state == "held" and core.seats["A001"].ticket_id == "R-TB"
+    assert core.tickets["R-TA"].outcome == "expired" and core.tickets["R-TA"].booking_id is None
+    # 4) B pays and is the only confirmed booking
+    core.pay_start(5.5, "R-TB", duration_s=1.0, outcome_ok=True)
+    core.pay_result(6.5, "R-TB", pay_id="R-P000002", ok=True, answered_at=6.5)
+    assert core.tickets["R-TB"].outcome == "confirmed" and core.confirmed == 1
+    assert all(v == 0 for v in core.violations.values()), core.violations
+
+    events = core.drain()[0]
+    for i, e in enumerate(events, 1):
+        e["seq"], e["t_wall"] = i, 1_000_000.0 + e["t_rel"]
+    a_ok = [e for e in events if e["type"] == "pay_ok" and e["ticket_id"] == "R-TA"]
+    refunds = [e for e in events if e["type"] == "refund"]
+    assert len(a_ok) == 1 and a_ok[0]["payload"]["late"] is True
+    assert [(r["ticket_id"], r["payload"]["pay_id"]) for r in refunds] == [("R-TA", "R-P000001")]
+    confirms = [e for e in events if e["type"] == "confirm"]
+    assert [(c["ticket_id"], c["seat_id"]) for c in confirms] == [("R-TB", "A001")]
+    aud = audit(events, seats=1, gateways=2, mode=mode)
+    assert all(v == 0 for v in aud.values()), aud
+
+    async def _persist() -> None:
+        store = EventStore(tmp_path / "order.db")
+        await store.create_sale("R", "order", mode, p.to_dict(), {}, "test")
+        await store.append(events)
+        store.close()
+    asyncio.run(_persist())
+    con = sqlite3.connect(str(tmp_path / "order.db"))
+    assert con.execute("SELECT ticket_id, seat_id, pay_id FROM bookings").fetchall() == [
+        ("R-TB", "A001", "R-P000002")]
+    assert con.execute("SELECT pay_id, ticket_id, status, refunded FROM payments ORDER BY pay_id").fetchall() == [
+        ("R-P000001", "R-TA", "ok", 1), ("R-P000002", "R-TB", "ok", 0)]
+    con.close()
+
+
 def test_payment_failure_retry_then_success() -> None:
     p = SaleParams(mode="payment_queue", seats=1, gateways=1, hold_timeout_s=60, max_attempts=3)
     core = SaleCore("Y", p, [("A001", "A")])
