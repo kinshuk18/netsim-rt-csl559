@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from engine.booking.cli import run_cli, select_peak_window
+from engine.booking.cli import run_cli, run_compare, select_peak_window
 from engine.booking.model import (
     BookingConfig,
     BookingRequest,
@@ -80,6 +80,18 @@ def _assert_booking_invariants(
     no_timeouts = all(rec.outcome != "timed_out" for rec in res1.records)
     if cfg.strategy == "payment_queue" and n_successful >= cfg.seats and no_timeouts:
         assert res1.confirmed == cfg.seats
+
+    # 5b. P2b.3/P2b.4 strategy-specific bounds & metrics shape
+    if cfg.strategy == "virtual_queue":
+        assert res1.max_concurrent_payments <= cfg.gateways
+    if cfg.strategy == "payment_queue":
+        eff_slots = cfg.seats if cfg.pay_slots is None else cfg.pay_slots
+        assert res1.max_payment_sessions <= eff_slots
+    if cfg.strategy == "leaky_bucket":
+        assert res1.leak_invariant_ok
+    assert len(res1.metrics["queue_len_series"]) == 100
+    assert res1.metrics["queue_len_mean"] >= 0.0
+    assert 0.0 <= res1.metrics["fill_ratio"] <= 1.0
 
     # 6. deterministic for a fixed seed
     sig1 = [
@@ -290,13 +302,108 @@ def test_cli_runner_metrics_shape() -> None:
     assert r_over_c == pytest.approx(demand_r / seats_c)
     for key in (
         "success_rate",
+        "fill_ratio",
         "sell_out_time_s",
+        "time_to_fill_s",
+        "time_to_first_confirm_s",
         "wait_s",
         "max_queue",
+        "queue_len_mean",
+        "queue_len_series",
+        "max_concurrent_payments",
         "pay_fail_rate",
         "reject_rate",
+        "timeout_rate",
+        "time_to_decision_rejected_s",
         "seat_utilization",
         "jain_customer_type_success",
+        "cohort_success_by_is_repeated_guest",
     ):
         assert key in metrics
     assert set(metrics["wait_s"].keys()) == {"p50", "p95", "p99"}
+    assert set(metrics["time_to_decision_rejected_s"].keys()) == {"mean", "p95"}
+    assert len(metrics["queue_len_series"]) == 100
+
+
+def test_virtual_queue_concurrent_payments_bounded_by_gateways() -> None:
+    reqs = _make_synthetic_requests(n=80, seed=5, cancel_prob=0.25, pay_mean_s=1.0, pay_cv=0.3)
+    cfg = BookingConfig(
+        strategy="virtual_queue",
+        seats=30,
+        gateways=4,
+        pay_mean_s=1.0,
+        pay_cv=0.3,
+        seed=5,
+    )
+    res = simulate_booking(reqs, cfg)
+    assert res.max_concurrent_payments <= cfg.gateways
+    assert res.metrics["max_concurrent_payments"] == res.max_concurrent_payments
+    _assert_booking_invariants(reqs, cfg)
+
+
+def test_payment_queue_sessions_bounded_by_pay_slots_and_deadline() -> None:
+    reqs = _make_synthetic_requests(n=60, seed=21, cancel_prob=0.2, pay_mean_s=1.5, pay_cv=0.0)
+    cfg = BookingConfig(
+        strategy="payment_queue",
+        seats=12,
+        gateways=2,
+        pay_slots=5,
+        pay_deadline_s=2.0,
+        hold_timeout_s=None,
+        pay_mean_s=1.5,
+        pay_cv=0.0,
+        seed=21,
+    )
+    res = simulate_booking(reqs, cfg)
+    assert res.max_payment_sessions <= 5
+    assert res.max_concurrent_payments <= 2
+    assert res.metrics["timed_out"] > 0
+    _assert_booking_invariants(reqs, cfg)
+
+
+def test_leaky_bucket_cumulative_release_invariant() -> None:
+    reqs = _make_synthetic_requests(n=100, seed=31, cancel_prob=0.3, pay_mean_s=0.4, pay_cv=0.2)
+    cfg = BookingConfig(
+        strategy="leaky_bucket",
+        seats=20,
+        gateways=6,
+        leak_k=3,
+        leak_dt_s=1.0,
+        pay_mean_s=0.4,
+        pay_cv=0.2,
+        seed=31,
+    )
+    res = simulate_booking(reqs, cfg)
+    assert res.leak_invariant_ok
+    assert res.released_seats <= cfg.seats
+    # Verify released(t) envelope at arrival/end timestamps from records
+    t0 = res.t_first_arrive
+    for rec in res.records:
+        if rec.outcome == "confirmed":
+            t_rel = max(0.0, rec.t_end - t0)
+            released_t = min(cfg.seats, cfg.leak_k * (1 + math.floor((t_rel + 1e-12) / cfg.leak_dt_s)))
+            confirmed_by_t = sum(1 for r in res.records if r.outcome == "confirmed" and r.t_end <= rec.t_end + 1e-12)
+            assert confirmed_by_t <= released_t
+    _assert_booking_invariants(reqs, cfg)
+
+
+@pytest.mark.skipif(
+    not (PARQUET_PATH.exists() and CAPACITY_PATH.exists()),
+    reason="hotel_requests.parquet or hotel_capacity.json is absent",
+)
+def test_compare_default_scenario_reaches_high_fill_ratio() -> None:
+    demand_r, seats_c, r_over_c, rows = run_compare(
+        hotel="City Hotel",
+        room_type="A",
+        window_days=7,
+        scarcity=2.0,
+        kappa=2000.0,
+    )
+    assert demand_r > seats_c > 0
+    assert r_over_c > 1.0
+    assert [row["strategy"] for row in rows] == list(STRATEGIES)
+    assert any(row["fill_ratio"] > 0.9 for row in rows)
+    for row in rows:
+        if row["strategy"] == "virtual_queue":
+            assert row["max_concurrent_payments"] <= 8
+        assert len(row["queue_len_series"]) == 100
