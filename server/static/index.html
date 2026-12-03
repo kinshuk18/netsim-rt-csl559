@@ -3,507 +3,479 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>NetSim-RT | Real Traffic Discrete-Event Simulator</title>
+  <title>BookSim: Booking Simulator and Trace Analysis</title>
   <link rel="stylesheet" href="style.css">
   <script src="vendor/echarts.min.js"></script>
 </head>
 <body>
   <header class="app-header">
     <div class="header-left">
-      <div class="logo-pill">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px;"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg>
-        CSL559
-      </div>
+      <div class="logo-pill">CSL559</div>
       <div>
-        <h1>NetSim-RT</h1>
-        <p class="subtitle">Trace-Driven Real-Traffic Simulator & Policy Benchmark &bull; IIT Bhilai</p>
+        <h1>BookSim: Booking Simulator and Trace Analysis</h1>
+        <p class="subtitle">CSL559 Sub-theme 5, trace-driven slot-booking simulator</p>
       </div>
     </div>
     <div class="header-right">
       <span class="badge badge-success" id="server-status">Connecting...</span>
-      <span class="badge badge-outline">Panel Demo: 20 Nov 2026</span>
+      <span class="badge badge-outline" id="dataset-status">Dataset: Checking...</span>
     </div>
   </header>
 
+  <div class="persistent-banner" id="booking-disclaimer-banner">
+    Real data: Hotel Booking Demand (Antonio et al. 2019). Intra-day times unobserved; cancellation = booking-completion proxy; payment duration is a model parameter; seats = stylized release pool.
+  </div>
+
   <nav class="tab-nav">
-    <button class="tab-btn active" data-tab="presets-tab">
-      <svg class="tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-      Presets
-    </button>
-    <button class="tab-btn" data-tab="simulator-tab">
-      <svg class="tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31"/><path d="M14 9.3V1.99"/><path d="M8.5 2h7"/><path d="M14 9.3a6.5 6.5 0 1 1-4 0"/><path d="M5.52 16h12.96"/></svg>
-      Simulator
-    </button>
-    <button class="tab-btn" data-tab="sweep-tab">
-      <svg class="tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
-      Load Sweep & Knee
-    </button>
-    <button class="tab-btn" data-tab="shootout-tab">
-      <svg class="tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
-      Policy Shootout
-    </button>
-    <button class="tab-btn" data-tab="custom-tab">
-      <svg class="tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
-      Custom Policy Sandbox
-    </button>
-    <button class="tab-btn" data-tab="datasets-tab">
-      <svg class="tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-      Real Traces Explorer
-    </button>
-    <button class="tab-btn" data-tab="architecture-tab">
-      <svg class="tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="8" rx="2" ry="2"/><rect x="2" y="14" width="20" height="8" rx="2" ry="2"/><line x1="6" y1="6" x2="6.01" y2="6"/><line x1="6" y1="18" x2="6.01" y2="18"/></svg>
-      Architecture
-    </button>
-    <button class="tab-btn" data-tab="validation-tab">
-      <svg class="tab-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><polyline points="9 12 11 14 15 10"/></svg>
-      Validation
-    </button>
+    <button class="tab-btn active" data-tab="overview-tab">Overview</button>
+    <button class="tab-btn" data-tab="trace-tab">Trace Analysis</button>
+    <button class="tab-btn" data-tab="simulator-tab">Simulator</button>
+    <button class="tab-btn" data-tab="shootout-tab">Shootout</button>
+    <button class="tab-btn" data-tab="sweep-tab">Surge Sweep</button>
+    <button class="tab-btn" data-tab="sensitivity-tab">Sensitivity</button>
+    <button class="tab-btn" data-tab="fairness-tab">Fairness</button>
+    <button class="tab-btn" data-tab="custom-tab">Custom Strategy</button>
   </nav>
 
   <main class="main-container">
-    <!-- TAB 1: PRESETS -->
-    <section id="presets-tab" class="tab-content active">
+    <!-- TAB 1: Overview -->
+    <section id="overview-tab" class="tab-content active">
       <div class="section-header">
-        <h2>Precomputed Demonstration Presets</h2>
-        <p>Instantaneous evaluation of real-world scenarios loaded from disk in &lt;1 second.</p>
+        <h2>Overview &amp; Key Findings</h2>
+        <p>Trace-driven discrete-event simulator for high-concurrency slot-booking surges under finite payment gateways and seat pools.</p>
       </div>
-      <div class="presets-grid" id="presets-list">
-        <!-- Rendered dynamically -->
-      </div>
-      <div id="preset-view-container" class="card mt-4 hidden">
-        <div class="card-header">
-          <h3 id="preset-view-title">Preset Results</h3>
-          <span class="badge badge-primary" id="preset-view-type">Shootout</span>
+
+      <div class="grid-2-col mb-4">
+        <div class="card">
+          <h3>Problem Statement &amp; System Invariants</h3>
+          <p class="text-muted mb-3" style="font-size:0.88rem;line-height:1.5;">
+            During peak booking releases, arrival demand <code>R</code> exceeds available seats <code>C</code> while payment verification runs on <code>G</code> finite gateways. Admission control determines whether excess demand fails immediately, waits in a virtual admission gate, or holds seats while waiting for payment.
+          </p>
+          <h4 class="mb-2" style="font-size:0.9rem;color:#cbd5e1;">Core Correctness Invariants</h4>
+          <ul class="info-list">
+            <li><strong>No duplicate seat:</strong> Seat allocation is strictly serialized; a single inventory slot cannot be committed to two requests.</li>
+            <li><strong>No confirm without successful payment:</strong> Only non-cancelling requests that finish payment processing within any active deadline confirm a seat.</li>
+            <li><strong>Capacity bound (<code>confirmed &le; seats</code>):</strong> Confirmed bookings never exceed the stylized seat release pool <code>C</code>.</li>
+          </ul>
         </div>
-        <p id="preset-view-desc" class="text-muted"></p>
-        <div id="preset-chart" class="chart-box"></div>
-        <div class="chart-caption" id="preset-chart-caption"></div>
-        <div id="preset-table-container" class="mt-4"></div>
+
+        <div class="card">
+          <h3>Booking Admission Strategies</h3>
+          <ul class="info-list">
+            <li><code>baseline_race</code>: Unqueued direct gateway race; rejects requests immediately when all <code>G</code> gateways are busy or seats are exhausted.</li>
+            <li><code>virtual_queue</code>: FIFO admission gate before seat reservation; acquires a seat and payment gateway atomically so no eligible arrival suffers busy-rejects.</li>
+            <li><code>payment_queue</code>: Reserves an available seat on arrival and queues for a payment gateway, subject to optional <code>pay_deadline_s</code> expiration.</li>
+            <li><code>leaky_bucket</code>: Periodic token-drip admission releasing up to <code>leak_k</code> requests every <code>leak_dt_s</code> seconds.</li>
+            <li><code>custom</code>: User-defined Python <code>select_next(queue, now, state)</code> scheduler executed in an AST-validated, rlimit-isolated sandbox with FCFS fallback.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card mb-4">
+        <div class="card-header">
+          <h3>Headline Findings</h3>
+          <span class="badge badge-primary" id="overview-default-config">Loading config...</span>
+        </div>
+        <div id="overview-headline-content">
+          <p class="text-muted">Loading precomputed headline metrics...</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>System Architecture</h3>
+          <span class="badge badge-outline">Engine &amp; Web Stack</span>
+        </div>
+        <div style="text-align:center;">
+          <img src="images/architecture.png" alt="BookSim Architecture Diagram" style="max-width:100%;height:auto;border-radius:6px;border:1px solid var(--border);">
+        </div>
       </div>
     </section>
 
-    <!-- TAB 2: SIMULATOR -->
+    <!-- TAB 2: Trace Analysis -->
+    <section id="trace-tab" class="tab-content">
+      <div class="section-header">
+        <h2>Trace Analysis</h2>
+        <p>Empirical demand, lead-time, cancellation, wait-day, and weekly occupancy profiles from Hotel Booking Demand.</p>
+      </div>
+
+      <div class="card mb-4">
+        <div class="form-inline">
+          <div class="form-group" style="max-width:280px;">
+            <label for="trace-hotel-select">Hotel Dataset</label>
+            <select id="trace-hotel-select" class="form-control"></select>
+          </div>
+          <div id="trace-summary-badges" class="form-inline" style="gap:10px;"></div>
+        </div>
+      </div>
+
+      <div class="grid-2-col mb-4">
+        <div class="card">
+          <h3>Requests per Week</h3>
+          <div id="trace-requests-weekly-chart" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <h3>Lead-Time Distribution (days)</h3>
+          <div id="trace-leadtime-chart" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="grid-2-col mb-4">
+        <div class="card">
+          <h3>Cancellation Rate by Deposit Type</h3>
+          <div id="trace-cancel-deposit-chart" class="chart-box-small"></div>
+        </div>
+        <div class="card">
+          <h3>Cancellation Rate by Customer Type</h3>
+          <div id="trace-cancel-customer-chart" class="chart-box-small"></div>
+        </div>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card">
+          <h3>Positive Wait-Days Histogram</h3>
+          <div id="trace-waitdays-chart" class="chart-box"></div>
+          <div class="chart-caption" id="trace-waitdays-caption">Loading wait-days stats...</div>
+        </div>
+        <div class="card">
+          <h3>Weekly Occupancy / Capacity Ratio</h3>
+          <div id="trace-occupancy-chart" class="chart-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: Simulator -->
     <section id="simulator-tab" class="tab-content">
       <div class="section-header">
-        <h2>Interactive Discrete-Event Simulator</h2>
-        <p>Replay real production traces through multi-server queues with scheduling and admission policies.</p>
+        <h2>Interactive Booking Simulator</h2>
+        <p>Run trace-driven discrete-event booking simulations via <code>POST /api/booking/simulate</code>.</p>
       </div>
+
       <div class="grid-2-col">
-        <div class="card form-card">
+        <div class="card">
           <h3>Simulation Parameters</h3>
-          <form id="sim-form" novalidate onsubmit="event.preventDefault();">
+          <form id="booking-sim-form">
             <div class="form-row">
               <div class="form-group">
-                <label>Dataset Trace</label>
-                <select id="sim-trace" class="form-control">
-                  <option value="epa">EPA Web Server (1995)</option>
-                  <option value="nasa_jul95">NASA Kennedy Space Ctr (Jul 95)</option>
-                  <option value="nasa_aug95">NASA Hurricane Erin (Aug 95)</option>
-                  <option value="sdsc">SDSC Web Server (1995)</option>
-                  <option value="clarknet">ClarkNet ISP (1995)</option>
-                  <option value="azure">Azure Functions (2021)</option>
-                </select>
+                <label for="sim-hotel">Hotel</label>
+                <select id="sim-hotel" class="form-control"></select>
               </div>
               <div class="form-group">
-                <label>Scheduling Policy</label>
-                <select id="sim-policy" class="form-control">
-                  <option value="fcfs">FCFS (First-Come First-Served)</option>
-                  <option value="sjf">SJF (Shortest Job First)</option>
-                  <option value="srtf">SRTF (Shortest Remaining Time First - Preemptive)</option>
-                  <option value="rr">Round Robin (Time Slicing)</option>
-                  <option value="static_priority">Priority (Book > Browse)</option>
-                  <option value="mlfq">MLFQ (Multi-Level Feedback Queue)</option>
-                  <option value="wfq">WFQ (Weighted Fair Queueing)</option>
-                </select>
+                <label for="sim-room-type">Room Type</label>
+                <select id="sim-room-type" class="form-control"></select>
+              </div>
+              <div class="form-group">
+                <label for="sim-strategy">Strategy</label>
+                <select id="sim-strategy" class="form-control"></select>
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label>Worker Servers (c)</label>
-                <input type="number" id="sim-servers" class="form-control" value="4" min="1" max="32">
+                <label for="sim-scarcity">Scarcity (S / C)</label>
+                <input type="number" id="sim-scarcity" class="form-control" value="2.0" min="1.0" max="10.0" step="0.1" required>
               </div>
               <div class="form-group">
-                <label>Load Multiplier (&lambda; scale)</label>
-                <input type="number" id="sim-load" class="form-control" value="1.0" min="0.1" max="100.0" step="0.1">
+                <label for="sim-gateways">Gateways (G)</label>
+                <input type="number" id="sim-gateways" class="form-control" value="8" min="1" max="64" step="1" required>
+              </div>
+              <div class="form-group">
+                <label for="sim-rho">Load Factor (&rho;, optional)</label>
+                <input type="number" id="sim-rho" class="form-control" value="2.0" min="0.05" max="30.0" step="0.05" placeholder="default">
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label>Load Balancer</label>
-                <select id="sim-lb" class="form-control">
-                  <option value="central_queue">Central Queue (M/G/c)</option>
-                  <option value="round_robin">Round Robin</option>
-                  <option value="join_shortest_queue">Join Shortest Queue (JSQ)</option>
-                  <option value="power_of_two">Power of Two Choices (SQ2)</option>
-                  <option value="random">Random</option>
-                </select>
+                <label for="sim-pay-mean">Pay Mean (s)</label>
+                <input type="number" id="sim-pay-mean" class="form-control" value="1.0" min="0.05" max="60.0" step="0.05" required>
               </div>
               <div class="form-group">
-                <label>Admission Policy</label>
-                <select id="sim-admission" class="form-control">
-                  <option value="drop_tail">Drop-Tail Queue Limit</option>
-                  <option value="token_bucket">Token Bucket Rate Limiter</option>
-                  <option value="none">None (Infinite Buffer)</option>
-                </select>
+                <label for="sim-pay-cv">Pay CV</label>
+                <input type="number" id="sim-pay-cv" class="form-control" value="0.5" min="0.0" max="5.0" step="0.05" required>
+              </div>
+              <div class="form-group">
+                <label for="sim-seed">Seed</label>
+                <input type="number" id="sim-seed" class="form-control" value="42" step="1" required>
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
-                <label>Queue Capacity</label>
-                <input type="number" id="sim-queue-cap" class="form-control" value="50000" min="10">
+                <label for="sim-leak-k">Leak K (optional)</label>
+                <input type="number" id="sim-leak-k" class="form-control" min="1" step="1" placeholder="auto">
               </div>
               <div class="form-group">
-                <label>SLO Target (ms)</label>
-                <input type="number" id="sim-slo" class="form-control" value="500" min="10">
+                <label for="sim-leak-dt">Leak dt (s, optional)</label>
+                <input type="number" id="sim-leak-dt" class="form-control" min="0.01" step="0.01" placeholder="auto">
+              </div>
+              <div class="form-group">
+                <label for="sim-pay-deadline">Pay Deadline (s, optional)</label>
+                <input type="number" id="sim-pay-deadline" class="form-control" min="0.1" step="0.5" placeholder="none">
               </div>
             </div>
 
-            <div class="form-row">
-              <div class="form-group">
-                <label>Max Request Count (Window Cap)</label>
-                <input type="number" id="sim-max-req" class="form-control" value="5000" min="100" max="200000">
-              </div>
-              <div class="form-group">
-                <label>Client Timeout (s)</label>
-                <input type="number" id="sim-timeout" class="form-control" value="30.0" min="0.1" step="0.5">
-              </div>
-            </div>
-
-            <button type="submit" class="btn btn-primary w-100" id="btn-run-sim">Run Simulation</button>
+            <button type="submit" id="btn-run-booking-sim" class="btn btn-primary w-100 mt-2">Run Booking Simulation</button>
           </form>
+
+          <div id="sim-503-alert" class="alert alert-warning mt-3 hidden">
+            <p id="sim-503-msg" class="mb-2"></p>
+            <button type="button" id="btn-load-precomputed-shootout" class="btn btn-outline btn-sm">Load precomputed shootout</button>
+          </div>
+          <div id="sim-error-alert" class="alert alert-danger mt-3 hidden"></div>
         </div>
 
-        <div class="card metrics-card">
-          <h3>Performance Metrics</h3>
-          <div class="metrics-grid" id="sim-metrics">
-            <div class="metric-box"><div class="label">Throughput</div><div class="val" id="m-thr">-</div><div class="sub">req/s</div></div>
-            <div class="metric-box"><div class="label">Goodput (SLO)</div><div class="val" id="m-goodput">-</div><div class="sub">req/s</div></div>
-            <div class="metric-box"><div class="label">p50 Latency</div><div class="val" id="m-p50">-</div><div class="sub">ms</div></div>
-            <div class="metric-box"><div class="label">p99 Latency</div><div class="val" id="m-p99">-</div><div class="sub">ms</div></div>
-            <div class="metric-box"><div class="label">Server Utilization</div><div class="val" id="m-util">-</div><div class="sub">%</div></div>
-            <div class="metric-box"><div class="label">Jain's Fairness</div><div class="val" id="m-jain">-</div><div class="sub">index [0-1]</div></div>
-            <div class="metric-box"><div class="label">Drop Rate</div><div class="val" id="m-drop">-</div><div class="sub">%</div></div>
-            <div class="metric-box"><div class="label">Max Wait (Starvation)</div><div class="val" id="m-maxwait">-</div><div class="sub">ms</div></div>
+        <div class="card">
+          <div class="card-header">
+            <h3>Simulation Metrics</h3>
+            <span class="badge badge-outline" id="sim-config-badge">Ready</span>
           </div>
-          <div class="sim-speed mt-3 text-muted" id="sim-runtime">Simulation events: -</div>
+          <div id="sim-metrics-grid" class="metrics-grid">
+            <p class="text-muted">Run a simulation to inspect metrics.</p>
+          </div>
+          <div id="sim-runtime-note" class="chart-caption hidden"></div>
         </div>
       </div>
 
-      <div class="card mt-4">
-        <h3>Queue Depth & Server Activity Timeline</h3>
-        <div id="sim-timeline-chart" class="chart-box"></div>
-        <div class="chart-caption">What am I looking at: Sampled time-series showing instantaneous pending queue depth and active busy servers during trace replay.</div>
+      <div id="sim-charts-section" class="mt-4 hidden">
+        <div class="card mb-4">
+          <h3>Queue Length Time Series</h3>
+          <div id="sim-queue-chart" class="chart-box"></div>
+        </div>
+        <div class="grid-2-col">
+          <div class="card">
+            <h3>Request Outcome Counts</h3>
+            <div id="sim-outcomes-chart" class="chart-box-small"></div>
+          </div>
+          <div class="card">
+            <h3>Cohort Success Rates</h3>
+            <div id="sim-cohort-chart" class="chart-box-small"></div>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 3: LOAD SWEEP & KNEE -->
-    <section id="sweep-tab" class="tab-content">
-      <div class="section-header">
-        <h2>Phase Transition Analysis: Knee, Inflection & Breaking Points</h2>
-        <p>Logarithmic load sweep (&lambda; &times; 0.1x to 400x) identifying system stability boundaries.</p>
-      </div>
-
-      <div class="card form-card mb-4">
-        <form id="sweep-form" class="form-inline">
-          <div class="form-group">
-            <label>Trace</label>
-            <select id="sweep-trace" class="form-control">
-              <option value="epa">EPA Web Server</option>
-              <option value="nasa_jul95">NASA July</option>
-              <option value="nasa_aug95">NASA August</option>
-              <option value="azure">Azure Functions</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Policy</label>
-            <select id="sweep-policy" class="form-control">
-              <option value="fcfs">FCFS</option>
-              <option value="sjf">SJF</option>
-              <option value="rr">Round Robin</option>
-              <option value="static_priority">Priority</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Servers (c)</label>
-            <input type="number" id="sweep-servers" class="form-control" value="1" min="1" max="16">
-          </div>
-          <div class="form-group">
-            <label>Points</label>
-            <input type="number" id="sweep-points" class="form-control" value="25" min="10" max="35">
-          </div>
-          <button type="submit" class="btn btn-primary" id="btn-run-sweep">Run Load Sweep</button>
-        </form>
-      </div>
-
-      <div class="special-points-grid" id="special-points-cards">
-        <div class="point-card knee-card">
-          <div class="point-badge">KNEE POINT</div>
-          <div class="point-val" id="pt-knee-val">Offered: -</div>
-          <div class="point-sub" id="pt-knee-sub">&rho; = -, p99 = - ms</div>
-          <div class="point-desc">Maximum curvature on convex latency curve (Kneedle algorithm). Onset of non-linear queueing expansion.</div>
-        </div>
-        <div class="point-card inflection-card">
-          <div class="point-badge">INFLECTION POINT</div>
-          <div class="point-val" id="pt-inf-val">Offered: -</div>
-          <div class="point-sub" id="pt-inf-sub">&rho; = -, p99 = - ms</div>
-          <div class="point-desc">Sign change of second derivative (d&sup2;y/dx&sup2; = 0). Transition from accelerating queue delay to queue saturation.</div>
-        </div>
-        <div class="point-card breaking-card">
-          <div class="point-badge">BREAKING POINT</div>
-          <div class="point-val" id="pt-break-val">Offered: -</div>
-          <div class="point-sub" id="pt-break-sub">&rho; = -, p99 = - ms</div>
-          <div class="point-desc">First offered load where p99 &gt; 500ms SLO or goodput &lt; 95% offered load. System capacity collapse.</div>
-        </div>
-      </div>
-
-      <div class="card mt-4">
-        <h3>p99 Latency vs Offered Load Curve</h3>
-        <div id="sweep-latency-chart" class="chart-box"></div>
-        <div class="chart-caption">What am I looking at: Log-scaled tail latency curve with annotated Knee (green), Inflection (orange), and Breaking Point (red).</div>
-      </div>
-
-      <div class="card mt-4">
-        <h3>Goodput & Throughput vs Offered Load (Saturation Curve)</h3>
-        <div id="sweep-goodput-chart" class="chart-box"></div>
-        <div class="chart-caption">What am I looking at: System throughput tracking offered load up to the breaking point, beyond which goodput collapses due to timeouts and queue drops.</div>
-      </div>
-    </section>
-
-    <!-- TAB 4: POLICY SHOOTOUT -->
+    <!-- TAB 4: Shootout -->
     <section id="shootout-tab" class="tab-content">
       <div class="section-header">
-        <h2>Policy Shootout (Head-to-Head Comparison)</h2>
-        <p>Run all 7 scheduling policies side-by-side against identical arrival sequence and compare tail latency, starvation, and fairness.</p>
-      </div>
-
-      <div class="card form-card mb-4">
-        <form id="shootout-form" class="form-inline">
-          <div class="form-group">
-            <label>Trace</label>
-            <select id="shootout-trace" class="form-control">
-              <option value="epa">EPA Web Server</option>
-              <option value="nasa_jul95">NASA July 1995</option>
-              <option value="nasa_aug95">NASA August 1995</option>
-              <option value="sdsc">SDSC Workload</option>
-              <option value="azure">Azure Functions</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Servers (c)</label>
-            <input type="number" id="shootout-servers" class="form-control" value="1" min="1" max="16">
-          </div>
-          <div class="form-group">
-            <label>Load Multiplier</label>
-            <input type="number" id="shootout-load" class="form-control" value="149.1" min="0.2" max="500.0" step="0.5">
-          </div>
-          <button type="submit" class="btn btn-primary" id="btn-run-shootout">Run Shootout</button>
-        </form>
+        <h2>Strategy Shootout</h2>
+        <p>Side-by-side comparison across all five admission strategies from precomputed <code>shootout.json</code>.</p>
       </div>
 
       <div class="card mb-4">
-        <h3>Comparative Performance Rankings</h3>
-        <div id="shootout-bar-chart" class="chart-box"></div>
-        <div class="chart-caption">What am I looking at: Side-by-side comparison of p99 latency (ms) and maximum wait time (starvation metric) across all policies.</div>
+        <div class="form-inline">
+          <div class="form-group" style="max-width:220px;">
+            <label for="shootout-rho-select">Load Factor (&rho;)</label>
+            <select id="shootout-rho-select" class="form-control"></select>
+          </div>
+          <div id="shootout-context-badges" class="form-inline" style="gap:10px;"></div>
+        </div>
       </div>
 
-      <div class="card">
-        <h3>Detailed Metrics Table</h3>
-        <div class="table-responsive" id="shootout-table-box"></div>
+      <div class="card mb-4">
+        <h3>Strategy Comparison Table</h3>
+        <div class="table-responsive" id="shootout-table-container"></div>
+      </div>
+
+      <div class="grid-2-col mb-4">
+        <div class="card">
+          <h3>Time to Fill (s)</h3>
+          <div id="shootout-ttf-chart" class="chart-box-small"></div>
+        </div>
+        <div class="card">
+          <h3>Wait p99 (s)</h3>
+          <div id="shootout-waitp99-chart" class="chart-box-small"></div>
+        </div>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card">
+          <h3>Eligible Reject Rate</h3>
+          <div id="shootout-reject-chart" class="chart-box-small"></div>
+        </div>
+        <div class="card">
+          <h3>Fill Ratio</h3>
+          <div id="shootout-fill-chart" class="chart-box-small"></div>
+        </div>
       </div>
     </section>
 
-    <!-- TAB 5: CUSTOM POLICY SANDBOX -->
+    <!-- TAB 5: Surge Sweep -->
+    <section id="sweep-tab" class="tab-content">
+      <div class="section-header">
+        <h2>Surge Sweep (&rho; Analysis)</h2>
+        <p>Logarithmic sweep across analytic load factor <code>rho_analytic</code> with inflection and breaking point detections.</p>
+      </div>
+
+      <div class="card mb-4">
+        <h3>Wait p99 (s) vs Analytic &rho;</h3>
+        <div id="sweep-waitp99-chart" class="chart-box-tall"></div>
+      </div>
+
+      <div class="grid-2-col mb-4">
+        <div class="card">
+          <h3>Eligible Reject Rate vs Analytic &rho;</h3>
+          <div id="sweep-reject-chart" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <h3>Fill Ratio vs Analytic &rho;</h3>
+          <div id="sweep-fill-chart" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Stability &amp; Knee Detections</h3>
+          <span class="badge badge-outline" id="sweep-slo-badge">SLO wait: --</span>
+        </div>
+        <div id="sweep-detections-grid" class="grid-3-col"></div>
+      </div>
+    </section>
+
+    <!-- TAB 6: Sensitivity -->
+    <section id="sensitivity-tab" class="tab-content">
+      <div class="section-header">
+        <h2>Sensitivity &amp; Top-5 Surge Windows</h2>
+        <p>Parameter sensitivity to <code>pay_deadline_s</code>, <code>leak_k</code>, and robustness across the top-5 surge windows from <code>sensitivity.json</code>.</p>
+      </div>
+
+      <div class="grid-2-col mb-4">
+        <div class="card">
+          <h3>Payment Deadline Sensitivity (<code>pay_deadline_s</code>)</h3>
+          <div id="sens-deadline-chart" class="chart-box-small mb-3"></div>
+          <div class="table-responsive" id="sens-deadline-table"></div>
+        </div>
+        <div class="card">
+          <h3>Leaky Bucket Rate Sensitivity (<code>leak_k</code>)</h3>
+          <div id="sens-leakk-chart" class="chart-box-small mb-3"></div>
+          <div class="table-responsive" id="sens-leakk-table"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Top-5 Surge Windows Comparison</h3>
+        <div id="sens-windows-chart" class="chart-box mb-3"></div>
+        <div class="table-responsive" id="sens-windows-table"></div>
+      </div>
+    </section>
+
+    <!-- TAB 7: Fairness -->
+    <section id="fairness-tab" class="tab-content">
+      <div class="section-header">
+        <h2>Cohort Fairness Analysis</h2>
+        <p>Per-cohort booking success rates and Jain's Fairness Index across strategies from <code>shootout.json</code>.</p>
+      </div>
+
+      <div class="alert alert-info mb-4">
+        <strong>Note:</strong> Jain is driven largely by cohort cancellation rates (<code>is_canceled</code> proxies non-completion; cohorts with higher baseline cancellation rates exhibit lower confirmation ratios regardless of scheduler).
+      </div>
+
+      <div class="card mb-4">
+        <div class="form-inline">
+          <div class="form-group" style="max-width:220px;">
+            <label for="fairness-rho-select">Load Factor (&rho;)</label>
+            <select id="fairness-rho-select" class="form-control"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2-col mb-4">
+        <div class="card">
+          <h3>Cohort Success by Customer Type</h3>
+          <div id="fairness-customer-chart" class="chart-box"></div>
+        </div>
+        <div class="card">
+          <h3>Cohort Success by Repeated Guest</h3>
+          <div id="fairness-repeated-chart" class="chart-box"></div>
+        </div>
+      </div>
+
+      <div class="grid-2-col">
+        <div class="card">
+          <h3>Jain's Fairness Index per Strategy</h3>
+          <div id="fairness-jain-chart" class="chart-box-small"></div>
+        </div>
+        <div class="card">
+          <h3>Fairness Summary Table</h3>
+          <div class="table-responsive" id="fairness-table-container"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 8: Custom Strategy -->
     <section id="custom-tab" class="tab-content">
       <div class="section-header">
-        <h2>Custom Policy Sandbox</h2>
-        <p>Write custom scheduling logic in Python. Executed inside a POSIX sandboxed subprocess with AST allowlist & setrlimit.</p>
+        <h2>Custom Scheduler Sandbox</h2>
+        <p>Write a Python <code>select_next(queue, now, state)</code> policy and compare it against <code>virtual_queue</code>.</p>
       </div>
 
-      <div class="grid-2-col">
+      <div class="grid-2-col mb-4">
         <div class="card">
-          <div class="form-row mb-3">
-            <div class="form-group">
-              <label>Load Policy Template</label>
-              <select id="custom-template-select" class="form-control">
-                <option value="sjf_custom">Shortest Job First (Min Service Time)</option>
-                <option value="priority_custom">Priority Class (Book > Browse)</option>
-                <option value="aging_custom">Anti-Starvation Aging (Wait/Service Ratio)</option>
-              </select>
+          <div class="card-header">
+            <h3>Policy Code (<code>select_next(queue, now, state)</code>)</h3>
+            <div style="display:flex;gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-custom-template-repeat">Repeated-Guest Priority</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btn-custom-template-fcfs">FCFS</button>
             </div>
-            <button class="btn btn-outline" id="btn-load-template" style="align-self: flex-end; margin-bottom: 5px;">Load Code</button>
           </div>
-
-          <label>Python Scheduling Function: <code>select_next(queue, now, state) &rarr; int</code></label>
           <textarea id="custom-code-editor" class="code-editor" spellcheck="false"></textarea>
-          <div class="mt-2 text-muted small">Allowed: pure algorithms, min/max/len/range/enumerate. Forbidden: imports, open, exec, dunder attributes.</div>
-          <button class="btn btn-primary w-100 mt-3" id="btn-run-custom">Execute Sandboxed Simulation</button>
-        </div>
-
-        <div class="card">
-          <h3>Sandbox Execution Results</h3>
-          <div id="custom-status-badge" class="badge badge-outline mb-3">Ready</div>
-          <div id="custom-error-alert" class="alert alert-danger hidden"></div>
-
-          <div class="metrics-grid" id="custom-metrics-grid">
-            <div class="metric-box"><div class="label">Custom Policy</div><div class="val" id="cust-pol">-</div></div>
-            <div class="metric-box"><div class="label">Throughput</div><div class="val" id="cust-thr">-</div><div class="sub">req/s</div></div>
-            <div class="metric-box"><div class="label">p99 Latency</div><div class="val" id="cust-p99">-</div><div class="sub">ms</div></div>
-            <div class="metric-box"><div class="label">Max Wait</div><div class="val" id="cust-maxwait">-</div><div class="sub">ms</div></div>
-            <div class="metric-box"><div class="label">Fairness</div><div class="val" id="cust-jain">-</div><div class="sub">Jain's index</div></div>
-            <div class="metric-box"><div class="label">Drop Rate</div><div class="val" id="cust-drop">-</div><div class="sub">%</div></div>
+          <div class="form-row mt-3">
+            <div class="form-group">
+              <label for="custom-hotel">Hotel</label>
+              <select id="custom-hotel" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label for="custom-room-type">Room Type</label>
+              <select id="custom-room-type" class="form-control"></select>
+            </div>
+            <div class="form-group">
+              <label for="custom-rho">Load Factor (&rho;)</label>
+              <input type="number" id="custom-rho" class="form-control" value="2.0" min="0.05" max="30.0" step="0.05">
+            </div>
+            <div class="form-group">
+              <label for="custom-seed">Seed</label>
+              <input type="number" id="custom-seed" class="form-control" value="42" step="1">
+            </div>
           </div>
-
-          <div class="mt-4">
-            <h4>Comparison with Baseline FCFS</h4>
-            <div id="custom-comparison-chart" class="chart-box-small"></div>
-            <div class="chart-caption">What am I looking at: Delta in p99 latency and starvation between your custom policy and baseline FCFS.</div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 6: DATASETS -->
-    <section id="datasets-tab" class="tab-content">
-      <div class="section-header">
-        <h2>Real Production Traces Ingestion Explorer</h2>
-        <p>Empirical traffic traces replayed by NetSim-RT. Zero synthetic data in benchmarks.</p>
-      </div>
-
-      <div class="form-group mb-4" style="max-width: 320px;">
-        <label>Select Trace Dataset</label>
-        <select id="dataset-selector" class="form-control">
-          <!-- Dynamically populated -->
-        </select>
-      </div>
-
-      <div class="metrics-grid mb-4" id="dataset-summary-cards">
-        <div class="metric-box"><div class="label">Total Requests</div><div class="val" id="ds-total">-</div></div>
-        <div class="metric-box"><div class="label">Duration</div><div class="val" id="ds-dur">-</div><div class="sub">hours / days</div></div>
-        <div class="metric-box"><div class="label">Avg Arrival Rate</div><div class="val" id="ds-rate">-</div><div class="sub">req/s</div></div>
-        <div class="metric-box"><div class="label">Mean Service Time</div><div class="val" id="ds-st">-</div><div class="sub">ms</div></div>
-        <div class="metric-box"><div class="label">Hurst Parameter (H)</div><div class="val" id="ds-hurst">-</div><div class="sub">burstiness</div></div>
-        <div class="metric-box"><div class="label">Book/Dynamic Ratio</div><div class="val" id="ds-book">-</div><div class="sub">%</div></div>
-      </div>
-
-      <div class="grid-2-col">
-        <div class="card">
-          <h3>Request Arrival Rate Timeline</h3>
-          <div id="dataset-timeline-chart" class="chart-box"></div>
-          <div class="chart-caption">What am I looking at: Diurnal pattern and burst spikes over the trace duration.</div>
-        </div>
-        <div class="card">
-          <h3>Service Time / Size Distribution</h3>
-          <div id="dataset-dist-chart" class="chart-box"></div>
-          <div class="chart-caption">What am I looking at: Heavy-tailed distribution of request service times (ms).</div>
-        </div>
-      </div>
-    </section>
-    <!-- TAB 7: ARCHITECTURE & METHODOLOGY -->
-    <section id="architecture-tab" class="tab-content">
-      <div class="section-header">
-        <h2>System Architecture & Experimental Methodology</h2>
-        <p>End-to-end discrete-event queueing simulation pipeline and empirical trace-driven methodology.</p>
-      </div>
-
-      <div class="grid-2-col">
-        <div class="card">
-          <div class="card-header">
-            <h3>System Architecture</h3>
-            <span class="badge badge-primary">Design</span>
-          </div>
-          <div class="p-2 text-center">
-            <img src="images/architecture.png" alt="NetSim-RT Architecture Diagram" style="max-width:100%; height:auto; border-radius:6px; border:1px solid var(--border);">
-          </div>
-          <div class="chart-caption mt-2">
-            NetSim-RT ingests production HTTP traces into a discrete-event simulation engine with configurable admission control, load balancing, and scheduling policies. Simulations execute within a strict AST-sandboxed Python runtime, caching precomputed and ad-hoc runs in DuckDB for sub-second REST API queries on sys1.
-          </div>
+          <button type="button" id="btn-run-custom" class="btn btn-primary w-100 mt-2">Run Custom Strategy</button>
+          <div id="custom-503-alert" class="alert alert-warning mt-3 hidden"></div>
+          <div id="custom-error-alert" class="alert alert-danger mt-3 hidden"></div>
         </div>
 
         <div class="card">
           <div class="card-header">
-            <h3>Simulation Methodology</h3>
-            <span class="badge badge-primary">Pipeline</span>
+            <h3>Execution Status &amp; Metrics</h3>
+            <span class="badge badge-outline" id="custom-fallback-badge">fallback_used: --</span>
           </div>
-          <div class="p-2 text-center">
-            <img src="images/methodology.png" alt="NetSim-RT Methodology Diagram" style="max-width:100%; height:auto; border-radius:6px; border:1px solid var(--border);">
+          <div id="custom-status-note" class="alert alert-info mb-3 hidden"></div>
+          <div id="custom-metrics-grid" class="metrics-grid">
+            <p class="text-muted">Click Run Custom Strategy to execute in the sandbox.</p>
           </div>
-          <div class="chart-caption mt-2">
-            Raw server logs are parsed into normalized UTC epoch events with payload-calibrated service times reflecting empirical HTTP transfer dynamics. Systematic 25-point logarithmic load sweeps detect knee capacity limits, curvature inflections, and queue breaking points across competing policies.
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 8: VALIDATION -->
-    <section id="validation-tab" class="tab-content">
-      <div class="section-header">
-        <h2>System Validation: Discrete-Event Simulation vs. Real Running System</h2>
-        <p>Empirical verification comparing NetSim-RT predictions against a live multi-process server executing CPU-bound workloads under replayed NASA-Jul95 trace traffic on sys1.</p>
-      </div>
-
-      <div class="card mb-4" style="border-left: 4px solid var(--accent);">
-        <div class="card-body">
-          <h4 style="margin-top:0; color:var(--accent);">Engine Verification (Unit Tests)</h4>
-          <p style="margin-bottom:0.25rem;">
-            Closed-form <strong>M/M/1</strong> and <strong>M/M/c</strong> queueing theoretic checks pass (14/14 unit tests green, verifying Little's Law, Erlang-C delay formulas, and AST sandbox isolation).
-          </p>
-          <small class="text-muted"><em>Note: These engine verification unit tests are synthetic by design to rigorously establish mathematical ground truth against theoretical queueing bounds before real-trace validation.</em></small>
-        </div>
-      </div>
-
-      <div class="grid grid-2 mb-4">
-        <div class="card">
-          <div class="card-header">
-            <h3>Throughput: Real vs. Simulated</h3>
-            <span class="badge badge-success">Completed req/s</span>
-          </div>
-          <div id="val-throughput-chart" class="chart-container" style="height:320px;"></div>
-          <div class="chart-caption mt-2">
-            Comparison of achieved throughput across offered load levels (&rho; &approx; 0.30 to 1.08). The discrete-event simulator tracks real service execution within low MAPE error until queue saturation.
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <h3>Tail Latency (p99): Real vs. Simulated</h3>
-            <span class="badge badge-warning">p99 Latency (ms)</span>
-          </div>
-          <div id="val-latency-chart" class="chart-container" style="height:320px;"></div>
-          <div class="chart-caption mt-2">
-            Tail latency profile under increasing utilization. Real server reflects HTTP loopback latency and Linux OS preemption jitter, while DES assumes ideal zero-overhead scheduling.
-          </div>
-        </div>
-      </div>
-
-      <div class="card mb-4">
-        <div class="card-header">
-          <h3>Empirical Validation Results Table</h3>
-          <span class="badge badge-primary">Trace Replay Data</span>
-        </div>
-        <div class="table-responsive p-3" id="val-table-container">
-          <!-- Filled dynamically by app.js -->
         </div>
       </div>
 
       <div class="card">
         <div class="card-header">
-          <h3>Engineering Error Analysis &amp; Honest Caveats</h3>
-          <span class="badge badge-secondary">Analysis</span>
+          <h3>Comparison vs <code>virtual_queue</code> (from <code>shootout.json</code>)</h3>
+          <span class="badge badge-outline" id="custom-compare-rho-badge">shootout &rho;: --</span>
         </div>
-        <div class="card-body" id="val-notes-container">
-          <p id="val-notes-text"></p>
-        </div>
+        <div class="table-responsive" id="custom-compare-table"></div>
       </div>
     </section>
   </main>
 
   <footer class="app-footer">
-    <p>NetSim-RT &bull; CSL559 Computer Systems Design &bull; Kinshuk Gupta (12341190), Maloth Madhu (12341370), Bhukya Raju (12340520) &bull; IIT Bhilai</p>
+    <p>BookSim &bull; CSL559 Computer Systems Design &bull; Sub-theme 5 &bull; IIT Bhilai</p>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="js/common.js"></script>
+  <script src="js/overview.js"></script>
+  <script src="js/trace.js"></script>
+  <script src="js/simulator.js"></script>
+  <script src="js/shootout.js"></script>
+  <script src="js/sweep.js"></script>
+  <script src="js/sensitivity.js"></script>
+  <script src="js/fairness.js"></script>
+  <script src="js/custom.js"></script>
 </body>
 </html>
