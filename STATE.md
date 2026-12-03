@@ -65,3 +65,4 @@ P2d.4: DONE — re-ran precompute_booking & headline_booking; verified results/b
 P3a.1: DONE — created server/booking_api.py (GET /api/booking/meta, GET /api/booking/{name} with strict allowlist & 404 JSON) and included router in server/main.py; pytest 54/54 passed.
 P3a.2: DONE — added POST /api/booking/simulate with Pydantic range validation, rho->kappa derivation, DuckDB ResultCache keying, 503 when parquet missing; pytest 54/54 passed.
 P3a.3: DONE — added run_sandboxed_booking_simulation (AST allowlist, RLIMIT_CPU/RLIMIT_AS, timeout, FCFS fallback) in engine/sandbox.py and POST /api/booking/custom returning metrics + fallback_used; pytest 54/54 passed.
+P3a.4: DONE — added tests/test_booking_api.py (GET meta/precomputed/404, POST simulate validation/200/cache/503, POST custom valid & import os rejection); pytest 68/68 passed.
