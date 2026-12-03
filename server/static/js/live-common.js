@@ -10,14 +10,62 @@
     ["lab.html", "Simulator Lab"],
   ];
 
+  const REPO_URL = "https://github.com/kinshuk18/netsim-rt-csl559";
+
   function renderNav() {
     const host = document.getElementById("site-nav");
     if (!host) return;
     const here = (location.pathname.split("/").pop() || "index.html").toLowerCase();
     host.innerHTML =
-      '<a class="brand" href="index.html">RTBS<span>CSL559</span></a>' +
+      '<div class="bar-inner">' +
+      '<a class="wordmark" href="index.html">BookSim Live</a>' +
+      '<nav class="tabs" aria-label="Main">' +
       PAGES.map(([href, label]) =>
-        `<a class="nav-link${here === href ? " active" : ""}" href="${href}">${label}</a>`).join("");
+        `<a class="nav-link${here === href ? " active" : ""}" href="${href}"${here === href ? ' aria-current="page"' : ""}>${label}</a>`).join("") +
+      "</nav>" +
+      '<span class="sale-status" id="hdr-sale-status" title="Status of the current sale (from /api/live/current)">' +
+      '<span class="dot"></span><span class="txt">Sale: loading</span></span></div>';
+    refreshStatus();
+    setInterval(refreshStatus, 5000);
+  }
+
+  /* Header label from the API: Not started / Open / Sold out / Ended (or No sale). */
+  function saleStatusLabel(s) {
+    if (!s || !s.sale_id) return ["No sale", ""];
+    if (s.status === "created") return ["Not started", "held"];
+    if (s.status === "ended") return ["Ended", ""];
+    if (s.kpi && s.kpi.sold >= s.kpi.seats) return ["Sold out", "bad"];
+    return ["Open", "ok"];
+  }
+  async function refreshStatus() {
+    const el = document.getElementById("hdr-sale-status");
+    if (!el) return;
+    try {
+      const r = await fetch("/api/live/current");
+      const s = await r.json();
+      const [label, cls] = saleStatusLabel(s);
+      el.querySelector(".dot").className = "dot " + cls;
+      el.querySelector(".txt").textContent = "Sale: " + label;
+    } catch (e) {
+      el.querySelector(".dot").className = "dot";
+      el.querySelector(".txt").textContent = "Sale: unavailable";
+    }
+  }
+
+  function renderFooter() {
+    const host = document.getElementById("site-footer");
+    if (!host) return;
+    const src = host.querySelector(".src");
+    const srcHtml = src ? src.outerHTML : "";
+    host.innerHTML = '<div class="inner">' +
+      "<div>CSL559 Computer Systems Design, IIT Bhilai &middot; " +
+      `<a href="${REPO_URL}">Source repository</a></div>` +
+      "<div>Data: Hotel Booking Demand dataset (Antonio et al., 2019)</div>" +
+      srcHtml + '<div class="consent-line"></div></div>';
+    fetch("/api/live/config").then((r) => r.json()).then((c) => {
+      const el = host.querySelector(".consent-line");
+      if (el && c && c.consent) el.textContent = c.consent;
+    }).catch(() => {});
   }
 
   function esc(v) {
@@ -88,7 +136,7 @@
     const el = document.getElementById(id);
     if (!el || !window.echarts) return null;
     let c = echarts.getInstanceByDom(el);
-    if (!c) c = echarts.init(el, null, { renderer: "canvas" });
+    if (!c) c = echarts.init(el, THEME, { renderer: "canvas" });
     c.setOption(option, true);
     return c;
   }
@@ -106,13 +154,38 @@
     leaky_bucket: "Leaky bucket (ST3)",
   };
 
+  /* One colour per mode on every page (matches --m-* in css/site.css). */
+  const MODE_COLOR = {
+    baseline_race: "#6b7280", virtual_queue: "#1e40af", payment_queue: "#0f766e", leaky_bucket: "#a16207",
+    custom: "#57534e",
+  };
+  const C = { ink: "#111827", muted: "#4b5563", grid: "#e5e7eb", axis: "#9ca3af", brand: "#1e40af",
+    ok: "#15803d", held: "#b45309", bad: "#b91c1c", na: "#9ca3af" };
+  const FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+
   const baseAxis = {
-    axisLine: { lineStyle: { color: "#3a4a6b" } },
-    axisLabel: { color: "#9fb0cc" },
-    splitLine: { lineStyle: { color: "#1f2a44" } },
+    axisLine: { lineStyle: { color: C.axis } },
+    axisTick: { lineStyle: { color: C.axis } },
+    axisLabel: { color: C.muted, fontFamily: FONT },
+    nameTextStyle: { color: C.muted, fontFamily: FONT },
+    splitLine: { lineStyle: { color: C.grid } },
   };
 
+  /* Shared ECharts theme (light, system font, gray gridlines, muted palette). */
+  const THEME = "booksim";
+  if (window.echarts) {
+    echarts.registerTheme(THEME, {
+      color: [C.brand, MODE_COLOR.payment_queue, MODE_COLOR.leaky_bucket, MODE_COLOR.baseline_race, C.ok, C.bad, C.held],
+      backgroundColor: "transparent",
+      textStyle: { fontFamily: FONT, color: C.ink },
+      title: { textStyle: { color: C.ink, fontFamily: FONT, fontWeight: 600, fontSize: 13 } },
+      legend: { textStyle: { color: C.muted, fontFamily: FONT } },
+      tooltip: { backgroundColor: "#ffffff", borderColor: C.grid, textStyle: { color: C.ink, fontFamily: FONT } },
+      categoryAxis: baseAxis, valueAxis: baseAxis, logAxis: baseAxis, timeAxis: baseAxis,
+    });
+  }
+
   window.RT = { renderNav, esc, fmt, userId, newKey, api, liveSource, chart, MODE_LABEL, baseAxis,
-    storeGet, storeSet };
-  document.addEventListener("DOMContentLoaded", renderNav);
+    storeGet, storeSet, MODE_COLOR, C, THEME, FONT, saleStatusLabel };
+  document.addEventListener("DOMContentLoaded", () => { renderNav(); renderFooter(); });
 })();
