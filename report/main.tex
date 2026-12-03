@@ -160,7 +160,20 @@ The DES (\texttt{engine/booking}) is the BookSim simulator of the earlier versio
 \end{table}
 
 \subsection{Frontend and Visualization}
-Five pages share a navigation bar: \emph{Book} (phone-first: event card, tiers with real prices, live seat map, join, queue position and ETA, held seat with countdown, Pay button, a ``make this payment fail'' toggle, attempts left, and a confirmed ticket or a clear sold-out / expired / failed screen), \emph{Control Room} (KPIs, charts updated every second, consistency panel, sale creation, replay button, trace download), \emph{Trace Analysis}, \emph{Compare}, and \emph{Simulator Lab} (the eight DES views). Pages receive updates through SSE and fall back to polling; each page states its data source in a footer.
+Six pages share one header and one stylesheet (plain HTML, CSS and JavaScript; ECharts is vendored, nothing is loaded from a CDN): \emph{Book} (phone-first: tiers with real prices, live room map, a four-step progress bar, queue position and ETA, the held room with a countdown, a demo payment gateway with a ``simulate a declined payment'' control, attempts left, and a confirmed ticket or a sold-out / expired / declined screen with one next action), \emph{Control Room} (locked until the admin token is entered; then KPIs, charts updated every second, the consistency checks, a demo-sale button, a real-surge replay button with a confirmation step, and trace download), \emph{Trace Analysis}, \emph{Compare}, \emph{Simulator Lab} (the eight DES views) and \emph{How to use}. Pages receive updates through SSE and fall back to polling; each chart states its data source in a caption. Figure~\ref{fig:ui} shows two of the pages.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{minipage}[b]{0.30\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/ui_book_confirmed.png}
+  \end{minipage}\hfill
+  \begin{minipage}[b]{0.66\linewidth}\centering
+    \includegraphics[width=\linewidth]{figures/ui_control_room.png}
+  \end{minipage}
+  \caption{Left: the Book page on a 390-pixel phone screen after a confirmed booking (cropped to the progress bar and ticket); the payment needed two attempts because the first was a demo decline. Right: the Control Room at 1366 pixels during a replay of the real peak day in virtual-queue mode, about 28 seconds into the sale.}
+  \label{fig:ui}
+  \Description{Two screenshots side by side. Left, a phone screen with a four-step progress bar (queue, room held, payment, confirmed, all ticked) above a ticket card showing a booking reference beginning with BK, room type A, room A001, a price of 94.50 euro, two payment attempts and the confirmation time, with a Copy reference button. Right, a desktop dashboard with a row of six key figures (queue length, active holds, confirmed over capacity, payment success, p95 wait, throughput) above two line charts: queue, held and sold rooms over time, and arrivals and confirmations per second.}
+\end{figure}
 
 \subsection{Database and Storage}
 SQLite in WAL mode holds \texttt{sales}; \texttt{events(sale\_id, seq, t\_wall, t\_rel, type, ticket\_id, user\_id, seat\_id, tier, cohort, payload)}, append-only with primary key \texttt{(sale\_id, seq)}; \texttt{bookings} with \texttt{UNIQUE(sale\_id, seat\_id)} and \texttt{UNIQUE(sale\_id, ticket\_id)}; and \texttt{payments} (status, refund flag). The actor buffers events and a flusher writes them every 200\,ms on one dedicated database thread, which also updates the derived tables. Event types are \texttt{sale\_start, join, admit, hold, hold\_expire, pay\_start, pay\_ok, pay\_fail, confirm, refund, reject\_sold\_out, reject\_busy, abandon, release\_tick, sale\_end}. Results of experiments are JSON files under \texttt{results/}.
