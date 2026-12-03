@@ -110,7 +110,7 @@ export BOOKING_ADMIN_TOKEN='...'; bash scripts/deploy_sys1.sh     # ssh -p 2507 
 
 Bash on the deploying machine; the server runs Ubuntu 24.04 with `python3.12` (`python3.12-venv` installed).
 The script copies the code and dataset, builds the processed trace on the server, and starts **one** uvicorn
-worker on port 3507 (`APP_PORT` overrides) with `setsid nohup`, so it survives logout. The log goes to
+worker on container port 3000 (`APP_PORT` overrides; public port 3507, `EXTERNAL_PORT`) with `setsid nohup`, so it survives logout. The log goes to
 `~/rtbs/data/live/server.log` (gitignored). The admin token is sent over SSH stdin, never on a command line.
 Then open `http://10.1.75.40:3507/`.
 

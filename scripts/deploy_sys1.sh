@@ -11,6 +11,7 @@
 # - Creates a python3.12 venv, installs requirements, builds the processed
 #   trace on the server if it is not there yet.
 # - Starts ONE uvicorn worker (python -m server.live.run) on 0.0.0.0:$APP_PORT
+#   (default 3000, inside the container; public URL uses EXTERNAL_PORT, 3507)
 #   with setsid + nohup, so it survives logout. Log: ~/$REMOTE_DIR/data/live/server.log
 #   (data/live/ is gitignored).
 # - The admin token comes from BOOKING_ADMIN_TOKEN and is sent over the SSH
@@ -29,15 +30,16 @@
 # results/live/*.json. Created automatically at runtime: data/live/live.db
 # (event store), results/cache.duckdb (Simulator Lab cache), data/live/server.log.
 #
-# Overrides: SYS1_USER, SYS1_HOST, SYS1_SSH_PORT, APP_PORT (default 3507),
-# EXTERNAL_PORT (default = APP_PORT), REMOTE_DIR, REMOTE_PYTHON (default python3.12).
+# Overrides: SYS1_USER, SYS1_HOST, SYS1_SSH_PORT, APP_PORT (default 3000, internal),
+# EXTERNAL_PORT (default 3507, public), REMOTE_DIR, REMOTE_PYTHON (default python3.12).
+# Port mapping: sys1 is a container; public 10.1.75.40:3507 forwards to port 3000 inside it.
 set -euo pipefail
 
 SYS1_USER="${SYS1_USER:-student}"
 SYS1_HOST="${SYS1_HOST:-10.1.75.40}"
 SYS1_SSH_PORT="${SYS1_SSH_PORT:-2507}"
-APP_PORT="${APP_PORT:-3507}"
-EXTERNAL_PORT="${EXTERNAL_PORT:-$APP_PORT}"
+APP_PORT="${APP_PORT:-3000}"
+EXTERNAL_PORT="${EXTERNAL_PORT:-3507}"
 REMOTE_DIR="${REMOTE_DIR:-rtbs}"
 REMOTE_PYTHON="${REMOTE_PYTHON:-python3.12}"
 TOKEN="${BOOKING_ADMIN_TOKEN:-}"
@@ -55,8 +57,9 @@ command -v tar >/dev/null || die "tar not found"
 echo "=== [1/3] Copying code + dataset to $SYS1_USER@$SYS1_HOST:~/$REMOTE_DIR ==="
 tar -czf - \
   --exclude ".git" --exclude ".venv" --exclude "__pycache__" --exclude "*.pyc" \
-  --exclude "data/live" --exclude "data/captured/raw" --exclude "data/processed/*.parquet" \
-  --exclude "data/raw/booking/hotels.csv" --exclude "data/raw/booking/.~lock*" \
+  --exclude "data/live" --exclude "data/captured/raw" --exclude "data/processed/hotel_requests.parquet" \
+  --exclude "data/raw/[!b]*" --exclude "data/raw/booking/hotels.csv" --exclude "data/raw/booking/.~lock*" \
+  --exclude ".env*" --exclude "*.pem" --exclude "*.key" \
   --exclude "*.db" --exclude "*.duckdb" --exclude "*.log" --exclude "*.bundle" \
   --exclude "report_overleaf.zip" --exclude ".pytest_cache" --exclude "node_modules" \
   . | ssh -p "$SYS1_SSH_PORT" "$SYS1_USER@$SYS1_HOST" "mkdir -p ~/$REMOTE_DIR && tar -xzf - -C ~/$REMOTE_DIR"
@@ -92,6 +95,7 @@ pkill -f "server.live.run" 2>/dev/null || true
 pkill -f "uvicorn server.main:app" 2>/dev/null || true
 if command -v fuser >/dev/null; then fuser -k "$APP_PORT/tcp" 2>/dev/null || true; fi
 sleep 1
+ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
 # setsid: new session, so the server is not killed when this SSH session ends.
 setsid nohup .venv/bin/python -m server.live.run --host 0.0.0.0 --port "$APP_PORT" \
   > data/live/server.log 2>&1 < /dev/null &
@@ -111,7 +115,7 @@ REMOTE
 } | ssh -p "$SYS1_SSH_PORT" "$SYS1_USER@$SYS1_HOST" "bash -s"
 
 echo "=== [3/3] Checking from this machine ==="
-if command -v curl >/dev/null && curl -fs "http://$SYS1_HOST:$EXTERNAL_PORT/api/live/config" >/dev/null; then
+if command -v curl >/dev/null && curl -fs --max-time 10 "http://$SYS1_HOST:$EXTERNAL_PORT/api/live/config" >/dev/null; then
   echo "LIVE: Book page  http://$SYS1_HOST:$EXTERNAL_PORT/"
   echo "      Control    http://$SYS1_HOST:$EXTERNAL_PORT/control.html"
 else
