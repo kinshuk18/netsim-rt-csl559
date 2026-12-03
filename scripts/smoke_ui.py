@@ -178,7 +178,7 @@ def run_smoke() -> int:
             print("PASS: Trace Analysis and Compare pages render")
 
             # Check 7: every page at phone and laptop sizes: no console errors, no horizontal scroll
-            pages = ["/", "/control.html", f"/analysis.html?sale={sale_id}", "/compare.html", "/lab.html"]
+            pages = ["/", "/control.html", f"/analysis.html?sale={sale_id}", "/compare.html", "/lab.html", "/help.html"]
             for vw in ({"width": 390, "height": 844}, {"width": 1366, "height": 768}):
                 ctx = browser.new_context(viewport=vw, is_mobile=vw["width"] < 768)
                 for path in pages:
@@ -195,7 +195,7 @@ def run_smoke() -> int:
                         return 1
                     pg.close()
                 ctx.close()
-            print("PASS: 5 pages x (390x844, 1366x768): no console errors, no horizontal scroll")
+            print("PASS: 6 pages x (390x844, 1366x768): no console errors, no horizontal scroll")
 
             # Check 8: Console / page errors (allow only 503 status error if dataset is absent)
             unexpected_console = [

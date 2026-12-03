@@ -8,6 +8,7 @@ same server), starts a real-trace replay for the Control Room shot, and captures
 Trace Analysis, Compare and the Simulator Lab.
 
     python scripts/ui_screenshots.py
+    python scripts/ui_screenshots.py --only book_no_sale,control_locked,help
 """
 from __future__ import annotations
 
@@ -47,14 +48,23 @@ def call(base: str, path: str, body: dict | None = None, token: str | None = Non
     return json.loads(urlopen(req, timeout=15).read())
 
 
+ONLY: set[str] = set()   # --only a,b,c: write just these images (the flow still runs in full)
+WROTE: list[str] = []
+
+
 def shot(page, name: str, full_page: bool) -> None:
     """Scroll to the top first so the sticky header sits at the top of the capture."""
+    if ONLY and name not in ONLY:
+        return
+    WROTE.append(name)
     page.evaluate("window.scrollTo(0, 0)")
     page.wait_for_timeout(250)
     page.screenshot(path=str(OUT / f"{name}.png"), full_page=full_page)
 
 
 def main() -> int:
+    if "--only" in sys.argv:
+        ONLY.update(x for x in sys.argv[sys.argv.index("--only") + 1].split(",") if x)
     OUT.mkdir(parents=True, exist_ok=True)
     port = free_port()
     base = f"http://127.0.0.1:{port}"
@@ -69,19 +79,34 @@ def main() -> int:
                 break
             except Exception:
                 time.sleep(0.25)
-        sale = call(base, "/api/live/sales", {
-            "name": "CSL559 live demo", "mode": "virtual_queue", "seats": 24, "gateways": 1, "pay_mean_s": 3.0,
-            "pay_cv": 0.1, "hold_timeout_s": 90, "max_attempts": 3, "source": "human", "autostart": True}, token)
-        sid = sale["sale_id"]
-        # Three other people join first (real API clients): one holds the only gateway, two wait.
-        others = [(f"u-other-{i}", call(base, f"/api/live/sales/{sid}/join",
-                                        {"user_id": f"u-other-{i}", "tier": "A"})["ticket"]["ticket_id"]) for i in range(3)]
-
         with sync_playwright() as p:
             browser = p.chromium.launch(headless=True)
             phone = browser.new_context(viewport=PHONE, is_mobile=True, device_scale_factor=2)
             bp = phone.new_page()
-            bp.goto(base + "/", wait_until="domcontentloaded")
+            bp.goto(base + "/", wait_until="domcontentloaded")   # before any sale exists
+            bp.locator("#no-sale").wait_for(state="visible", timeout=10000)
+            bp.wait_for_timeout(500)
+            shot(bp, "book_no_sale", True)
+            desk = browser.new_context(viewport=DESK)            # fresh storage: no saved admin token
+            dp = desk.new_page()
+            dp.goto(base + "/control.html", wait_until="domcontentloaded")
+            dp.locator("#token").wait_for(state="visible", timeout=10000)
+            dp.wait_for_timeout(800)
+            shot(dp, "control_locked", False)
+            dp.goto(base + "/help.html", wait_until="domcontentloaded")
+            dp.locator(".help-steps").wait_for(state="visible", timeout=10000)
+            dp.wait_for_timeout(500)
+            shot(dp, "help", False)
+
+            sale = call(base, "/api/live/sales", {
+                "name": "CSL559 live demo", "mode": "virtual_queue", "seats": 24, "gateways": 1, "pay_mean_s": 3.0,
+                "pay_cv": 0.1, "hold_timeout_s": 90, "max_attempts": 3, "source": "human", "autostart": True}, token)
+            sid = sale["sale_id"]
+            # Three other people join first (real API clients): one holds the only gateway, two wait.
+            others = [(f"u-other-{i}", call(base, f"/api/live/sales/{sid}/join",
+                                            {"user_id": f"u-other-{i}", "tier": "A"})["ticket"]["ticket_id"]) for i in range(3)]
+
+            bp.reload(wait_until="domcontentloaded")
             bp.locator("#join-btn").wait_for(state="visible", timeout=10000)
             bp.locator("#nick").fill("Prof G")
             bp.locator("#join-btn").click()
@@ -106,8 +131,6 @@ def main() -> int:
             bp.wait_for_timeout(400)
             shot(bp, "book_confirmed", True)
 
-            desk = browser.new_context(viewport=DESK)
-            dp = desk.new_page()
             call(base, "/api/live/replay", {"source": "peak_day", "mode": "virtual_queue", "compress_s": 120}, token)
             for _ in range(120):                    # the replay creates its own sale and makes it current
                 if call(base, "/api/live/current").get("sale_id") not in (None, sid):
@@ -136,7 +159,8 @@ def main() -> int:
             dp.wait_for_timeout(1200)
             shot(dp, "lab", False)
             browser.close()
-        for f in sorted(OUT.glob("*.png")):
+        for name in WROTE:
+            f = OUT / f"{name}.png"
             print(f"wrote {f.relative_to(ROOT).as_posix()} ({f.stat().st_size} bytes)")
         return 0
     finally:
