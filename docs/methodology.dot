@@ -1,40 +1,24 @@
 digraph Methodology {
-  graph [
-    rankdir=LR,
-    bgcolor="white",
-    fontname="Helvetica",
-    fontsize=18,
-    nodesep=0.6,
-    ranksep=0.8,
-    pad=0.2
-  ];
-  node [
-    shape=box,
-    style="rounded,filled",
-    fontname="Helvetica",
-    fontsize=14,
-    color="#1f2937",
-    fillcolor="#f8fafc",
-    penwidth=1.4,
-    margin="0.16,0.12"
-  ];
-  edge [
-    color="#374151",
-    fontname="Helvetica",
-    fontsize=12,
-    penwidth=1.2,
-    arrowsize=0.8
-  ];
+  graph [rankdir=TB, bgcolor="white", fontname="Helvetica", fontsize=16, nodesep=0.4, ranksep=0.45, pad=0.2];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#1f2937", fillcolor="#f8fafc", penwidth=1.3];
+  edge [color="#374151", fontname="Helvetica", fontsize=10, arrowsize=0.7];
 
-  dataset [label="Dataset\nHotel Booking Demand CSV"];
-  trace [label="Trace analysis\narrivals, cancellation, lead-time"];
-  window [label="Window selection\n(cancel-rate rule)"];
-  seats [label="Seat setting\nC = ceil(S / scarcity)"];
-  rho [label="Rho grid sweep\nacross contention levels"];
-  detect [label="Detection\nknee / inflection / breaking"];
-  shootout [label="Shootout\nstrategy comparison"];
-  sens [label="Sensitivity\nwindow, leak, deadline"];
-  tests [label="Checks\ninvariant tests + closed-form\nPollaczek-Khinchine"];
+  raw [label="Real data: hotel_bookings.csv (119,390 rows)", fillcolor="#fce7f3"];
+  ingest [label="Ingest: created_day, cohort, room type, is_canceled"];
+  select [label="Select trace: real peak day (2,509 req) | default 7-day window"];
+  map [label="Time map t = (day + frac) * 86400 / kappa\n(even intra-day spacing; compress to N s)"];
+  pay [label="Payment: outcome real (is_canceled = 0 => pays)\nlatency MODELLED lognormal(mean, cv)"];
+  live [label="Live replay: async HTTP clients -> live API\n(+ humans booking at the same time)", fillcolor="#dcfce7"];
+  des [label="DES prediction: same requests,\nparameters and latencies", fillcolor="#e0e7ff"];
+  log [label="Event log (SQLite) -> events.csv / requests.csv"];
+  ana [label="Trace analysis: requests, queue, payments,\nallocations, waits, fairness, gateways"];
+  val [label="Validation: live vs DES (fill time, p95 wait, rejects)\n+ virtual-time equivalence test"];
+  cmp [label="Compare 4 modes per demand regime"];
+  cap [label="Captured human trace -> anonymised CSV -> replay source", fillcolor="#fef3c7"];
 
-  dataset -> trace -> window -> seats -> rho -> detect -> shootout -> sens -> tests;
+  raw -> ingest -> select -> map -> pay;
+  pay -> live; pay -> des;
+  live -> log -> ana -> cmp;
+  des -> val; ana -> val;
+  log -> cap -> live [style=dashed];
 }

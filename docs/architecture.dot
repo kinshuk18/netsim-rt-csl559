@@ -1,74 +1,33 @@
 digraph Architecture {
-  graph [
-    rankdir=LR,
-    bgcolor="white",
-    fontname="Helvetica",
-    fontsize=18,
-    nodesep=0.7,
-    ranksep=0.8,
-    pad=0.2
-  ];
-  node [
-    shape=box,
-    style="rounded,filled",
-    fontname="Helvetica",
-    fontsize=14,
-    color="#1f2937",
-    fillcolor="#f8fafc",
-    penwidth=1.4,
-    margin="0.16,0.12"
-  ];
-  edge [
-    color="#374151",
-    fontname="Helvetica",
-    fontsize=12,
-    penwidth=1.2,
-    arrowsize=0.8
-  ];
+  graph [rankdir=LR, bgcolor="white", fontname="Helvetica", fontsize=16, nodesep=0.5, ranksep=0.7, pad=0.2];
+  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#1f2937", fillcolor="#f8fafc", penwidth=1.3];
+  edge [color="#374151", fontname="Helvetica", fontsize=10, penwidth=1.1, arrowsize=0.7];
 
-  trace_csv [label="Real trace\nHotel Booking Demand CSV"];
-  ingest [label="scripts/ingest_booking.py"];
-  parquet [label="hotel_requests.parquet"];
-  capacity [label="hotel_capacity.json"];
-  window [label="Window selection\n(cancel-rate rule)"];
-
-  subgraph cluster_engine {
-    label="Booking DES engine (engine/booking)";
-    fontsize=15;
-    color="#9ca3af";
-    style="rounded";
-    eng_in [label="Arrival stream\n+ seat budget"];
-    policies [label="Strategies\nbaseline_race | virtual_queue |\npayment_queue | leaky_bucket | custom"];
-    sandbox [label="Custom strategy in AST sandbox"];
-    eng_out [label="Per-run outcomes\nwait, fill, reject, fairness"];
+  subgraph cluster_clients {
+    label="Clients"; color="#cbd5e1";
+    phone [label="Book page (phone)\nhumans: join / pay", fillcolor="#fef3c7"];
+    control [label="Control Room\n(admin token)", fillcolor="#fef3c7"];
+    replay [label="replay_live.py\nasync HTTP clients\n(real hotel trace)", fillcolor="#dbeafe"];
   }
-
-  analysis [label="Metrics pipeline\nsurge sweep, shootout, sensitivity"];
-  results [label="results/booking/*.json"];
-
-  subgraph cluster_api {
-    label="Serving layer";
-    fontsize=15;
-    color="#9ca3af";
-    style="rounded";
-    api [label="FastAPI (booking_api)"];
-    duck [label="DuckDB cache"];
-    ui [label="Web UI\n8 tabs"];
+  subgraph cluster_server {
+    label="FastAPI app, ONE uvicorn worker"; color="#94a3b8";
+    api [label="/api/live router\nauth (hmac), idempotency,\nrate limit, SSE / long-poll"];
+    actor [label="Sale actor (asyncio task)\nasyncio.Queue of commands\nowns SaleCore state", fillcolor="#dcfce7"];
+    core [label="SaleCore state machine\nrace | virtual_queue (ST1)\npayment_queue (ST2) | leaky_bucket (ST3)\nholds, attempts, refunds", fillcolor="#dcfce7"];
+    gw [label="Mock payment gateway\nG slots, modelled\nlognormal latency"];
+    analysis [label="Trace analysis +\nindependent auditor"];
+    lab [label="Simulator Lab\n(BookSim DES API)"];
   }
+  db [label="SQLite (WAL)\nevents (append-only)\nbookings UNIQUE(seat), payments", shape=cylinder, fillcolor="#e0e7ff"];
+  des [label="engine/booking DES\n(heap, same strategies)", fillcolor="#e0e7ff"];
+  data [label="Hotel Booking Demand\n119,390 real bookings", shape=folder, fillcolor="#fce7f3"];
 
-  trace_csv -> ingest;
-  ingest -> parquet;
-  ingest -> capacity;
-  parquet -> window;
-  capacity -> window;
-
-  window -> eng_in;
-  eng_in -> policies;
-  sandbox -> policies [style=dashed, label="validated custom policy"];
-  policies -> eng_out;
-  eng_out -> analysis;
-  analysis -> results;
-  results -> api;
-  api -> duck [label="query/cache"];
-  api -> ui [label="REST"];
+  phone -> api; control -> api; replay -> api [label="HTTP"];
+  api -> actor [label="command + reply future"];
+  actor -> core; core -> gw [label="pay_start"]; gw -> actor [label="pay_result timer"];
+  actor -> db [label="event batches"];
+  db -> analysis; analysis -> control [style=dashed];
+  data -> replay; data -> des; data -> core [label="tiers, prices", style=dashed];
+  des -> analysis [label="prediction", style=dashed];
+  lab -> des;
 }
