@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+import sys
+
 import pytest
 
 from server import booking_api
@@ -116,6 +118,10 @@ def test_custom_rejects_import_os_without_executing(tmp_path: Path) -> None:
 
 
 @pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
+@pytest.mark.skipif(
+    sys.platform == "win32",
+    reason="sandbox child relies on POSIX fork + rlimits; Windows spawn exceeds the 5 s limit",
+)
 def test_custom_valid_code_runs_without_fallback() -> None:
     good_code = (
         "def select_next(queue, now, state):\n"

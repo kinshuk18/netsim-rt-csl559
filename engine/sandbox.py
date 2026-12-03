@@ -5,7 +5,10 @@ CSL559 Computer Systems Design - IIT Bhilai
 
 import ast
 import multiprocessing as mp
-import resource
+try:  # POSIX-only; guarded so the module imports on Windows.
+    import resource
+except ImportError:  # pragma: no cover - Windows
+    resource = None  # type: ignore[assignment]
 import time
 from collections import deque
 from typing import Dict, Any, List, Optional, Tuple
@@ -163,9 +166,10 @@ def _child_worker(code: str, config_dict: Dict[str, Any], conn):
     """Runs simulation in child process with hard resource limits."""
     try:
         # Enforce POSIX resource limits (CPU seconds = 3s, memory = 512MB)
-        resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
-        mem_bytes = 512 * 1024 * 1024
-        resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))
+        if resource is not None:
+            resource.setrlimit(resource.RLIMIT_CPU, (3, 3))
+            mem_bytes = 512 * 1024 * 1024
+            resource.setrlimit(resource.RLIMIT_AS, (mem_bytes, mem_bytes))
 
         # Safe global execution environment
         safe_globals = {

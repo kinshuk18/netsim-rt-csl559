@@ -62,3 +62,19 @@ frontend/node_modules/
 htmlcov/
 .pytest_cache/
 results/[0-9a-f][0-9a-f]*.json
+
+# Real-Time Booking System (live engine)
+data/live/
+data/captured/raw/
+*.db-wal
+*.db-shm
+*.sqlite3
+# LaTeX build outputs
+report/*.aux
+report/*.fdb_latexmk
+report/*.fls
+report/*.out
+report/*.bbl
+report/*.blg
+report/*.synctex.gz
+report/*.toc
