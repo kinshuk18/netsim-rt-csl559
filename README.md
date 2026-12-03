@@ -23,15 +23,34 @@ has no time of day). No synthetic arrivals are used outside `pytest`.
 
 ## 60-second quick start
 
+**Linux (bash, e.g. Ubuntu 24.04 with python3.12)**
+
 ```bash
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt          # Windows: .venv\Scripts\pip
-# real data (not in git): put hotel_bookings.csv in data/raw/booking/
+python3.12 -m venv .venv
+.venv/bin/pip install -r requirements.txt
+mkdir -p data/raw/booking        # real data (not in git)
 curl -L -o data/raw/booking/hotel_bookings.csv \
   "https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/hotels.csv"
 .venv/bin/python scripts/ingest_booking.py && .venv/bin/python scripts/compute_capacity.py
-export BOOKING_ADMIN_TOKEN='pick-a-long-random-string'   # optional; else printed to the server log
-.venv/bin/python -m server.live.run --port 3507          # Linux: bash scripts/run_live.sh
+export BOOKING_ADMIN_TOKEN='pick-a-long-random-string'   # optional; else generated and printed to the server log
+.venv/bin/python -m server.live.run --port 3507          # or: bash scripts/run_live.sh
+# second terminal, same BOOKING_ADMIN_TOKEN exported: replay the real peak day
+.venv/bin/python scripts/replay_live.py --base http://127.0.0.1:3507 --source peak_day --mode virtual_queue --compress-s 150
+```
+
+**Windows (PowerShell)**
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+New-Item -ItemType Directory -Force data\raw\booking | Out-Null
+Invoke-WebRequest -OutFile data\raw\booking\hotel_bookings.csv `
+  "https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/hotels.csv"
+.venv\Scripts\python scripts\ingest_booking.py; .venv\Scripts\python scripts\compute_capacity.py
+$env:BOOKING_ADMIN_TOKEN = 'pick-a-long-random-string'   # optional; else generated and printed to the server log
+.venv\Scripts\python -m server.live.run --port 3507
+# second window, same $env:BOOKING_ADMIN_TOKEN set: replay the real peak day
+.venv\Scripts\python scripts\replay_live.py --base http://127.0.0.1:3507 --source peak_day --mode virtual_queue --compress-s 150
 ```
 
 Open `http://<host>:3507/` (Book) and `http://<host>:3507/control.html` (Control Room; paste the admin token).
@@ -62,7 +81,8 @@ BOOKING_ADMIN_TOKEN=... python scripts/run_live_compare.py      # 2 regimes x 4 
 
 Each real request becomes an independent async HTTP client (`httpx.AsyncClient`) carrying its real cohort,
 room type and payment outcome. A real day is compressed to `--compress-s` seconds; humans can book at the same time.
-`results/live/validation.json` compares each live replay with `engine/booking/sim.py` (the original BookSim DES)
+An ad-hoc replay writes its result to `data/live/replays/` (gitignored); only `run_live_compare.py` writes
+`results/live/runs/`. `results/live/validation.json` compares each live replay with `engine/booking/sim.py` (the original BookSim DES)
 on the same requests, modelled payment durations and parameters.
 
 ## Export a trace

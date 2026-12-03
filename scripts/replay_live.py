@@ -51,7 +51,8 @@ from engine.booking.sim import simulate_booking  # noqa: E402
 
 REQUESTS = ROOT / "data" / "processed" / "hotel_requests.parquet"
 CAPACITY = ROOT / "data" / "processed" / "hotel_capacity.json"
-RUNS_DIR = ROOT / "results" / "live" / "runs"
+RUNS_DIR = ROOT / "results" / "live" / "runs"      # written only by run_live_compare.py
+ADHOC_DIR = ROOT / "data" / "live" / "replays"     # ad-hoc replays (gitignored)
 
 
 # --------------------------------------------------------------------- trace
@@ -308,6 +309,13 @@ async def run_replay(base: str, token: str, source: str, mode: str, compress_s: 
     return result
 
 
+def _rel(p: Path) -> str:
+    try:
+        return p.resolve().relative_to(ROOT).as_posix()
+    except ValueError:
+        return str(p)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--base", default="http://127.0.0.1:3507")
@@ -333,10 +341,10 @@ def main() -> None:
                                  a.seats, a.hold_timeout_s, a.pay_mean_s, a.pay_cv, a.leak_dt_s, a.seed,
                                  a.max_inflight, a.make_current, log=lambda s: print(s, flush=True)))
     if not a.no_save:
-        out = a.out or RUNS_DIR / f"{a.source.replace(':', '_').replace('/', '_')}__{a.mode}.json"
+        out = a.out or ADHOC_DIR / f"{a.source.replace(':', '_').replace('/', '_')}__{a.mode}.json"
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(res, indent=2, default=float) + "\n", encoding="utf-8")
-        print(f"[replay] wrote {out}")
+        print(f"[replay] wrote {_rel(out)}")
 
 
 if __name__ == "__main__":

@@ -104,7 +104,7 @@ async def main_async(base: str, token: str, regimes: list[str], modes: list[str]
                                    max_inflight=3000, log=lambda s: print(s, flush=True))
             p = RUNS_DIR / f"{regime}__{mode}.json"
             p.write_text(json.dumps(res, indent=2, default=float) + "\n", encoding="utf-8")
-            print(f"[compare] wrote {p}", flush=True)
+            print(f"[compare] wrote {p.relative_to(ROOT).as_posix()}", flush=True)
             await asyncio.sleep(2)
     build_outputs()
 
