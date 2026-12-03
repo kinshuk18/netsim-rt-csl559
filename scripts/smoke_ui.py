@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
-"""BookSim UI Smoke Test using Playwright."""
+"""UI smoke test (Playwright): Book flow end to end, Control Room, analysis pages, Simulator Lab."""
 import json
 import os
+import secrets
+import tempfile
+from urllib.request import Request
 import socket
 import subprocess
 import sys
 import time
 from urllib.request import urlopen
+from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
@@ -23,11 +27,15 @@ def run_smoke() -> int:
     port = find_free_port()
     base_url = f"http://127.0.0.1:{port}"
 
+    token = secrets.token_urlsafe(16)
+    env = dict(os.environ, BOOKING_ADMIN_TOKEN=token,
+               BOOKING_DB=str(Path(tempfile.mkdtemp()) / "smoke.db"))
     server_proc = subprocess.Popen(
-        [sys.executable, "-m", "uvicorn", "server.main:app", "--host", "127.0.0.1", "--port", str(port)],
-        stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE,
-        text=True,
+        [sys.executable, "-m", "uvicorn", "server.main:app", "--host", "127.0.0.1", "--port", str(port),
+         "--workers", "1"],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+        env=env,
     )
 
     try:
@@ -62,13 +70,13 @@ def run_smoke() -> int:
             page.on("pageerror", lambda err: page_errors.append(str(err)))
 
             # Check 1: Initial load + banner + title
-            page.goto(base_url, wait_until="networkidle")
+            page.goto(base_url + "/lab.html", wait_until="networkidle")
             page.wait_for_timeout(600)
             banner_text = page.locator("#booking-disclaimer-banner").inner_text()
-            if "Hotel Booking Demand" not in banner_text or "BookSim" not in page.title():
-                print("FAIL: Missing BookSim title or persistent banner")
+            if "Hotel Booking Demand" not in banner_text or "Simulator Lab" not in page.title():
+                print("FAIL: Missing Simulator Lab title or persistent banner")
                 return 1
-            print("PASS: Initial load (BookSim title and persistent banner verified)")
+            print("PASS: Simulator Lab load (title and persistent banner verified)")
 
             # Check 2: Every tab loads and renders expected content/charts
             tab_checks = [
@@ -128,7 +136,48 @@ def run_smoke() -> int:
                 print("FAIL: Custom strategy neither returned metrics nor displayed 503 message")
                 return 1
 
-            # Check 5: Console / page errors (allow only 503 status error if dataset is absent)
+            # Check 5: Book flow end to end on a phone viewport
+            body = json.dumps({"name": "Smoke sale", "mode": "virtual_queue", "seats": 12, "gateways": 2,
+                               "pay_mean_s": 0.3, "hold_timeout_s": 30}).encode()
+            req = Request(f"{base_url}/api/live/sales", data=body, method="POST",
+                          headers={"Content-Type": "application/json", "X-Admin-Token": token})
+            sale_id = json.loads(urlopen(req, timeout=10).read())["sale_id"]
+            phone = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+            bp = phone.new_page()
+            bp.on("console", lambda msg: console_errors.append(msg.text) if msg.type == "error" else None)
+            bp.on("pageerror", lambda err: page_errors.append(str(err)))
+            bp.goto(base_url + "/", wait_until="domcontentloaded")
+            bp.locator("#join-btn").wait_for(state="visible", timeout=8000)
+            bp.locator("#nick").fill("Smoke")
+            bp.locator("#join-btn").click()
+            bp.locator("#pay-btn").wait_for(state="visible", timeout=8000)
+            bp.locator("#pay-btn").click()
+            bp.locator(".ticket .bid").wait_for(state="visible", timeout=10000)
+            bid = bp.locator(".ticket .bid").inner_text()
+            if not bid.startswith("BK-" + sale_id):
+                print(f"FAIL: Book flow did not confirm (got {bid!r})")
+                return 1
+            print(f"PASS: Book flow join -> admitted -> pay -> confirmed ({bid})")
+
+            # Check 6: Control Room renders live KPIs and the consistency panel
+            page.goto(base_url + "/control.html", wait_until="domcontentloaded")
+            page.locator("#token").fill(token)
+            page.locator("#token-btn").click()
+            page.wait_for_function("document.querySelectorAll('#kpis .kpi').length >= 12", timeout=8000)
+            page.wait_for_function("document.querySelectorAll('#consistency .inv').length >= 10", timeout=8000)
+            page.wait_for_function("document.getElementById('kpis').innerText.includes('1/12')", timeout=8000)
+            bad = page.locator("#consistency .inv.bad").count()
+            if bad or "admin unlocked" not in page.locator("#auth-state").inner_text():
+                print("FAIL: Control Room consistency panel or admin unlock")
+                return 1
+            print("PASS: Control Room shows the booking live (sold 1/12), consistency counters all 0")
+            page.goto(base_url + f"/analysis.html?sale={sale_id}", wait_until="networkidle")
+            page.wait_for_function("document.querySelectorAll('#audit .inv').length >= 10", timeout=8000)
+            page.goto(base_url + "/compare.html", wait_until="networkidle")
+            page.wait_for_timeout(800)
+            print("PASS: Trace Analysis and Compare pages render")
+
+            # Check 7: Console / page errors (allow only 503 status error if dataset is absent)
             unexpected_console = [
                 e for e in console_errors
                 if dataset_available or "503" not in e

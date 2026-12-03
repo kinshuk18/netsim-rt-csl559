@@ -1,102 +1,104 @@
-# BookSim: Booking Simulator and Trace Analysis
+# Real-Time Booking System
 
-> CSL559 - Computer Systems Design, Sub-theme 5: Booking Simulator and Trace Analysis  
+> CSL559 Computer Systems Design (IIT Bhilai), sub-theme 5: **Booking Simulator and Trace Analysis**
 > Team: Kinshuk Gupta (12341190), Maloth Madhu (12341370), Bhukya Raju (12340520)
 
-## 1. Pitch
+A live, multi-user room-booking system you can use from a phone, driven and validated by **real booking
+traces**. High demand meets limited rooms: requests queue, hold a room, pay through a payment gateway
+with a fixed number of slots, and **a room is confirmed only after a successful payment**. Four
+admission strategies run in the live engine and in a discrete-event simulator (DES) with identical semantics:
 
-BookSim is a trace-driven booking systems simulator focused on reservation intake, queueing behavior, fairness across customer cohorts, and capacity pressure under bursty demand. It uses a real hotel booking dataset for event ordering and outcomes, then layers explicit system-model components for unobserved timing and operational controls.
+| Mode | Sub-theme | Rule |
+|---|---|---|
+| `baseline_race` | baseline | no queue; a request gets a room only if a room and a payment session are free at that instant |
+| `virtual_queue` | ST1 | FIFO virtual queue, at most G concurrent payment sessions |
+| `payment_queue` | ST2 | the first C arrivals enter a payment stage holding a room; G gateway calls at a time |
+| `leaky_bucket` | ST3 | cumulative release `min(C, k*(1+floor(t/dt)))`; FIFO head takes an open slot |
 
-The goal is not to claim perfect production realism. The goal is to create an auditable systems model where each approximation is explicit, testable, and reproducible.
+**What is real:** the Hotel Booking Demand dataset (Antonio, de Almeida & Nunes, *Data in Brief* 22:41–49,
+2019; 119,390 bookings) gives arrivals (per creation day), customer cohorts, room types, prices (median
+ADR) and payment outcomes (`is_canceled == 0` ⇒ pays); plus traces captured from humans using the live
+system. **What is modelled:** payment latency (lognormal) and intra-day arrival spacing (even, as the data
+has no time of day). No synthetic arrivals are used outside `pytest`.
 
-## 2. Architecture and Methodology
-
-![BookSim architecture](docs/architecture.png)
-
-![BookSim methodology](docs/methodology.png)
-
-## 3. Dataset
-
-BookSim is built around the Hotel Booking Demand dataset.
-
-| Dataset | Rows | Source | Citation |
-| :--- | ---: | :--- | :--- |
-| Hotel Booking Demand | 119,390 | Public CSV mirror (TidyTuesday) | Antonio et al. (2019), DOI 10.1016/j.dib.2018.11.126 |
-
-Download command:
+## 60-second quick start
 
 ```bash
-curl -L -o data/raw/booking/hotel_bookings.csv "https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/hotels.csv"
+python -m venv .venv
+.venv/bin/pip install -r requirements.txt          # Windows: .venv\Scripts\pip
+# real data (not in git): put hotel_bookings.csv in data/raw/booking/
+curl -L -o data/raw/booking/hotel_bookings.csv \
+  "https://raw.githubusercontent.com/rfordatascience/tidytuesday/master/data/2020/2020-02-11/hotels.csv"
+.venv/bin/python scripts/ingest_booking.py && .venv/bin/python scripts/compute_capacity.py
+export BOOKING_ADMIN_TOKEN='pick-a-long-random-string'   # optional; else printed to the server log
+.venv/bin/python -m server.live.run --port 3507          # Linux: bash scripts/run_live.sh
 ```
 
-## 4. What Is Real vs. Modelled
+Open `http://<host>:3507/` (Book) and `http://<host>:3507/control.html` (Control Room; paste the admin token).
+The server runs **one uvicorn worker** by design: each sale is an in-process asyncio actor.
 
-- Real (from dataset): booking attributes, arrival dates, stay lengths, cancellation label, customer and channel cohorts.
-- Modelled (in simulator): intra-day event timing, payment duration distribution, seat pool release abstraction, and queue scheduling policy effects.
+| Page | What it is |
+|---|---|
+| `/` Book | phone-first: event card, real room types and prices, live seat map, join → queue position/ETA → held seat with countdown → pay (with a "make this payment fail" demo toggle) → ticket |
+| `/control.html` Control Room | live KPIs, 1 Hz charts, consistency panel (invariant counters that must stay 0), create/stop sales, replay a real surge, CSV export |
+| `/analysis.html` Trace Analysis | per sale: requests, queue length, payment outcomes, allocations, waits by cohort, fairness, gateway utilisation, independent audit |
+| `/compare.html` Compare | same real trace under the 4 modes (live) + DES prediction + validation |
+| `/lab.html` Simulator Lab | the BookSim DES views (shootout, sweeps, sensitivity, fairness, custom strategy) |
 
-## 5. Setup and Local Run
+## Run a sale (humans)
 
-From repository root:
+Control Room → *Create a sale*: choose mode, seats C, gateways G, leak k/Δt, hold TTL (default 60 s), max
+payment attempts (default 3), modelled latency. It becomes the current sale on the Book page immediately.
+
+## Replay a real surge
+
+Control Room → *Replay real surge*, or from a shell (server running):
 
 ```bash
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-
-# Data and precomputation pipeline
-.venv/bin/python scripts/ingest_booking.py
-.venv/bin/python scripts/compute_capacity.py
-.venv/bin/python scripts/precompute_booking.py
-
-# Local demo server
-bash scripts/demo_local.sh
+BOOKING_ADMIN_TOKEN=... python scripts/replay_live.py --base http://127.0.0.1:3507 \
+    --source peak_day --mode virtual_queue --compress-s 150
+BOOKING_ADMIN_TOKEN=... python scripts/run_live_compare.py      # 2 regimes x 4 modes -> results/live/*.json
 ```
 
-Default app URL: http://127.0.0.1:3507
+Each real request becomes an independent async HTTP client (`httpx.AsyncClient`) carrying its real cohort,
+room type and payment outcome. A real day is compressed to `--compress-s` seconds; humans can book at the same time.
 
-## 6. Tests and Smoke Checks
+## Export a trace
+
+- `GET /api/live/sales/{id}/events.csv`: one row per event (append-only log)
+- `GET /api/live/sales/{id}/requests.csv`: one row per request (arrival, admit, attempts, outcome, seat, tiers, waits, cohort)
+- `python scripts/export_capture.py --base http://127.0.0.1:3507 --sale <id>`: anonymised capture into
+  `data/captured/` (replayable with `--source captured:data/captured/<id>_requests_anon.csv`)
+
+## Tests
 
 ```bash
-.venv/bin/pytest -q
-.venv/bin/python scripts/smoke_ui.py
+.venv/bin/python -m pytest -q          # includes 500-client concurrency invariants per mode and DES == live equivalence
+.venv/bin/python scripts/smoke_ui.py   # Playwright: Book flow end to end, Control Room, analysis pages, Simulator Lab
 ```
 
-## 7. Live Deployment Access
+On Windows, `tests/test_booking_api.py::test_custom_valid_code_runs_without_fallback` is skipped (the
+custom-strategy sandbox relies on POSIX fork + rlimits).
 
-- Campus network URL: http://10.1.75.40:3507
-- SSH tunnel fallback:
+## Deploy (course server)
 
 ```bash
-ssh -N -f -L 3607:localhost:3507 -p 2507 student@10.1.75.40
+export BOOKING_ADMIN_TOKEN='...'; bash scripts/deploy_sys1.sh     # ssh -p 2507 student@10.1.75.40
 ```
 
-Then open: http://localhost:3607
+Copies code + dataset, ingests on the server, starts one worker. See the script header for port mapping.
 
-## 8. Repository Layout
+## Layout
 
-- `engine/` core simulator engine, booking model, policies, sweep tooling
-- `server/` API and UI serving layer
-- `scripts/` ingestion, capacity estimation, precompute, smoke checks, utility runners
-- `data/raw/booking/` raw booking CSV input
-- `data/processed/` processed artifacts used by the simulator
-- `results/booking/` generated run outputs and headline summaries
-- `tests/` unit and integration test coverage
-- `docs/` report-supporting documentation
+- `server/live/`: live engine (`core.py` state machine, `actor.py` asyncio actor, `store.py` SQLite WAL, `api.py`, `analysis.py`, `virtual.py`)
+- `engine/booking/`: the DES (strategies, sweeps, trace analysis)
+- `scripts/`: ingest, replay, compare, export, deploy, smoke test
+- `results/live/`: live compare/validation results; `results/booking/`: DES results
+- `docs/`: architecture/methodology diagrams, `VIVA_QA.md`, `DEMO_SCRIPT.md`, `BUILD_LOG.md`
+- `report/`: ACM report (`main.tex`)
 
-Headline outputs are tracked in `results/booking/headline_booking.json`.
+## Honest limitations
 
-## 9. Honest Limitations
-
-- Intra-day booking timing is unobserved in the source data.
-- Cancellation is used as a booking-completion proxy.
-- Capacity is inferred from observed peak occupancy, not true inventory disclosure.
-- Seat pool is stylized for controlled experiments.
-- Payment duration is a model parameter, not directly logged by the source trace.
-- Fairness is measured by cohort because user IDs are removed.
-
-## 10. Team
-
-| Name | Roll Number |
-| :--- | :--- |
-| Kinshuk Gupta | 12341190 |
-| Maloth Madhu | 12341370 |
-| Bhukya Raju | 12340520 |
+Payment latency is modelled, not measured. Intra-day arrival times are unobserved (evenly spaced).
+Cancellation is used as a proxy for non-payment. Capacity is inferred from peak occupancy. One process
+holds the live state (scale-out needs a shared store and sticky routing per sale; see the report).
