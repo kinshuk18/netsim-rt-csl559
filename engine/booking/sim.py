@@ -116,13 +116,25 @@ def compute_metrics(result: BookingSimResult) -> dict[str, Any]:
     counts = {name: 0 for name in TERMINAL_OUTCOMES}
     cohort_total: dict[str, int] = {}
     cohort_confirmed: dict[str, int] = {}
+    repeated_total: dict[str, int] = {}
+    repeated_confirmed: dict[str, int] = {}
+    paying_demand_s = 0
+    rejected_sold_out_delays: list[float] = []
 
     for rec in records:
         counts[rec.outcome] += 1
+        if rec.is_canceled == 0:
+            paying_demand_s += 1
+        if rec.outcome == "rejected_sold_out":
+            rejected_sold_out_delays.append(max(0.0, float(rec.t_end - rec.t_arrive)))
+
         cohort = rec.customer_type
         cohort_total[cohort] = cohort_total.get(cohort, 0) + 1
+        rep_key = str(int(rec.is_repeated_guest))
+        repeated_total[rep_key] = repeated_total.get(rep_key, 0) + 1
         if rec.outcome == "confirmed":
             cohort_confirmed[cohort] = cohort_confirmed.get(cohort, 0) + 1
+            repeated_confirmed[rep_key] = repeated_confirmed.get(rep_key, 0) + 1
 
     confirmed = counts["confirmed"]
     pay_failed = counts["pay_failed"]
@@ -140,9 +152,22 @@ def compute_metrics(result: BookingSimResult) -> dict[str, Any]:
         p50 = p95 = p99 = 0.0
         success_rate = pay_fail_rate = reject_rate = timeout_rate = 0.0
 
+    if rejected_sold_out_delays:
+        rej_arr = np.asarray(rejected_sold_out_delays, dtype=np.float64)
+        rej_dec_mean: Optional[float] = float(np.mean(rej_arr))
+        rej_dec_p95: Optional[float] = float(np.percentile(rej_arr, 95.0))
+    else:
+        rej_dec_mean = None
+        rej_dec_p95 = None
+
     cohort_success = {
         cohort: (cohort_confirmed.get(cohort, 0) / n)
         for cohort, n in sorted(cohort_total.items())
+        if n > 0
+    }
+    cohort_repeated_success = {
+        rep: (repeated_confirmed.get(rep, 0) / n)
+        for rep, n in sorted(repeated_total.items())
         if n > 0
     }
     if cohort_success:
@@ -153,9 +178,14 @@ def compute_metrics(result: BookingSimResult) -> dict[str, Any]:
     else:
         jain = 1.0
 
+    fill_denom = min(seats_c, paying_demand_s)
+    fill_ratio = float(confirmed / fill_denom) if fill_denom > 0 else 0.0
+    time_to_fill_s = result.sell_out_time_s if (seats_c > 0 and confirmed == seats_c) else None
+
     metrics: dict[str, Any] = {
         "strategy": result.config.strategy,
         "demand_R": total_r,
+        "paying_demand_S": paying_demand_s,
         "seats_C": seats_c,
         "R_over_C": (total_r / seats_c) if seats_c > 0 else 0.0,
         "confirmed": confirmed,
@@ -164,19 +194,31 @@ def compute_metrics(result: BookingSimResult) -> dict[str, Any]:
         "rejected_sold_out": counts["rejected_sold_out"],
         "timed_out": timed_out,
         "success_rate": float(success_rate),
+        "fill_ratio": fill_ratio,
         "sell_out_time_s": result.sell_out_time_s,
+        "time_to_fill_s": time_to_fill_s,
+        "time_to_first_confirm_s": result.time_to_first_confirm_s,
         "wait_s": {
             "p50": p50,
             "p95": p95,
             "p99": p99,
         },
         "max_queue": int(result.max_queue),
+        "queue_len_mean": float(result.queue_len_mean),
+        "queue_len_series": list(result.queue_len_series),
+        "max_concurrent_payments": int(result.max_concurrent_payments),
+        "max_payment_sessions": int(result.max_payment_sessions),
         "pay_fail_rate": float(pay_fail_rate),
         "reject_rate": float(reject_rate),
         "timeout_rate": float(timeout_rate),
+        "time_to_decision_rejected_s": {
+            "mean": rej_dec_mean,
+            "p95": rej_dec_p95,
+        },
         "seat_utilization": float(confirmed / seats_c) if seats_c > 0 else 0.0,
         "jain_customer_type_success": float(jain),
         "cohort_success_by_customer_type": cohort_success,
+        "cohort_success_by_is_repeated_guest": cohort_repeated_success,
     }
     if result.custom_status is not None:
         metrics["custom_status"] = result.custom_status
@@ -203,6 +245,8 @@ def simulate_booking(
             max_occupied_seats=0,
             t_first_arrive=0.0,
             t_last_end=0.0,
+            queue_len_mean=0.0,
+            queue_len_series=[0.0] * 100,
         )
         empty_res.metrics = compute_metrics(empty_res)
         return empty_res
@@ -265,6 +309,10 @@ def simulate_booking(
     leak_scheduled = False
     leak_invariant_ok = True
 
+    prev_q_t = t_first_arrive
+    prev_q_len = 0
+    q_segments: list[tuple[float, float, int]] = []
+
     def check_leak_invariant(now: float) -> None:
         nonlocal leak_invariant_ok
         if strategy != "leaky_bucket":
@@ -290,16 +338,19 @@ def simulate_booking(
         assert 0 <= occ <= seats, f"Invariant violated: confirmed+held={occ}, seats={seats}"
         check_leak_invariant(now)
 
-    def record_queue_len() -> None:
-        nonlocal max_queue
+    def current_queue_len() -> int:
         if strategy == "payment_queue":
-            q_len = len(pay_queue) + len(fifo_queue)
-        elif strategy == "custom":
-            q_len = len(custom_queue)
-        elif strategy in ("virtual_queue", "leaky_bucket"):
-            q_len = len(fifo_queue)
-        else:
-            q_len = 0
+            return len(pay_queue) + len(fifo_queue)
+        if strategy == "custom":
+            return len(custom_queue)
+        if strategy in ("virtual_queue", "leaky_bucket"):
+            return len(fifo_queue)
+        return 0
+
+    def record_queue_len() -> None:
+        nonlocal max_queue, prev_q_len
+        q_len = current_queue_len()
+        prev_q_len = q_len
         if q_len > max_queue:
             max_queue = q_len
 
@@ -449,6 +500,9 @@ def simulate_booking(
 
     while heap:
         now, _prio, _seq, ev_type, payload = heapq.heappop(heap)
+        if now > prev_q_t:
+            q_segments.append((prev_q_t, now, prev_q_len))
+            prev_q_t = now
 
         if ev_type == "ARRIVE":
             idx = payload
@@ -586,6 +640,33 @@ def simulate_booking(
     time_to_first_confirm_s = (
         float(t_first_confirm - t_first_arrive) if t_first_confirm is not None else None
     )
+    if t_last_end > prev_q_t:
+        q_segments.append((prev_q_t, t_last_end, prev_q_len))
+
+    span = max(0.0, t_last_end - t_first_arrive)
+    if span > 0.0 and q_segments:
+        q_area = sum(
+            q_val * (min(seg_end, t_last_end) - seg_start)
+            for seg_start, seg_end, q_val in q_segments
+            if seg_start < t_last_end
+        )
+        queue_len_mean = float(q_area / span)
+        sample_ts = np.linspace(t_first_arrive, t_last_end, 100)
+        queue_len_series: list[float] = []
+        seg_idx = 0
+        n_segs = len(q_segments)
+        for ts in sample_ts:
+            t_val = float(ts)
+            while seg_idx + 1 < n_segs and q_segments[seg_idx][1] <= t_val:
+                seg_idx += 1
+            if t_val >= t_last_end:
+                queue_len_series.append(float(prev_q_len))
+            else:
+                queue_len_series.append(float(q_segments[seg_idx][2]))
+    else:
+        queue_len_mean = 0.0
+        queue_len_series = [0.0] * 100
+
     result = BookingSimResult(
         config=config,
         records=records,
@@ -602,6 +683,8 @@ def simulate_booking(
         released_seats=released_seats,
         leak_invariant_ok=leak_invariant_ok,
         time_to_first_confirm_s=time_to_first_confirm_s,
+        queue_len_mean=queue_len_mean,
+        queue_len_series=queue_len_series,
         custom_status=custom_status,
         custom_error=custom_error,
     )
