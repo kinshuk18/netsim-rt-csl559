@@ -18,11 +18,27 @@
   async function loadList(pref) {
     const d = await RT.api("/api/live/sales");
     const sel = $("sale-select");
+    const when = (s) => {
+      const t = s.started_wall || s.created_wall;
+      return t ? new Date(t * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) : "not started";
+    };
     sel.innerHTML = d.sales.map((s) =>
-      `<option value="${s.sale_id}">${s.sale_id} · ${RT.esc(s.name)} · ${s.mode} · ${s.status}</option>`).join("");
-    const want = pref || d.current || (d.sales[0] && d.sales[0].sale_id);
+      `<option value="${s.sale_id}">${RT.esc(s.name)} · ${RT.MODE_LABEL[s.mode] || s.mode} · ${when(s)} (${s.sale_id})</option>`).join("");
+    const want = pref || (d.sales[0] && d.sales[0].sale_id);   // list is newest first
     if (want) sel.value = want;
     return sel.value;
+  }
+
+  /* Explicit empty state in every figure panel (msg = null restores the charts). */
+  function setEmpty(msg) {
+    document.querySelectorAll("figure.fig").forEach((fig) => {
+      let p = fig.querySelector(".fig-empty");
+      if (!p) { p = document.createElement("p"); p.className = "state-msg fig-empty"; fig.querySelector("h3").after(p); }
+      p.textContent = msg || "";
+      p.classList.toggle("hidden", !msg);
+      fig.querySelectorAll(".chart, .scroll-x").forEach((c) => c.classList.toggle("hidden", !!msg));
+    });
+    if (!msg) window.dispatchEvent(new Event("resize"));
   }
 
   async function show(saleId) {
@@ -50,7 +66,12 @@
     }).join("");
     document.querySelectorAll(".src-cap").forEach((el) => { el.textContent = `Source: event log of sale ${saleId} (${a.source}).`; });
     $("load-state").classList.toggle("hidden", !!a.n_requests);
-    if (!a.n_requests) { $("load-state").className = "state-msg"; $("load-state").textContent = "This sale has no requests yet, so there is nothing to plot."; return; }
+    if (!a.n_requests) {
+      $("load-state").className = "state-msg"; $("load-state").textContent = "This sale has no requests yet, so there is nothing to plot.";
+      setEmpty("No requests in this sale yet, so there is nothing to plot.");
+      return;
+    }
+    setEmpty(null);
 
     const rq = a.requests_over_time;
     RT.chart("ch-req", Object.assign(base(), {
@@ -109,7 +130,14 @@
     let id = null;
     try { id = await loadList(pref); } catch (e) { fail(e); return; }
     $("sale-select").onchange = (e) => { $("load-state").className = "state-msg"; $("load-state").textContent = "Loading..."; show(e.target.value).catch(fail); };
-    if (!id) { $("load-state").textContent = "No sales yet. Create one in the Control Room or run a replay."; return; }
+    if (!id) {
+      $("load-state").textContent = "No sales yet. Create one in the Control Room or run a replay.";
+      $("kpis").innerHTML = '<p class="state-msg">No sale to summarise yet.</p>';
+      $("audit").innerHTML = '<tr><td colspan="3" class="muted">No sale to audit yet.</td></tr>';
+      $("dl-events").classList.add("hidden"); $("dl-requests").classList.add("hidden");
+      setEmpty("No sale yet. Start a demo sale or a replay in the Control Room, then come back here.");
+      return;
+    }
     $("load-state").textContent = "Loading the analysis...";
     show(id).catch(fail);
   });
