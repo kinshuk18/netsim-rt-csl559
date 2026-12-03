@@ -171,6 +171,11 @@ def generate_fig_fairness(shootout: dict) -> None:
     plt.close(fig)
 
 
+def _tt(name: str) -> str:
+    """Strategy name for a LaTeX table: underscores escaped, typewriter font."""
+    return r"\texttt{" + name.replace("_", r"\_") + "}"
+
+
 def _write_table(path: Path, header: str, rows: list[str], footer: str) -> None:
     with path.open("w", encoding="utf-8") as handle:
         handle.write(header)
@@ -191,17 +196,17 @@ def generate_table_headline(headline: dict) -> None:
             f"C={default_cfg['C']}, G={default_cfg['G']} \\\\" 
         ),
         (
-            f"Burstiness & PMR={float(burst['pmr_day']):.4f}, max/day={int(burst['max_per_day'])}, "
-            f"mean/day={float(burst['mean_per_day']):.4f} \\\\" 
+            f"Burstiness & PMR={float(burst['pmr_day']):.3f}, max/day={int(burst['max_per_day'])}, "
+            f"mean/day={float(burst['mean_per_day']):.3f} \\\\"
         ),
     ]
 
     for strategy, marks in headline["detections"].items():
         inflection = marks["inflection"].get("rho")
         breaking = marks["breaking"].get("rho")
-        inf_txt = "NA" if inflection is None else f"{float(inflection):.6g}"
-        brk_txt = "NA" if breaking is None else f"{float(breaking):.6g}"
-        rows.append("{} & inflection={}, breaking={} \\\\".format(strategy.replace("_", r"\_"), inf_txt, brk_txt))
+        inf_txt = "NA" if inflection is None else f"{float(inflection):.3f}"
+        brk_txt = "NA" if breaking is None else f"{float(breaking):.3f}"
+        rows.append("{} & inflection={}, breaking={} \\\\".format(_tt(strategy), inf_txt, brk_txt))
 
     header = """\\small
 \\begin{tabular}{ll}
@@ -221,8 +226,8 @@ def generate_table_shootout(headline: dict, shootout: dict, sensitivity: dict) -
     rows = []
     for name, metrics in strategies.items():
         rows.append(
-            "{} & {:.6g} & {:.6g} & {:.6g} & {:.6g} & {:.6g} \\\\".format(
-                name,
+            "{} & {:.3f} & {:.3f} & {:.3f} & {:.3f} & {:.3f} \\\\".format(
+                _tt(name),
                 float(metrics["wait_s"]["p99"]) / mean_pay_s,
                 float(metrics["fill_ratio"]),
                 float(metrics["eligible_reject_rate"]),
@@ -264,7 +269,7 @@ def generate_table_closedform(headline: dict, shootout: dict) -> None:
         sim_wait, pk_wait = run_helper(rho=rho, pay_mean_s=pay_mean_s, pay_cv=pay_cv, seed=42 + idx)
         rel_err = abs(sim_wait - pk_wait) / pk_wait
         rows.append(
-            "{:.6g} & {:.6g} & {:.6g} & {:.6g} \\\\".format(
+            "{:.3f} & {:.3f} & {:.3f} & {:.3f} \\\\".format(
                 rho,
                 float(sim_wait) / pay_mean_s,
                 float(pk_wait) / pay_mean_s,
