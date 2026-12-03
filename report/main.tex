@@ -285,42 +285,66 @@ and the reasons for the final choices.
 %% =====================================================================
 \section{Results and Evaluation}
 \label{sec:results}
-\textit{[MUST BE INCLUDED]}
-Present representative results from the project or study. Use
-appropriate examples, tables, figures, charts, measurements, or
-observations. Explain what the results demonstrate and how they
-relate to the objectives and requirements. Where possible, compare
-the results with a baseline, expected outcome, ground truth, or
-published reference.
+\textbf{Trace analysis.} Figure~\ref{fig:trace} summarises the trace. Booking creation is extremely bursty: the peak day has 33.2$\times$ the mean daily requests at the city hotel (2,509 versus 75.6) and 14.5$\times$ at the resort (380 versus 26.2). Cancellation is 41.7\% and 27.8\%, but strongly depends on deposit type: 99.8\% (city) and 96.0\% (resort) of non-refundable bookings are cancelled, against 30.5\% and 24.7\% for bookings without deposit; repeat guests cancel less (21.7\% versus 42.3\% at the city hotel). A waiting list affects 4.3\% of city bookings (median positive wait 50 days) and 0.6\% of resort bookings (75 days). A different room than reserved is assigned to 9.1\% and 19.3\% of bookings. Daily occupancy relative to the capacity proxy has median 0.60 and 95th percentile 0.69 at the city hotel (0.60 and 0.64 at the resort).
+\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_trace.pdf}
+\caption{Real trace analysis: requests per week, lead time, cancellation by deposit and customer type, waiting-list days and occupancy (generated from \texttt{results/booking/trace\_series.json}).}\label{fig:trace}\end{figure}
 
-\begin{figure}[h]
+\textbf{Default scenario.} The seven creation days of the default window are very uneven: 306, 112, 528, 116, 0, 1 and 733 requests, so the daily peak is 2.86 times the window mean. Because requests of one day are spread evenly in time, intra-day bursts are smoothed, and the real overload is, if anything, stronger.
+
+\textbf{Strategy comparison.} Table~\ref{tab:shootout} and Figure~\ref{fig:shootout} compare the strategies at $\rho\in\{0.3,0.7,1,2,5\}$. At $\rho=0.3$ all strategies fill the pool at the same time (arrival-limited). At $\rho=0.7$ the unmanaged race already rejects 23.2\% of eligible requests and needs 284.8 time units to fill the pool, against 139.4 for the virtual queue; at $\rho=1$ it rejects 45.3\%. At $\rho=2$ it rejects 66.2\% and never fills the pool (fill ratio 0.67); at $\rho=5$ it rejects 85.4\% and fills 29\%. The virtual queue, payment queue and custom strategy (an FCFS rule) always sell out and reject no eligible request, but queue: $p_{99}$ waiting time is 13.4, 23.5, 54.8 and 81.2 time units at $\rho=0.7,1,2,5$. The leaky bucket also always sells out, but its fill time is fixed by its release schedule (145.6 at every $\rho\ge0.7$), which is 4\% slower than the virtual queue at $\rho=0.7$ and 30--47\% slower at $\rho\ge1$; its $p_{99}$ waiting time is 1.5--2.4 times higher (19.6, 57.2, 101.4, 127.9) and its peak queue at $\rho=2$ is 1,141 against 556.
+\begin{table}[htbp]
+  \caption{Strategy shootout at five offered loads (default scenario).}
+  \label{tab:shootout}
   \centering
-  % \includegraphics[width=\linewidth]{results-figure}
-  \caption{Representative results or evaluation output.}
-  \label{fig:results}
-  \Description{Replace with an accurate description of the results
-    figure for accessibility.}
-\end{figure}
+  \input{tables/table_shootout}
+\end{table}
+\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_shootout.pdf}
+\caption{Strategy shootout at five offered loads (default scenario).}\label{fig:shootout}\end{figure}
+
+\textbf{Surge sweep.} Figure~\ref{fig:sweep} and Table~\ref{tab:headline} give the detected points. For the unmanaged race the breaking point is $\rho=0.50$ (more than 5\% of eligible requests rejected); it has no queue, so knee and inflection of waiting time are undefined. For the virtual queue, payment queue and custom strategy the inflection is at $\rho=0.63$ and the breaking point at $\rho=0.80$; for the leaky bucket both are at 0.80. With a grid step of 1.26, the breaking point lies in $(0.63,0.80]$. No queue-based strategy has an interior knee: once the pool sells out the waiting queue is dropped, the $p_{99}$ curve saturates, and Kneedle returns a grid boundary, which we report as undefined rather than as a knee. The breaking loads are below one because the trace is bursty: the mean offered load understates the peak by the factor 2.86 measured above.
+\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_sweep.pdf}
+\caption{Surge sweep: $p_{99}$ waiting time, eligible-reject rate and fill ratio against offered load, with inflection and breaking points.}\label{fig:sweep}\end{figure}
+\begin{table}[htbp]
+  \caption{Headline surge-sweep detections by strategy in the default setup.}
+  \label{tab:headline}
+  \centering
+  \input{tables/table_headline}
+\end{table}
+
+\textbf{Sensitivity.} Without a session deadline the virtual and payment queues are identical on every metric. If payment sessions expire after 20, 10 or 5 mean payment times (at $\rho=2$), the payment queue times out 456, 1,149 and 1,445 sessions and its fill ratio falls from 1.0 to 1.0, 0.72 and 0.42, while the virtual queue stays at 1.0 with no timeouts. This follows from our definition that a session's deadline includes waiting for a gateway. Doubling or halving the leaky-bucket release rate (four values from 12 to 92 seats per release) does not change fill in the tested range. In the other four high-demand windows, which fail the cancellation rule (cancellation 62--93\%), the unmanaged race fills 20--73\% of the pool while all queue-based strategies fill it entirely; for example in the window 741--747 the leaky bucket needs 140.6 time units against 79.1 for the virtual queue (Figure~\ref{fig:sensitivity}).
+\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_sensitivity.pdf}
+\caption{Sensitivity to the payment-session deadline, the leaky-bucket release size and the choice of window.}\label{fig:sensitivity}\end{figure}
+
+\textbf{Fairness.} Jain's index over per-customer-type success is 0.358 for all queue-based strategies and between 0.358 and 0.450 for the unmanaged race (Figure~\ref{fig:fairness}). The index is dominated by cohort composition, because cohorts differ strongly in cancellation behaviour, and barely moves with the strategy; we therefore make no claim that any strategy is fairer for a user.
+\begin{figure}[htbp]\centering\includegraphics[width=0.95\linewidth]{figures/fig_fairness.pdf}
+\caption{Success by customer cohort and Jain's index per strategy.}\label{fig:fairness}\end{figure}
+
+\textbf{Closed-form check.} Table~\ref{tab:closedform} compares simulated and Pollaczek--Khinchine mean waiting times for an M/G/1 queue: the simulator is within 1.6\% at $\rho=0.7$ and 2.3\% at $\rho=0.5$. This validates the queueing core, not the strategy logic, which the invariant tests cover.
+\begin{table}[htbp]
+  \caption{Closed-form check against Pollaczek--Khinchine mean waiting time for M/G/1.}
+  \label{tab:closedform}
+  \centering
+  \input{tables/table_closedform}
+\end{table}
 
 \subsection{Performance}
-\textit{[MUST BE INCLUDED WHEN APPLICABLE]}
-Report relevant performance and evaluation measures. Depending on
-the project, these may include response or execution times, accuracy,
-resource usage, throughput, reliability, scalability, or user feedback.
-Describe the test setup, workload, measurement procedure, and results.
-If performance testing was not relevant or was not conducted, state
-that clearly.
+A single default-scenario simulation takes PERF_SIM_MS ms across the five strategies, and the 24-point sweep of one strategy takes PERF_SWEEP_S s on the development laptop, so the whole result set can be regenerated in minutes.
 
 %% =====================================================================
 \section{Discussion and Limitations}
 \label{sec:discussion}
-\textit{[FILL IN]}
-Interpret the results and reflect on what worked well and what did
-not. Discuss technical, methodological, operational, or data-quality
-limitations, simplifying assumptions, unexpected outcomes, and
-constraints. Explain how these factors affect the reliability,
-accuracy, or generalizability of the results. Identify practical
-improvements and possible future work.
+\textbf{What the results show.} Under surge, admission through a queue converts rejections into waiting: the unmanaged race fails users and leaves seats unsold, whereas queue-based strategies sell out at every tested load but make users wait. The leaky bucket's release schedule bounds its fill time, so in our model it costs waiting time and queue length without a user-facing benefit; its intended benefit, smoothing the load seen by downstream systems, is not measured here. The virtual and payment queues differ only in seat-reservation semantics, which matters only when sessions expire. Breaking points below $\rho=1$ are explained by the burstiness of real booking arrivals.
+
+\textbf{Limitations.}
+\begin{itemize}
+\item \emph{Timing:} the trace has day resolution; intra-day spacing is assumed even, and time is compressed.
+\item \emph{Payment outcome:} cancellation is a proxy for payment non-completion, and the non-refundable group (99.8\% cancelled) makes it a poor proxy for payment failure; the cancellation-rate rule avoids such windows in the headline.
+\item \emph{Seats:} the seat pool follows from the scarcity rule ($C=446$ against a capacity proxy of 217 for room A) and is not hotel inventory.
+\item \emph{Payment duration} is a log-normal model parameter; its coefficient of variation and the gateway count were not varied.
+\item \emph{Users:} identifiers are removed, so fairness is measured per cohort only.
+\item \emph{Scope of evidence:} the headline is one hotel, one room type and one window; five windows are used for sensitivity only. The closed-form check uses one server, and there is no validation against a live booking system.
+\item \emph{Data source:} no IIT Bhilai register or survey data was collected.
+\end{itemize}
 
 %% =====================================================================
 \section{AI Tool Usage Declaration}
