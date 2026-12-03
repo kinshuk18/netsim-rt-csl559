@@ -165,29 +165,17 @@ def select_peak_window(df: pd.DataFrame, window_days: int) -> tuple[int, int]:
     return best_start, best_start + window_days - 1
 
 
-def run_cli(
+def _load_window_slice(
     *,
-    strategy: str,
     hotel: str,
     room_type: str,
-    window_days: int = 7,
-    scarcity: float = 2.0,
-    kappa: float = 2000.0,
-    gateways: int = 8,
-    pay_mean_s: float = 1.0,
-    pay_cv: float = 0.5,
-    leak_k: Optional[int] = None,
-    leak_dt_s: Optional[float] = None,
-    hold_timeout_s: Optional[float] = 30.0,
-    pay_slots: Optional[int] = None,
-    pay_deadline_s: Optional[float] = None,
-    seed: int = 42,
-    window_start_day: Optional[int] = None,
-    requests_path: Path = DEFAULT_REQUESTS,
-    capacity_path: Path = DEFAULT_CAPACITY,
-    custom_code: Optional[str] = None,
-) -> tuple[int, int, float, dict[str, Any]]:
-    """Load the trace slice, run the booking DES, and return summary counts and metrics."""
+    window_days: int,
+    scarcity: float,
+    window_start_day: Optional[int],
+    requests_path: Path,
+    capacity_path: Path,
+) -> tuple[pd.DataFrame, int, int, int, int, int, dict[str, Any]]:
+    """Load parquet & capacity and return the selected window slice and metadata."""
     if scarcity <= 0.0:
         raise ValueError(f"scarcity must be > 0, got {scarcity}")
     df = pd.read_parquet(requests_path)
@@ -224,6 +212,35 @@ def run_cli(
     win_df = sub[(sub["created_day"] >= start_day) & (sub["created_day"] <= end_day)]
     paying_demand_s = int((win_df["is_canceled"] == 0).sum())
     seats = int(math.ceil(paying_demand_s / scarcity)) if paying_demand_s > 0 else 0
+    return win_df, start_day, end_day, paying_demand_s, seats, capacity_proxy, win_info
+
+
+def _run_on_slice(
+    *,
+    win_df: pd.DataFrame,
+    strategy: str,
+    hotel: str,
+    room_type: str,
+    window_days: int,
+    scarcity: float,
+    start_day: int,
+    end_day: int,
+    paying_demand_s: int,
+    seats: int,
+    capacity_proxy: int,
+    win_info: dict[str, Any],
+    kappa: float,
+    gateways: int,
+    pay_mean_s: float,
+    pay_cv: float,
+    leak_k: Optional[int],
+    leak_dt_s: Optional[float],
+    hold_timeout_s: Optional[float],
+    pay_slots: Optional[int],
+    pay_deadline_s: Optional[float],
+    seed: int,
+    custom_code: Optional[str],
+) -> tuple[int, int, float, dict[str, Any]]:
     window_seconds = (window_days * 86400.0) / float(kappa)
     eff_leak_dt_s = (window_seconds / 40.0) if leak_dt_s is None else float(leak_dt_s)
     cfg = BookingConfig(
@@ -263,6 +280,133 @@ def run_cli(
     return demand_r, seats, r_over_c, metrics
 
 
+def run_cli(
+    *,
+    strategy: str,
+    hotel: str,
+    room_type: str,
+    window_days: int = 7,
+    scarcity: float = 2.0,
+    kappa: float = 2000.0,
+    gateways: int = 8,
+    pay_mean_s: float = 1.0,
+    pay_cv: float = 0.5,
+    leak_k: Optional[int] = None,
+    leak_dt_s: Optional[float] = None,
+    hold_timeout_s: Optional[float] = 30.0,
+    pay_slots: Optional[int] = None,
+    pay_deadline_s: Optional[float] = None,
+    seed: int = 42,
+    window_start_day: Optional[int] = None,
+    requests_path: Path = DEFAULT_REQUESTS,
+    capacity_path: Path = DEFAULT_CAPACITY,
+    custom_code: Optional[str] = None,
+) -> tuple[int, int, float, dict[str, Any]]:
+    """Load the trace slice, run the booking DES, and return summary counts and metrics."""
+    win_df, start_day, end_day, paying_demand_s, seats, capacity_proxy, win_info = (
+        _load_window_slice(
+            hotel=hotel,
+            room_type=room_type,
+            window_days=window_days,
+            scarcity=scarcity,
+            window_start_day=window_start_day,
+            requests_path=requests_path,
+            capacity_path=capacity_path,
+        )
+    )
+    return _run_on_slice(
+        win_df=win_df,
+        strategy=strategy,
+        hotel=hotel,
+        room_type=room_type,
+        window_days=window_days,
+        scarcity=scarcity,
+        start_day=start_day,
+        end_day=end_day,
+        paying_demand_s=paying_demand_s,
+        seats=seats,
+        capacity_proxy=capacity_proxy,
+        win_info=win_info,
+        kappa=kappa,
+        gateways=gateways,
+        pay_mean_s=pay_mean_s,
+        pay_cv=pay_cv,
+        leak_k=leak_k,
+        leak_dt_s=leak_dt_s,
+        hold_timeout_s=hold_timeout_s,
+        pay_slots=pay_slots,
+        pay_deadline_s=pay_deadline_s,
+        seed=seed,
+        custom_code=custom_code,
+    )
+
+
+def run_compare(
+    *,
+    hotel: str = "City Hotel",
+    room_type: str = "A",
+    window_days: int = 7,
+    scarcity: float = 2.0,
+    kappa: float = 2000.0,
+    gateways: int = 8,
+    pay_mean_s: float = 1.0,
+    pay_cv: float = 0.5,
+    leak_k: Optional[int] = None,
+    leak_dt_s: Optional[float] = None,
+    hold_timeout_s: Optional[float] = 30.0,
+    pay_slots: Optional[int] = None,
+    pay_deadline_s: Optional[float] = None,
+    seed: int = 42,
+    window_start_day: Optional[int] = None,
+    requests_path: Path = DEFAULT_REQUESTS,
+    capacity_path: Path = DEFAULT_CAPACITY,
+    custom_code: Optional[str] = None,
+) -> tuple[int, int, float, list[dict[str, Any]]]:
+    """Run all 5 booking strategies on the same window slice."""
+    win_df, start_day, end_day, paying_demand_s, seats, capacity_proxy, win_info = (
+        _load_window_slice(
+            hotel=hotel,
+            room_type=room_type,
+            window_days=window_days,
+            scarcity=scarcity,
+            window_start_day=window_start_day,
+            requests_path=requests_path,
+            capacity_path=capacity_path,
+        )
+    )
+    results: list[dict[str, Any]] = []
+    demand_r = 0
+    r_over_c = 0.0
+    for strat in STRATEGIES:
+        demand_r, seats, r_over_c, metrics = _run_on_slice(
+            win_df=win_df,
+            strategy=strat,
+            hotel=hotel,
+            room_type=room_type,
+            window_days=window_days,
+            scarcity=scarcity,
+            start_day=start_day,
+            end_day=end_day,
+            paying_demand_s=paying_demand_s,
+            seats=seats,
+            capacity_proxy=capacity_proxy,
+            win_info=win_info,
+            kappa=kappa,
+            gateways=gateways,
+            pay_mean_s=pay_mean_s,
+            pay_cv=pay_cv,
+            leak_k=leak_k,
+            leak_dt_s=leak_dt_s,
+            hold_timeout_s=hold_timeout_s,
+            pay_slots=pay_slots,
+            pay_deadline_s=pay_deadline_s,
+            seed=seed,
+            custom_code=custom_code if strat == "custom" else None,
+        )
+        results.append(metrics)
+    return demand_r, seats, r_over_c, results
+
+
 def print_window_report(metrics: dict[str, Any]) -> None:
     """Print top-5 creation windows and qualification status for 741..747."""
     hotel = metrics["hotel"]
@@ -292,11 +436,43 @@ def print_window_report(metrics: dict[str, Any]) -> None:
     )
 
 
+def _fmt_opt(val: Optional[float], fmt: str = ".2f") -> str:
+    return "-" if val is None else format(val, fmt)
+
+
+def print_compare_table(rows: list[dict[str, Any]]) -> None:
+    """Print one comparison table across all strategies."""
+    header = (
+        f"{'strategy':<14} {'succ':>6} {'fill':>6} {'ttf_s':>8} "
+        f"{'p50':>7} {'p95':>7} {'p99':>7} "
+        f"{'max_q':>6} {'max_pay':>7} {'rej':>6} {'tout':>6} {'rej_dec':>8} {'jain':>6}"
+    )
+    print(header)
+    print("-" * len(header))
+    for m in rows:
+        w = m["wait_s"]
+        rej_mean = m["time_to_decision_rejected_s"]["mean"]
+        print(
+            f"{m['strategy']:<14} "
+            f"{m['success_rate']:>6.4f} "
+            f"{m['fill_ratio']:>6.4f} "
+            f"{_fmt_opt(m['time_to_fill_s'], '.2f'):>8} "
+            f"{w['p50']:>7.3f} {w['p95']:>7.3f} {w['p99']:>7.3f} "
+            f"{m['max_queue']:>6d} "
+            f"{m['max_concurrent_payments']:>7d} "
+            f"{m['reject_rate']:>6.4f} "
+            f"{m['timeout_rate']:>6.4f} "
+            f"{_fmt_opt(rej_mean, '.2f'):>8} "
+            f"{m['jain_customer_type_success']:>6.4f}"
+        )
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Run booking DES strategy on a hotel room-type demand window."
     )
-    parser.add_argument("--strategy", required=True, choices=list(STRATEGIES))
+    parser.add_argument("--strategy", default=None, choices=list(STRATEGIES))
+    parser.add_argument("--compare", action="store_true")
     parser.add_argument("--hotel", default="City Hotel")
     parser.add_argument("--room-type", default="A")
     parser.add_argument("--window-days", type=int, default=7)
@@ -317,11 +493,45 @@ def main() -> None:
     parser.add_argument("--custom-file", type=Path, default=None)
     args = parser.parse_args()
 
+    if not args.compare and args.strategy is None:
+        parser.error("Either --strategy or --compare must be specified.")
+
     custom_code = (
         args.custom_file.read_text(encoding="utf-8")
         if args.custom_file is not None
         else None
     )
+
+    if args.compare:
+        demand_r, seats_c, r_over_c, rows = run_compare(
+            hotel=args.hotel,
+            room_type=args.room_type,
+            window_days=args.window_days,
+            scarcity=args.scarcity,
+            kappa=args.kappa,
+            gateways=args.gateways,
+            pay_mean_s=args.pay_mean_s,
+            pay_cv=args.pay_cv,
+            leak_k=args.leak_k,
+            leak_dt_s=args.leak_dt_s,
+            hold_timeout_s=args.hold_timeout_s,
+            pay_slots=args.pay_slots,
+            pay_deadline_s=args.pay_deadline_s,
+            seed=args.seed,
+            window_start_day=args.window_start_day,
+            requests_path=args.requests,
+            capacity_path=args.capacity,
+            custom_code=custom_code,
+        )
+        print_window_report(rows[0])
+        print(
+            f"R={demand_r} S={rows[0]['paying_demand_S']} C={seats_c} "
+            f"(scarcity={rows[0]['scarcity']:.2f}, capacity_proxy={rows[0]['capacity_proxy']}) "
+            f"R/C={r_over_c:.4f}"
+        )
+        print()
+        print_compare_table(rows)
+        return
 
     demand_r, seats_c, r_over_c, metrics = run_cli(
         strategy=args.strategy,
