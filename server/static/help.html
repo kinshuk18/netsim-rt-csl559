@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>How to use - BookSim Live</title>
+  <link rel="stylesheet" href="css/site.css">
+</head>
+<body class="site">
+  <header id="site-nav"></header>
+  <main class="page narrow help">
+    <div class="page-head">
+      <h1>How to use BookSim Live</h1>
+      <p>A live booking sale that several people can join at once, plus a replay of real hotel booking requests through the same engine.</p>
+    </div>
+
+    <section class="panel">
+      <h2 class="panel-title">Five steps</h2>
+      <ol class="help-steps">
+        <li><b>Unlock the Control Room.</b> Open <a href="control.html">Control Room</a> and enter the admin token: the value of
+          BOOKING_ADMIN_TOKEN on the server, or the token the server printed to its log at startup if that variable is not set.</li>
+        <li><b>Start a sale.</b> Press <i>Start demo sale</i>. The defaults are fine; the numbers are under <i>Advanced parameters</i>.</li>
+        <li><b>Book.</b> Open <a href="index.html">Book</a>, enter a name, pick a room type and join the queue. When a room is held for you,
+          pay through the demo gateway before the countdown ends; a successful payment shows a booking reference.
+          For a second user, use a private (incognito) browser window or another phone: each browser keeps its own user id.</li>
+        <li><b>Replay a real surge.</b> Back in the Control Room, press <i>Replay real peak day</i> and confirm. Real hotel booking
+          requests are sent through the HTTP API as a new sale, compressed in time; people can still book on that sale.</li>
+        <li><b>Analyse.</b> <a href="analysis.html">Trace Analysis</a> audits the event log of any sale and plots it;
+          <a href="compare.html">Compare</a> shows the same real trace under the four modes next to the discrete-event simulator.</li>
+      </ol>
+    </section>
+
+    <section class="panel">
+      <h2 class="panel-title">Real, modelled and live</h2>
+      <dl class="help-dl">
+        <dt>Real</dt><dd>Hotel booking arrivals (by creation day, spaced evenly within a day), customer types (cohorts), room types,
+          and payment outcomes taken from is_canceled in the Hotel Booking Demand dataset.</dd>
+        <dt>Modelled</dt><dd>Payment latency: a lognormal duration with the mean and cv set for the sale.</dd>
+        <dt>Live</dt><dd>Everything people do on the Book page: joining, paying, retrying and leaving.</dd>
+      </dl>
+    </section>
+  </main>
+  <footer class="site-footer" id="site-footer"><p class="src">Source: Hotel Booking Demand dataset (Antonio, de Almeida and Nunes, 2019).</p></footer>
+  <script src="js/live-common.js"></script>
+</body>
+</html>

@@ -8,6 +8,7 @@
     ["analysis.html", "Trace Analysis"],
     ["compare.html", "Compare"],
     ["lab.html", "Simulator Lab"],
+    ["help.html", "How to use"],
   ];
 
   const REPO_URL = "https://github.com/kinshuk18/netsim-rt-csl559";
