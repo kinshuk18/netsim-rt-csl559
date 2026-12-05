@@ -335,6 +335,91 @@ def run_smoke() -> int:
             print(f"PASS: Retry without the toggle confirmed ({bid})")
             guest.close()
 
+            # Check 9: Twin Stage (M4): dots move, a kill reaches the timeline, a phone ticket finishes,
+            # a challenge card and the A/B race render, no console errors, no horizontal scroll
+            twin_errs = []
+
+            def watch(pg):
+                pg.on("console", lambda msg: twin_errs.append(msg.text) if msg.type == "error" else None)
+                pg.on("pageerror", lambda err: twin_errs.append(str(err)))
+
+            sctx = browser.new_context(viewport={"width": 1366, "height": 768})
+            sp = sctx.new_page()
+            watch(sp)
+            sp.goto(base_url + "/twin.html", wait_until="domcontentloaded")
+            sp.evaluate("t => localStorage.setItem('rtbs_admin', t)", token)
+            sp.reload(wait_until="domcontentloaded")
+            sp.locator("#tw-start:not([disabled])").wait_for(timeout=10000)
+            sp.locator("#tw-speed button[data-speed='4']").click()
+            sp.locator("#tw-start").click()
+            sp.wait_for_function("() => Number(document.querySelector('.tw-dotcount').dataset.dots || 0) > 0",
+                                 timeout=20000)
+            dots = sp.evaluate("Number(document.querySelector('.tw-dotcount').dataset.dots)")
+            print(f"PASS: Twin Stage runs; dot counter = {dots}")
+            sp.locator("[data-chaos='kill_server'][data-i='0']").click()
+            sp.locator(".tw-mark[data-kind='kill_server']").wait_for(state="attached", timeout=10000)
+            sp.wait_for_function("() => [...document.querySelectorAll('.tw-node')].some(n => /Down/.test(n.textContent))",
+                                 timeout=10000)
+            print("PASS: Killing app-1 puts a server_down mark on the timeline and the card shows Down")
+            sw, iw = sp.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+            if sw > iw:
+                print(f"FAIL: twin.html at 1366: scrollWidth={sw} innerWidth={iw}")
+                return 1
+
+            pctx = browser.new_context(viewport={"width": 390, "height": 844}, is_mobile=True)
+            php = pctx.new_page()
+            watch(php)
+            php.goto(base_url + "/twin-join.html", wait_until="domcontentloaded")
+            php.locator("#tj-join:not([disabled])").wait_for(timeout=10000)
+            php.locator("#tj-join").click()
+            php.locator("#tj-final .alert").wait_for(state="visible", timeout=90000)
+            final = php.locator("#tj-head").inner_text().strip()
+            sw, iw = php.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+            if sw > iw:
+                print(f"FAIL: twin-join.html at 390: scrollWidth={sw} innerWidth={iw}")
+                return 1
+            print(f"PASS: Phone joined the stage run and reached a final state ({final!r}); no scroll at 390 px")
+            pctx.close()
+            # a challenge on the stage replaces the active stage run (one stage run at a time)
+            sp.locator("input[name=ch][value='c5']").check()
+            sp.locator("#ch-batch").check()
+            sp.locator("#ch-run-start").click()
+            sp.locator("#ch-verdict").wait_for(state="visible", timeout=60000)
+            if "Why it broke" not in sp.locator("#ch-card").inner_text():
+                print("FAIL: Stage challenge C5 card has no explainer")
+                return 1
+            print("PASS: Challenge C5 on the stage replaces the stage run and shows the verdict and explainer")
+
+            cp = sctx.new_page()
+            watch(cp)
+            cp.goto(base_url + "/twin.html?mode=sandbox", wait_until="domcontentloaded")
+            cp.locator("input[name=ch][value='c2']").check()
+            cp.locator("#ch-batch").check()
+            cp.locator("#ch-run-start").click()
+            cp.locator("#ch-verdict").wait_for(state="visible", timeout=60000)
+            if cp.locator("#ch-verdict").get_attribute("data-passed") != "false":
+                print("FAIL: Challenge C2 start design should fail")
+                return 1
+            print("PASS: Challenge card renders (C2 start design: failed, with the explainer)")
+
+            rp = sctx.new_page()
+            watch(rp)
+            rp.goto(base_url + "/twin-race.html", wait_until="domcontentloaded")
+            rp.locator("#race-start").click()
+            rp.wait_for_function("() => window.__race && __race.a.view.dotCount() > 0 && __race.b.view.dotCount() > 0",
+                                 timeout=20000)
+            rp.wait_for_function("() => document.querySelectorAll('#race-score tbody tr').length >= 4", timeout=10000)
+            sw, iw = rp.evaluate("[document.documentElement.scrollWidth, window.innerWidth]")
+            if sw > iw:
+                print(f"FAIL: twin-race.html at 1366: scrollWidth={sw} innerWidth={iw}")
+                return 1
+            print("PASS: A/B race renders both twins and the scoreboard")
+            sctx.close()
+            if twin_errs:
+                print(f"FAIL: Twin pages logged errors: {twin_errs}")
+                return 1
+            print("PASS: Twin pages: zero console and page errors")
+
             # Check 8: Console / page errors (allow only 503 status error if dataset is absent)
             unexpected_console = [
                 e for e in console_errors

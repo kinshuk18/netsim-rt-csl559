@@ -1,0 +1,80 @@
+{
+ "generated_by": "scripts/twin_load_test.py",
+ "workers": 1,
+ "machine": "local laptop",
+ "config": {
+  "trace": "peak_day",
+  "surge": 4,
+  "servers": 8
+ },
+ "runs": [
+  {
+   "speed": 1.0,
+   "window_s": 45.0,
+   "sse_clients": 100,
+   "phones_planned": 150,
+   "ticks": {
+    "n": 832,
+    "mean_ms": 1.928,
+    "p99_ms": 4.745,
+    "max_ms": 6.991
+   },
+   "snapshot_build": {
+    "n": 416,
+    "mean_ms": 7.236,
+    "p99_ms": 14.201,
+    "max_ms": 109.321
+   },
+   "snapshot_bytes": 19497,
+   "snapshot_bytes_mean_seen": 11562,
+   "lag_s_at_end": 0.0,
+   "sim_t_at_end": 44.983,
+   "sse_events_per_client_per_s": {
+    "mean": 9.21,
+    "min": 9.2
+   },
+   "phones": {
+    "joined": 150,
+    "confirmed": 27
+   },
+   "phone_api_p95_ms": 167.2,
+   "live_current_p95_ms": 126.9,
+   "live_current_max_ms": 261.8,
+   "live_current_n": 197
+  },
+  {
+   "speed": 4.0,
+   "window_s": 45.0,
+   "sse_clients": 100,
+   "phones_planned": 150,
+   "ticks": {
+    "n": 834,
+    "mean_ms": 6.077,
+    "p99_ms": 15.201,
+    "max_ms": 17.994
+   },
+   "snapshot_build": {
+    "n": 415,
+    "mean_ms": 7.153,
+    "p99_ms": 15.19,
+    "max_ms": 25.423
+   },
+   "snapshot_bytes": 19511,
+   "snapshot_bytes_mean_seen": 17204,
+   "lag_s_at_end": 0.0,
+   "sim_t_at_end": 180.04,
+   "sse_events_per_client_per_s": {
+    "mean": 9.2,
+    "min": 9.19
+   },
+   "phones": {
+    "joined": 150,
+    "confirmed": 29
+   },
+   "phone_api_p95_ms": 95.2,
+   "live_current_p95_ms": 100.2,
+   "live_current_max_ms": 210.3,
+   "live_current_n": 199
+  }
+ ]
+}
