@@ -6,6 +6,7 @@ Tests 1-3 of the P1a spec.
 from __future__ import annotations
 
 import math
+from pathlib import Path
 import random
 
 import pytest
@@ -17,6 +18,8 @@ from server.live.virtual import des_config_for
 from server.twin.config import TwinConfig
 from server.twin.engine import TwinEngine
 from server.twin.trace import Arrival
+
+PARQUET_PATH = Path("data/processed/hotel_requests.parquet")
 
 # Every infrastructure effect switched off: one server with unlimited workers and
 # zero service time, no network hops, no polls, no DB latency, no retries, no
@@ -45,6 +48,7 @@ def poisson_calls(lam: float, n: int, seed: int) -> list[Arrival]:
 
 
 # ------------------------------------------------------------- 1. determinism
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_determinism_same_seed_same_run_and_chunking_does_not_matter() -> None:
     cfg = TwinConfig.model_validate({
         "traffic": {"surge": 2}, "gateway": {"retry": "exp_jitter", "breaker": "on"},
@@ -69,6 +73,7 @@ def test_determinism_same_seed_same_run_and_chunking_does_not_matter() -> None:
 
 
 # --------------------------------------------------------- 2. reduction to DES
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 @pytest.mark.parametrize("adm,mode", [("none", "baseline_race"), ("st1", "virtual_queue"),
                                       ("st2", "payment_queue"), ("st3", "leaky_bucket")])
 def test_reduces_to_des_on_peak_day(adm: str, mode: str) -> None:

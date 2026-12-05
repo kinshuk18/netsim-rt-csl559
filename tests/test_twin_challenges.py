@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 import time
 
 import pytest
@@ -16,6 +17,7 @@ from server.twin import challenges as ch  # noqa: E402
 from server.twin.engine import TwinEngine  # noqa: E402
 from server.twin.runner import REGISTRY  # noqa: E402
 
+PARQUET_PATH = Path("data/processed/hotel_requests.parquet")
 U1 = {"X-User-Id": "user-one"}
 
 
@@ -30,6 +32,7 @@ def results():
     return {(cid, d): _run(cid, d) for cid in ch.CHALLENGES for d in ("start", "reference")}
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 @pytest.mark.parametrize("cid", list(ch.CHALLENGES))
 def test_start_design_fails_and_reference_passes(results, cid) -> None:
     _, start = results[(cid, "start")]
@@ -46,6 +49,7 @@ def test_all_challenges_use_real_traces_only() -> None:
             assert cfg.traffic.source in ("peak_day", "default_window")
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_c1_explainer_names_the_overloaded_server(results) -> None:
     e, v = results[("c1", "start")]
     sat = ch.first_saturation(e)
@@ -58,6 +62,7 @@ def test_c1_explainer_names_the_overloaded_server(results) -> None:
     assert err["ok"] is False and err["value"] > 50
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_c2_explainer_reports_the_failed_invariants(results) -> None:
     _, v = results[("c2", "start")]
     inv = [ln for ln in v["explain"] if ln.startswith("Invariant failed")][0]
@@ -66,6 +71,7 @@ def test_c2_explainer_reports_the_failed_invariants(results) -> None:
     assert "No invariant failed." in r["explain"]
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_c3_retry_storm_on_the_real_trace(results) -> None:
     _, s = results[("c3", "start")]
     _, r = results[("c3", "reference")]
@@ -75,6 +81,7 @@ def test_c3_retry_storm_on_the_real_trace(results) -> None:
     assert "First to saturate: the payment gateway" in " ".join(s["explain"])
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_c5_explainer_explains_the_dead_server(results) -> None:
     _, s = results[("c5", "start")]
     text = " ".join(s["explain"])
@@ -92,6 +99,7 @@ def client():
         c.portal.call(REGISTRY.reset)
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_challenge_api_batch_run_and_verdict(client) -> None:
     lst = client.get("/api/twin/challenges").json()["challenges"]
     assert [c["id"] for c in lst] == ["c1", "c2", "c3", "c5"]

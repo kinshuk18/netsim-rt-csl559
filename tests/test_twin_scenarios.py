@@ -5,6 +5,7 @@ Tests 4-8 of the P1a spec.
 
 from __future__ import annotations
 
+from pathlib import Path
 import random
 
 import pytest
@@ -13,6 +14,8 @@ from server.live.core import lognormal_sample
 from server.twin.config import TwinConfig
 from server.twin.engine import TwinEngine
 from server.twin.trace import Arrival
+
+PARQUET_PATH = Path("data/processed/hotel_requests.parquet")
 
 
 def poisson(lam: float, T: float, seed: int, sessions: bool = True) -> list[Arrival]:
@@ -39,6 +42,7 @@ def _run(inv: str) -> dict:
     return TwinEngine(cfg).run_batch()
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_inventory_none_oversells_under_contention() -> None:
     s = _run("none")
     inv = s["invariants"]
@@ -46,6 +50,7 @@ def test_inventory_none_oversells_under_contention() -> None:
     assert s["confirmed"] > s["seats"]
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 @pytest.mark.parametrize("inv", ["actor", "cas", "row_lock"])
 def test_inventory_safe_modes_have_no_violations(inv: str) -> None:
     s = _run(inv)
@@ -59,6 +64,7 @@ def test_inventory_safe_modes_have_no_violations(inv: str) -> None:
 
 
 # ---------------------------------------------------------- 5. kill a server
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_kill_server_fails_over_without_breaking_the_sale() -> None:
     kill_t = 30.5
     cfg = TwinConfig.model_validate({"chaos": [{"at_s": kill_t, "action": "kill_server", "args": {"i": 0}}]})

@@ -5,6 +5,7 @@ from __future__ import annotations
 import gc
 import json
 import os
+from pathlib import Path
 import time
 
 import pytest
@@ -20,6 +21,8 @@ from server.twin.config import TwinConfig  # noqa: E402
 from server.twin.engine import HUMAN_RID0, TwinEngine  # noqa: E402
 from server.twin.runner import REGISTRY  # noqa: E402
 
+PARQUET_PATH = Path("data/processed/hotel_requests.parquet")
+pytestmark = pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 ADMIN = {"X-Admin-Token": live_api.ADMIN_TOKEN}
 USERS = {"refresh_s": 1.0, "refresh_max": 20}
 NAIVE = {"app": {"servers": 1}, "lb": {"algorithm": "round_robin"}, "admission": {"mode": "none"},

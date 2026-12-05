@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+from pathlib import Path
 import statistics
 import time
 
@@ -25,6 +26,7 @@ from server.twin.runner import REGISTRY  # noqa: E402
 ADMIN = {"X-Admin-Token": live_api.ADMIN_TOKEN}
 U1 = {"X-User-Id": "user-one"}
 U2 = {"X-User-Id": "user-two"}
+PARQUET_PATH = Path("data/processed/hotel_requests.parquet")
 SMALL = {"traffic": {"max_requests": 300}}
 
 
@@ -78,6 +80,7 @@ def test_unknown_run_is_404(client) -> None:
 
 
 # --------------------------------------------------------- lifecycle / auth
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_sandbox_lifecycle_ownership_and_states(client) -> None:
     r = _create(client)
     assert r.status_code == 200, r.text
@@ -136,6 +139,7 @@ def test_sandbox_lifecycle_ownership_and_states(client) -> None:
     assert [c["action"] for c in s["chaos_log"]] == ["kill_server", "restore_server"]
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_batch_run_snapshot_stream_summary_and_request(client) -> None:
     r = _create(client, {"traffic": {"max_requests": 600}, "track": [0]}, clock="batch", autostart=True)
     assert r.status_code == 200, r.text
@@ -169,6 +173,7 @@ def test_batch_run_snapshot_stream_summary_and_request(client) -> None:
     assert client.get(f"/api/twin/runs/{rid}/request/999999999").status_code == 404
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_stream_in_realtime_at_10hz(client) -> None:
     rid = _create(client, autostart=True).json()["run_id"]
     t = time.time()
@@ -181,6 +186,7 @@ def test_stream_in_realtime_at_10hz(client) -> None:
     assert clocks == sorted(clocks) and clocks[-1] > clocks[0]
 
 
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_sandbox_cap_is_429_and_stage_needs_admin_one_at_a_time(client) -> None:
     for _ in range(4):
         assert _create(client).status_code == 200
@@ -207,6 +213,7 @@ def test_defaults_endpoint(client) -> None:
 
 
 # ---------------------------------------------------------- 10. performance
+@pytest.mark.skipif(not PARQUET_PATH.exists(), reason="hotel_requests.parquet absent")
 def test_realtime_tick_cost_peak_day_surge4_8_servers() -> None:
     """At speed 1 a 50 ms tick advances 50 ms of sim time; it must cost far less than 50 ms."""
     cfg = TwinConfig.model_validate({"traffic": {"surge": 4}, "app": {"servers": 8}})
