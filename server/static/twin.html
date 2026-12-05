@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Twin Stage - BookSim Live</title>
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/twin.css">
+  <script src="vendor/echarts.min.js"></script>
+</head>
+<body class="site">
+  <header id="site-nav"></header>
+  <div class="tw-banner" id="tw-banner"><b>Demand:</b> real Hotel Booking Demand trace. <b>Infrastructure:</b> simulated digital twin. <b>Latencies:</b> modelled.</div>
+  <main class="tw-page">
+    <h1 class="sr-only">Twin Stage</h1>
+    <section class="tw-top" id="tw-top" aria-label="Run controls">
+      <label class="field">Run
+        <select id="tw-run">
+          <option value="stage">Watch the stage run</option>
+          <option value="sandbox">Start my own sandbox</option>
+        </select>
+      </label>
+      <label class="field">Design
+        <select id="tw-preset">
+          <option value="naive">Naive: 1 server, no waiting room, immediate retries</option>
+          <option value="ours" selected>Our design: ST1 waiting room, 3 servers p2c, actor inventory, backoff + jitter + breaker</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      <label class="field">Trace
+        <select id="tw-trace">
+          <option value="peak_day">Real peak day (2,509 requests)</option>
+          <option value="default_window">Real 7-day window</option>
+        </select>
+      </label>
+      <label class="field">Surge
+        <select id="tw-surge">
+          <option value="1">1x</option><option value="2">2x</option><option value="4">4x</option>
+          <option value="6">6x</option><option value="8">8x</option><option value="10">10x</option>
+        </select>
+      </label>
+      <div class="grp">
+        <button class="btn" id="tw-start">Start</button>
+        <button class="btn secondary" id="tw-pause">Pause</button>
+        <button class="btn secondary" id="tw-resume">Resume</button>
+        <button class="btn secondary" id="tw-step" title="Advance a paused run by 1 s of sim time">Step</button>
+      </div>
+      <div class="field" style="font-size:12px;color:var(--muted)">Speed
+        <div class="tw-seg" id="tw-speed" role="group" aria-label="Speed">
+          <button data-speed="0.5">0.5x</button><button data-speed="1" class="on">1x</button>
+          <button data-speed="2">2x</button><button data-speed="4">4x</button>
+        </div>
+      </div>
+      <span class="sep"></span>
+      <span class="tw-clock" id="tw-clock" title="Simulated time since the first request">t = 0.0 s</span>
+      <span class="pill" id="tw-status">idle</span>
+    </section>
+    <details class="disclosure tw-custom hidden" id="tw-custom">
+      <summary>Custom design</summary>
+      <div class="disclosure-body form-grid">
+        <label class="field">App servers<select id="c-servers"><option>1</option><option>2</option><option selected>3</option><option>4</option><option>6</option><option>8</option></select></label>
+        <label class="field">Load balancer<select id="c-lb"><option value="round_robin">round robin</option><option value="least_conn">least connections</option><option value="p2c" selected>power of two choices</option><option value="consistent_hash">consistent hash</option></select></label>
+        <label class="field">Admission<select id="c-adm"><option value="none">no waiting room</option><option value="st1" selected>ST1 waiting room</option><option value="st2">ST2 payment queue</option><option value="st3">ST3 leaky bucket</option><option value="random">random pick</option></select></label>
+        <label class="field">Inventory<select id="c-inv"><option value="actor" selected>actor</option><option value="cas">compare-and-set</option><option value="row_lock">row lock</option><option value="none">none (unsafe)</option></select></label>
+        <label class="field">Gateway retries<select id="c-retry"><option value="none">none</option><option value="immediate">immediate</option><option value="exp">exponential</option><option value="exp_jitter" selected>exponential + jitter</option></select></label>
+        <label class="field">Circuit breaker<select id="c-breaker"><option value="off">off</option><option value="on" selected>on</option></select></label>
+        <label class="field">Load shedding<select id="c-shed"><option value="off" selected>off</option><option value="on">on</option></select></label>
+        <label class="field">Rate limiter<select id="c-rl"><option value="off" selected>off</option><option value="token_bucket">token bucket</option></select></label>
+      </div>
+    </details>
+    <div class="tw-msg" id="tw-msg" role="status" aria-live="polite"></div>
+
+    <div class="tw-main">
+      <section class="tw-stage-wrap" aria-label="Live twin">
+        <div class="tw-stage" id="tw-stage"></div>
+        <div class="tw-timeline" id="tw-timeline">
+          <div class="tw-tl-head"><span>Timeline (sim seconds): chaos, load-balancer removal and restore, sold out</span><span id="tw-tl-end"></span></div>
+          <div class="tw-track" id="tw-track"><div class="prog" id="tw-prog"></div><div class="cursor" id="tw-cursor"></div></div>
+          <input type="range" class="tw-scrub hidden" id="tw-scrub" min="0" max="0" value="0" step="1" aria-label="Scrub through the finished run">
+          <div class="tw-readout" id="tw-readout"></div>
+        </div>
+      </section>
+      <aside class="tw-side" id="tw-side" aria-label="Live metrics">
+        <h2>Phones in the twin</h2>
+        <div class="tw-phones">
+          <div class="tw-hum" id="tw-humans"><div><b id="h-joined">0</b><span>joined</span></div><div><b id="h-conf">0</b><span>confirmed</span></div><div><b id="h-fail">0</b><span>failed</span></div></div>
+          <div class="tw-qr-small hidden" id="tw-qr-small" title="Show the join QR code large"></div>
+        </div>
+        <h2>Offered load vs goodput (calls/s)</h2><div class="chart" id="ch-load"></div>
+        <h2>p99 call latency vs 2 s goal</h2><div class="chart" id="ch-p99"></div>
+        <h2>Errors by reason vs 1 % goal</h2><div class="chart" id="ch-err"></div>
+        <h2>Rooms: confirmed and left</h2><div class="chart" id="ch-seats"></div>
+        <h2>Busiest parts (utilisation)</h2><div class="chart tall" id="ch-busy"></div>
+        <h2>Invariants (must stay 0)</h2><div class="tw-inv" id="tw-inv"></div>
+      </aside>
+    </div>
+
+    <div class="tw-lower">
+      <section class="panel" id="tw-chaos" aria-label="Chaos">
+        <div class="panel-head"><h2>Chaos</h2><span class="tag" id="tw-auth">viewer</span></div>
+        <div class="locked-note" id="tw-lock-note">Stage run: chaos and run controls need the admin token. Sandbox: only its owner (this browser).</div>
+        <div class="row hidden" id="tw-token-row" style="margin-bottom:8px">
+          <label class="field grow">Admin token<input id="tw-token" type="password" autocomplete="off" placeholder="X-Admin-Token"></label>
+          <button class="btn secondary" id="tw-token-btn" style="min-height:40px">Unlock</button>
+        </div>
+        <div class="tw-chaos-grid" id="tw-chaos-servers"></div>
+        <div class="tw-chaos-grid" style="margin-top:6px">
+          <button class="btn danger" data-chaos="kill_lb">Kill LB</button>
+          <button class="btn secondary" data-chaos="restore_lb">Restore LB</button>
+          <button class="btn danger" data-chaos="kill_db">Kill DB</button>
+          <button class="btn secondary" data-chaos="restore_db">Restore DB</button>
+        </div>
+        <div class="tw-chaos-row">
+          <label class="field">Outage (s)<input id="ch-out-s" type="number" min="1" max="600" value="20"></label>
+          <button class="btn danger" data-chaos="gateway_outage">Gateway outage</button>
+        </div>
+        <div class="tw-chaos-row">
+          <label class="field">Slower (x)<input id="ch-slow-f" type="number" min="1" max="100" value="5"></label>
+          <label class="field">For (s)<input id="ch-slow-s" type="number" min="1" max="600" value="20"></label>
+          <button class="btn danger" data-chaos="gateway_slowdown">Gateway slowdown</button>
+        </div>
+        <div class="tw-chaos-row">
+          <label class="field">Spike (x)<input id="ch-spike-f" type="number" min="1" max="10" value="3"></label>
+          <label class="field">For (s)<input id="ch-spike-s" type="number" min="1" max="600" value="15"></label>
+          <button class="btn danger" data-chaos="traffic_spike">Traffic spike</button>
+        </div>
+      </section>
+      <section class="panel" aria-label="Event feed">
+        <div class="panel-head"><h2>Event feed</h2><span class="xsmall muted">newest first</span></div>
+        <ul class="tw-feed" id="tw-feed"></ul>
+      </section>
+      <section class="panel" id="tw-challenges" aria-label="Challenges">
+        <div class="panel-head"><h2>Challenges</h2><a class="xsmall" href="twin-race.html">A/B race</a></div>
+        <div id="tw-ch-body" class="small muted">Loading challenges.</div>
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer" id="site-footer"><p class="src">Demand: Hotel Booking Demand dataset (Antonio, de Almeida and Nunes, 2019). Infrastructure, latencies and user refreshes are modelled by the BookSim Twin.</p></footer>
+  <script src="js/live-common.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/twin-view.js"></script>
+  <script src="js/twin.js"></script>
+  <script src="js/twin-challenges.js"></script>
+</body>
+</html>

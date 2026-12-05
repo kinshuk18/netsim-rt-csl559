@@ -12,12 +12,25 @@ yielding to the event loop between slices.
 Registry rules: at most 4 active (created/running/paused) sandbox runs, a
 sandbox run expires after 15 min without any API access, at most one active
 stage run; finished runs are kept (for summaries) until they expire.
+
+Stage runs are capped at speed 4 (the projector run must stay smooth).
+Garbage collection: a full (generation 2) collection over a run's many live
+objects took 55-65 ms and was the cause of the occasional long tick. While at
+least one realtime run is running, the loop calls ``gc.freeze()`` every 200
+ticks (10 s), which moves the objects that exist then out of the collector's
+view, so later collections stay short; when the last realtime loop exits it
+calls ``gc.unfreeze()`` so finished engines are collected normally.
+
+SSE: ``Run.snapshot_text()`` serialises the snapshot at most once per 100 ms
+of wall time and shares the text across every stream of that run.
 """
 
 from __future__ import annotations
 
 import asyncio
 from collections import deque
+import gc
+import json
 import secrets
 import time
 from time import perf_counter
@@ -34,7 +47,13 @@ SANDBOX_IDLE_S = 15 * 60
 STAGE_IDLE_S = 60 * 60
 MAX_STORED = 32
 SPEED_MIN, SPEED_MAX = 0.25, 8.0
+STAGE_SPEED_MAX = 4.0
 STEP_MAX_S = 60.0
+GC_FREEZE_EVERY = 200           # ticks (10 s of wall time at 50 ms)
+SNAP_SHARE_S = 0.1
+HUMANS_MAX = 300
+_realtime_loops = 0
+idle_clock = time.monotonic     # idle-expiry clock; tests inject a fake one
 ACTIVE = ("created", "running", "paused")
 
 
@@ -57,7 +76,7 @@ class Run:
         self.state = "created"
         self.speed = 1.0
         self.created_wall = time.time()
-        self.last_access = time.monotonic()
+        self.last_access = idle_clock()
         self.task: Optional[asyncio.Task] = None
         self.sim_anchor = 0.0
         self.wall_anchor = 0.0
@@ -67,16 +86,29 @@ class Run:
         self.tick_sum = 0.0
         self.tick_max = 0.0
         self.error: Optional[str] = None
+        self.label: Optional[str] = None
+        self.challenge: Optional[str] = None      # challenge id when started from a challenge
+        self.design: Optional[str] = None         # start | reference | custom
+        self.verdict: Optional[dict[str, Any]] = None
+        # phones (stage runs): ticket id -> rid, user id -> ticket id, per-user join buckets
+        self.tickets: dict[str, int] = {}
+        self.user_ticket: dict[str, str] = {}
+        self.join_buckets: dict[str, list[float]] = {}
+        self._snap_wall = -1.0
+        self._snap_text = ""
+        self._snap_frame = b""
+        self.snap_serialisations = 0
+        self.snap_ms: deque[float] = deque(maxlen=5000)
 
     # ----------------------------------------------------------------- info
     def touch(self) -> None:
-        self.last_access = time.monotonic()
+        self.last_access = idle_clock()
 
     def idle_limit(self) -> float:
         return SANDBOX_IDLE_S if self.kind == "sandbox" else STAGE_IDLE_S
 
     def expired(self) -> bool:
-        return time.monotonic() - self.last_access > self.idle_limit()
+        return idle_clock() - self.last_access > self.idle_limit()
 
     def tick_stats(self) -> dict[str, Any]:
         return {"n": self.tick_n, "mean_ms": round(1000 * self.tick_sum / self.tick_n, 3) if self.tick_n else None,
@@ -93,6 +125,8 @@ class Run:
         if action == "speed":
             if value is None or not (SPEED_MIN <= value <= SPEED_MAX):
                 raise RunError(422, f"speed must be between {SPEED_MIN} and {SPEED_MAX}")
+            if self.kind == "stage" and value > STAGE_SPEED_MAX:
+                raise RunError(422, f"stage runs are capped at speed {STAGE_SPEED_MAX:g}")
             if st not in ACTIVE:
                 raise RunError(409, f"run is {st}")
             self._reanchor()
@@ -109,6 +143,11 @@ class Run:
             if st != "paused":
                 raise RunError(409, f"cannot resume a run that is {st}")
             self._go()
+        elif action == "stop":
+            if st not in ACTIVE:
+                raise RunError(409, f"cannot stop a run that is {st}")
+            self.state = "stopped"
+            self.stop()
         elif action == "step":
             dt = 1.0 if value is None else float(value)
             if not (0 < dt <= STEP_MAX_S):
@@ -134,9 +173,43 @@ class Run:
         if self.task is None or self.task.done():
             self.task = loop.create_task(self._loop(), name=f"twin-{self.id}")
 
+    def snapshot_text(self) -> str:
+        """The snapshot as compact JSON, serialised once per 100 ms and shared by all streams."""
+        now = time.monotonic()
+        if now - self._snap_wall >= SNAP_SHARE_S or not self._snap_text:
+            t0 = perf_counter()
+            self._snap_text = json.dumps(self.engine.snapshot(self.clock_info()), separators=(",", ":"))
+            self._snap_frame = f"event: snapshot\ndata: {self._snap_text}\n\n".encode()
+            self.snap_ms.append(1000 * (perf_counter() - t0))
+            self._snap_wall = now
+            self.snap_serialisations += 1
+        return self._snap_text
+
+    def snapshot_frame(self) -> bytes:
+        """The snapshot as one ready-to-send SSE frame (bytes), shared by every stream of this run."""
+        self.snapshot_text()
+        return self._snap_frame
+
+    def perf(self) -> dict[str, Any]:
+        """Tick and snapshot cost (for the load test): mean, p99 and max in milliseconds."""
+        def stats(xs: list[float]) -> dict[str, Any]:
+            if not xs:
+                return {"n": 0, "mean_ms": None, "p99_ms": None, "max_ms": None}
+            ys = sorted(xs)
+            return {"n": len(ys), "mean_ms": round(sum(ys) / len(ys), 3),
+                    "p99_ms": round(ys[min(len(ys) - 1, int(0.99 * len(ys)))], 3), "max_ms": round(ys[-1], 3)}
+        return {"ticks": stats([1000 * t for t in self.ticks]), "snapshot": stats(list(self.snap_ms)),
+                "snapshot_bytes": len(self._snap_text), "serialisations": self.snap_serialisations,
+                "lag_s": round(self.lag_s, 3), "speed": self.speed, "state": self.state,
+                "sim_t": round(self.engine.now, 3), "humans": len(self.engine.humans)}
+
     async def _loop(self) -> None:
+        global _realtime_loops
         loop = asyncio.get_running_loop()
         eng = self.engine
+        realtime = self.clock == "realtime"
+        if realtime:
+            _realtime_loops += 1
         try:
             while self.state in ("running", "paused"):
                 if self.expired():
@@ -155,6 +228,8 @@ class Run:
                     self.tick_sum += dt
                     self.tick_max = max(self.tick_max, dt)
                     self.ticks.append(dt)
+                    if realtime and self.tick_n % GC_FREEZE_EVERY == 0:
+                        gc.freeze()
                     if done:
                         self.state = "finished"
                         break
@@ -166,6 +241,12 @@ class Run:
         except Exception as exc:  # pragma: no cover - surfaced through the API
             self.state = "failed"
             self.error = repr(exc)
+        finally:
+            if realtime:
+                _realtime_loops -= 1
+                if _realtime_loops <= 0:
+                    _realtime_loops = 0
+                    gc.unfreeze()
 
     def stop(self) -> None:
         if self.task is not None and not self.task.done():
@@ -186,6 +267,15 @@ class Registry:
         while len(self.runs) > MAX_STORED and finished:
             r = finished.pop(0)
             self.runs.pop(r.id, None)
+
+    def latest_stage(self) -> Optional[Run]:
+        """The active stage run, else the most recently created stage run still stored."""
+        self.purge()
+        stages = [r for r in self.runs.values() if r.kind == "stage"]
+        if not stages:
+            return None
+        live = [r for r in stages if r.state in ACTIVE]
+        return max(live or stages, key=lambda r: r.created_wall)
 
     def active(self, kind: str) -> list[Run]:
         return [r for r in self.runs.values() if r.kind == kind and r.state in ACTIVE]

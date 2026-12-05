@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Join the twin - BookSim Live</title>
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/twin.css">
+</head>
+<body class="site">
+  <header id="site-nav"></header>
+  <div class="tw-banner"><b>Demand:</b> real trace. <b>Infrastructure:</b> simulated digital twin. <b>Latencies:</b> modelled.</div>
+  <main class="tw-phone">
+    <section class="ph-card" id="tj-intro">
+      <h1>Join the twin</h1>
+      <p class="small muted">Your phone becomes one more booking request inside the simulated platform on the projector.
+        It goes through the same waiting room, load balancer, app servers, inventory and payment gateway as the
+        2,509 real requests. Nothing here is a real booking.</p>
+      <label class="check"><input type="checkbox" id="tj-decline"> Simulate a declined payment</label>
+      <button class="btn block lg" id="tj-join">Join the twin</button>
+      <p class="small err" id="tj-err" role="alert"></p>
+      <p class="xsmall muted" id="tj-run"></p>
+    </section>
+
+    <section class="ph-card hidden" id="tj-status" aria-live="polite">
+      <div class="row" style="justify-content:space-between">
+        <span class="ph-tag" id="tj-tag">P0</span>
+        <span class="xsmall muted" id="tj-clock"></span>
+      </div>
+      <div class="ph-big" id="tj-head">Sending your request</div>
+      <ol class="ph-steps" id="tj-steps"></ol>
+      <div id="tj-final"></div>
+      <button class="btn block secondary hidden" id="tj-again">Try again</button>
+      <details class="disclosure" style="margin-top:10px">
+        <summary>Path so far (sim seconds)</summary>
+        <div class="disclosure-body"><ul class="ph-path" id="tj-path"></ul></div>
+      </details>
+      <p class="xsmall muted" style="margin-top:8px">Look for your ringed dot labelled <b id="tj-tag2">P0</b> on the Twin Stage.</p>
+    </section>
+  </main>
+  <footer class="site-footer" id="site-footer"><p class="src">Demand: Hotel Booking Demand dataset (Antonio, de Almeida and Nunes, 2019). The platform, its latencies and failures are simulated.</p></footer>
+  <script src="js/live-common.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/twin-view.js"></script>
+  <script src="js/twin-join.js"></script>
+</body>
+</html>

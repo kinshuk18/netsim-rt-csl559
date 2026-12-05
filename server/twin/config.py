@@ -27,7 +27,7 @@ ADMISSION_MODES = {"none": "baseline_race", "st1": "virtual_queue", "st2": "paym
                    "st3": "leaky_bucket", "random": "virtual_queue"}
 
 CHAOS_ACTIONS = ("kill_server", "restore_server", "kill_lb", "restore_lb", "gateway_outage",
-                 "gateway_slowdown", "kill_db", "restore_db", "traffic_spike")
+                 "gateway_slowdown", "kill_db", "restore_db", "traffic_spike", "decline_payment")
 
 
 class _Strict(BaseModel):
@@ -134,12 +134,17 @@ class DBCfg(_Strict):
 class ClientCfg(_Strict):
     poll_interval_s: float = Field(default=5.0, ge=0, le=60)   # 0 = no status polls (push only)
     hop_ms: float = Field(default=1.0, ge=0, le=1000)           # one-way latency per network hop
+    # Modelled user behaviour, off by default: a trace user whose join fails (turned away
+    # busy, or an HTTP error) presses refresh after refresh_s * U(0.5, 1.5) seconds, at most
+    # refresh_max times. Never on sold_out. Phones (humans) never refresh automatically.
+    refresh_s: float = Field(default=0.0, ge=0, le=60)
+    refresh_max: int = Field(default=0, ge=0, le=50)
 
 
 class ChaosItem(_Strict):
     at_s: float = Field(ge=0, le=86_400)
     action: Literal["kill_server", "restore_server", "kill_lb", "restore_lb", "gateway_outage",
-                    "gateway_slowdown", "kill_db", "restore_db", "traffic_spike"]
+                    "gateway_slowdown", "kill_db", "restore_db", "traffic_spike", "decline_payment"]
     args: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -196,10 +201,15 @@ class _Spike(_Strict):
     duration_s: float = Field(gt=0, le=3600)
 
 
+class _Rid(_Strict):
+    rid: int = Field(ge=0, le=1_000_000_000)
+
+
 CHAOS_ARGS: dict[str, type[_Strict]] = {
     "kill_server": _ServerArg, "restore_server": _ServerArg,
     "kill_lb": _NoArgs, "restore_lb": _NoArgs, "kill_db": _NoArgs, "restore_db": _NoArgs,
     "gateway_outage": _Duration, "gateway_slowdown": _Slowdown, "traffic_spike": _Spike,
+    "decline_payment": _Rid,
 }
 
 
@@ -216,4 +226,6 @@ def validate_chaos(action: str, args: dict[str, Any], servers: int) -> dict[str,
         raise ValueError(f"server index {parsed['i']} out of range (servers = {servers})")
     if action in ("kill_server", "restore_server") and type((args or {}).get("i")) is not int:
         raise ValueError("server index i must be an integer")
+    if action == "decline_payment" and type((args or {}).get("rid")) is not int:
+        raise ValueError("request id rid must be an integer")
     return parsed

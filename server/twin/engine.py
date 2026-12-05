@@ -55,12 +55,47 @@ from server.twin.trace import Arrival, load_arrivals
 INF = float("inf")
 SAMPLE_MAX = 300
 TRACE_MAX = 160
+TRACE_KEEP = 600            # finished sampled sessions whose trace is kept (memory bound)
 SNAPSHOT_BUDGET = 19_500
+HUMAN_RID0 = 10_000_000          # phone sessions get rids above every dataset req_id
+HUMAN_DOTS_MAX = 150
+TIMELINE_MAX = 400
+KIND_LAT_MAX = 60_000
 R = Reason
+
+# Which component a failure reason belongs to (for the Stage's red bursts and the phone).
+REASON_NODE = {R.rate_limited.value: "edge", R.lb_down.value: "lb", R.no_healthy_backend.value: "lb",
+               R.sold_out.value: "sale", R.hold_expired.value: "sale", R.rejected_busy.value: "sale",
+               R.payment_declined.value: "gateway", R.payment_timeout.value: "gateway",
+               R.circuit_open.value: "gateway", R.db_unavailable.value: "db",
+               R.cas_conflict_exhausted.value: "db"}
+SERVER_REASONS = {R.server_down.value, R.server_queue_full.value, R.shed.value, R.request_timeout.value}
+TIERS = {"clients": "TRAFFIC", "edge": "EDGE", "lb": "EDGE", "sale": "DATA", "db": "DATA",
+         "gateway": "PAYMENTS", "audit": "AUDIT"}
 
 # Reasons that are call (HTTP) errors; business outcomes ride on a successful call.
 CALL_ERRORS = {R.rate_limited.value, R.lb_down.value, R.no_healthy_backend.value, R.server_down.value,
                R.server_queue_full.value, R.shed.value, R.request_timeout.value, R.db_unavailable.value}
+
+
+def chaos_text(action: str, a: dict[str, Any], eng: Optional["TwinEngine"] = None) -> str:
+    """Plain words for a chaos action (timeline and event feed)."""
+    if action in ("kill_server", "restore_server"):
+        return f"{'killed' if action == 'kill_server' else 'restored'} app-{a['i'] + 1}"
+    if action == "gateway_outage":
+        return f"payment gateway outage for {a['duration_s']:g} s"
+    if action == "gateway_slowdown":
+        return f"payment gateway {a['factor']:g}x slower for {a['duration_s']:g} s"
+    if action == "traffic_spike":
+        return f"traffic spike x{a['factor']:g} for {a['duration_s']:g} s"
+    if action == "decline_payment":
+        tag = None
+        if eng is not None:
+            fs = eng.by_rid.get(int(a["rid"]))
+            tag = fs.tag if fs is not None else None
+        return f"presenter declines the next payment of {tag or 'request ' + str(a['rid'])}"
+    return {"kill_lb": "killed the load balancer", "restore_lb": "restored the load balancer",
+            "kill_db": "killed the database primary", "restore_db": "restored the database primary"}.get(action, action)
 
 
 class TwinCore(SaleCore):
@@ -94,7 +129,8 @@ class TwinCore(SaleCore):
 
 class Session:
     __slots__ = ("rid", "a", "uid", "t0", "phase", "alive", "outcome", "client_reason", "t_end",
-                 "tid", "pays", "confirm_sent", "polling", "trace", "call", "pay_t0", "tracked")
+                 "tid", "pays", "confirm_sent", "polling", "trace", "call", "pay_t0", "tracked",
+                 "refreshes", "human", "tag", "tbase", "fail_node", "route", "key")
 
     def __init__(self, a: Arrival, t0: float):
         self.rid = a.rid
@@ -114,6 +150,13 @@ class Session:
         self.call: Optional[Call] = None
         self.pay_t0: Optional[float] = None
         self.tracked = False
+        self.refreshes = 0
+        self.human = False
+        self.tag: Optional[str] = None
+        self.tbase = f"R{a.rid}"
+        self.fail_node: Optional[str] = None
+        self.route: Optional[str] = None
+        self.key: Optional[str] = None
 
 
 class Call:
@@ -433,6 +476,16 @@ class TwinEngine:
         self.outcomes: dict[str, int] = {}
         self.confirmed_after_client_error = 0
         self.lost_pushes = 0
+        self.refreshes = 0
+        self.humans: list[Session] = []
+        self.force_decline: set[int] = set()
+        self.forced_declines = 0
+        self.ends: deque[tuple[float, int, str, str, Optional[str]]] = deque(maxlen=240)
+        self.trace_kept: deque[Session] = deque()
+        self.timeline: list[dict[str, Any]] = []
+        self.timeline_n = 0
+        self.kind_lat: dict[str, list[float]] = {}
+        self.kind_n: dict[str, list[int]] = {}
 
         # arrival process (traffic_spike changes ``rate``)
         self.next_i = 0
@@ -559,6 +612,13 @@ class TwinEngine:
     def note(self, text: str) -> None:
         self.recent.append((round(self.now, 3), text))
 
+    def mark(self, kind: str, text: str) -> None:
+        """A structured timeline entry (chaos, LB removal/restore, sold out, breaker, ...)."""
+        self.timeline_n += 1
+        self.timeline.append({"i": self.timeline_n, "t": round(self.now, 3), "kind": kind, "text": text})
+        if len(self.timeline) > TIMELINE_MAX:
+            del self.timeline[0]
+
     def _edge(self, key: str) -> None:
         self.edge_cnt[key] = self.edge_cnt.get(key, 0) + 1
 
@@ -624,6 +684,7 @@ class TwinEngine:
         self.finished = True
         self._close_buckets(math.floor(self.now) + 1.0)
         self.note("run finished")
+        self.mark("finished", "run finished")
 
     # ================================================================ arrivals
     def _schedule_next_arrival(self) -> None:
@@ -712,13 +773,20 @@ class TwinEngine:
         m.call_result(reason)
         if reason is None:
             m.complete("clients", self.now - c.t_sent)
-        self._trace(s, "clients", f"{c.kind} {'ok' if reason is None else reason}")
         k = c.kind
+        kl = self.kind_lat.get(k)
+        if kl is None:
+            kl = self.kind_lat[k] = []
+            self.kind_n[k] = [0, 0]
+        if len(kl) < KIND_LAT_MAX:
+            kl.append(self.now - c.t_sent)
+        self.kind_n[k][0 if reason is None else 1] += 1
+        self._trace(s, "clients", f"{c.kind} {'ok' if reason is None else reason}")
         if k == "ping":
             self._session_done(s, reason)
         elif k == "join":
             if reason is not None:
-                self._session_done(s, reason)
+                self._join_failed(s, reason)
             else:
                 self._on_status(s, *data)
         elif k == "poll":
@@ -765,8 +833,32 @@ class TwinEngine:
                 s.confirm_sent = True
                 s.phase = "confirming"
                 self._send(s, "confirm")
+        elif s.phase == "joining":                 # turned away in the join reply itself
+            self._join_failed(s, reason or R.sold_out.value)
         else:
             self._session_done(s, reason or R.sold_out.value)
+
+    def _join_failed(self, s: Session, reason: str) -> None:
+        """A join failed: a trace user may press refresh (modelled, off by default)."""
+        cc = self.cfg.client
+        if (cc.refresh_s > 0 and not s.human and s.refreshes < cc.refresh_max
+                and reason != R.sold_out.value):
+            s.refreshes += 1
+            self.refreshes += 1
+            s.phase = "refreshing"
+            s.tid = None
+            delay = cc.refresh_s * self.rng("refresh").uniform(0.5, 1.5)
+            self._trace(s, "clients", f"refresh #{s.refreshes} after {reason}")
+            self.at(self.now + delay, self._rejoin, s)
+            return
+        self._session_done(s, reason)
+
+    def _rejoin(self, s: Session) -> None:
+        if s.alive and s.phase == "refreshing":
+            s.phase = "joining"
+            s.pays = 0
+            s.confirm_sent = False
+            self._send(s, "join")
 
     def _session_done(self, s: Session, reason: Optional[str]) -> None:
         if s.outcome is not None:
@@ -781,10 +873,26 @@ class TwinEngine:
         self.outcomes[out] = self.outcomes.get(out, 0) + 1
         if reason is None:
             self.m.complete("clients")
+            s.fail_node = None
         else:
             self.m.drop("clients", reason)
+            s.fail_node = self.reason_node(s, reason)
         self._trace(s, "clients", f"done {out}")
+        if s.trace is not None:
+            self.ends.append((round(self.now, 3), s.rid, out, s.fail_node or "audit", s.tag))
+            if not s.tracked and not s.human:
+                self.trace_kept.append(s)
+                if len(self.trace_kept) > TRACE_KEEP:
+                    self.trace_kept.popleft().trace = None
         self.sample.pop(s.rid, None)
+
+    def reason_node(self, s: Session, reason: str) -> str:
+        if reason in SERVER_REASONS:
+            c = s.call
+            if c is not None and c.srv is not None:
+                return c.srv.name
+            return "lb" if reason != R.request_timeout.value else "clients"
+        return REASON_NODE.get(reason, "clients")
 
     def _push(self, s: Optional[Session], status: str, reason: Optional[str] = None) -> None:
         if s is None or not s.alive:
@@ -840,6 +948,7 @@ class TwinEngine:
         m.complete("lb")
         self._edge(f"lb>{srv.name}")
         self._trace(s, "lb", f"route {srv.name}")
+        s.route = srv.name
         srv.inbound += 1
         c.stage = "to_srv"
         c.t_stage = self.now
@@ -881,11 +990,13 @@ class TwinEngine:
                 if not self.healthy[i]:
                     self.healthy[i] = True
                     self.note(f"lb: {srv.name} healthy")
+                    self.mark("lb_restore", f"LB put app-{i + 1} back in rotation")
             else:
                 self.misses[i] += 1
                 if self.misses[i] >= lim and self.healthy[i]:
                     self.healthy[i] = False
                     self.note(f"lb: {srv.name} removed after {self.misses[i]} missed checks")
+                    self.mark("lb_remove", f"LB removed app-{i + 1} after {self.misses[i]} missed health checks")
         self.at(self.now + self.cfg.lb.health_interval_s, self._health, fg=False)
 
     # ================================================================ app server
@@ -999,7 +1110,7 @@ class TwinEngine:
                 self._finish_call(c, srv, R.db_unavailable.value)
                 return
             s = c.s
-            tid = f"R{s.rid}"
+            tid = s.tbase if not s.refreshes else f"{s.tbase}.{s.refreshes}"
             self._edge(f"{srv.name}>sale")
             self.m.arrive("sale")
             self.core.join(self.now, user_id=s.uid, tier="A", ticket_id=tid, source="replay",
@@ -1057,6 +1168,7 @@ class TwinEngine:
 
     def _pay_start(self, s: Session) -> None:
         s.pay_t0 = self.now
+        s.key = None
         self.core.pay_start(self.now, s.tid, duration_s=s.a.pay_s, outcome_ok=s.a.pay_ok)
         self._trace(s, "sale", "pay_start")
         self._drain()
@@ -1205,6 +1317,7 @@ class TwinEngine:
             if self.core.sold_out_t is not None and self.sold_out_t is None:
                 self.sold_out_t = self.core.sold_out_t
                 self.note("sold out")
+                self.mark("sold_out", "sold out")
         n = self.booked_seats.get(seat, 0) + 1
         self.booked_seats[seat] = n
         if n > 1 and self.seatdb is None:
@@ -1216,6 +1329,7 @@ class TwinEngine:
         if len(self.bookings) > self.C:
             self.v_oversell += 1
         self.m.confirmed()
+        self._edge("sale>audit")
         self._persist_booking(tid)
         if s is not None:
             self._trace(s, "sale", "confirmed")
@@ -1237,6 +1351,7 @@ class TwinEngine:
         db.sold_out = True
         self.sold_out_t = self.now
         self.note("sold out")
+        self.mark("sold_out", "sold out")
         for tid in list(self.core.waiting):
             t = self.core.tickets[tid]
             if t.status == "waiting" and not t.terminal:
@@ -1262,6 +1377,8 @@ class TwinEngine:
             self.rng("gateway"), self.cfg.gateway.latency_mean_s, self.cfg.gateway.latency_cv)
         lg = Logical(tid, key, ok, first, self.now)
         self.logical[key] = lg
+        if s is not None:
+            s.key = key
         self.at(self.now, self._gw_send, lg)
 
     def _gw_live(self, lg: Logical) -> bool:
@@ -1322,7 +1439,15 @@ class TwinEngine:
         key = p.lg.key
         res = self.prov_results.get(key)
         if res is None:                          # idempotency key: one charge at most
-            res = "charged" if p.lg.ok else "declined"
+            ok = p.lg.ok
+            if self.force_decline:
+                fs = self.by_tid.get(p.lg.tid)
+                if fs is not None and fs.rid in self.force_decline:
+                    ok = False
+                    self.force_decline.discard(fs.rid)
+                    self.forced_declines += 1
+                    self._trace(fs, "gateway", "declined (forced by presenter)")
+            res = "charged" if ok else "declined"
             self.prov_results[key] = res
             if res == "charged":
                 self.charges[key] = p.lg.tid
@@ -1432,6 +1557,7 @@ class TwinEngine:
                 self.br_win.clear()
                 self.br_fails = 0
                 self.note("breaker closed")
+                self.mark("breaker_closed", "circuit breaker closed")
             else:
                 self.br_state = "open"
                 self.br_t_open = self.now
@@ -1452,6 +1578,7 @@ class TwinEngine:
             self.br_t_open = self.now
             self.br_opens += 1
             self.note(f"breaker open ({self.br_fails}/{len(win)} failed in {g.breaker_window_s:g} s)")
+            self.mark("breaker_open", f"circuit breaker opened ({self.br_fails}/{len(win)} calls failed)")
 
     # ================================================================ chaos
     def chaos(self, action: str, args: dict[str, Any], at_s: Optional[float] = None,
@@ -1467,7 +1594,13 @@ class TwinEngine:
 
     def _apply_chaos(self, action: str, a: dict[str, Any]) -> None:
         self.note(f"chaos {action} {json.dumps(a, separators=(',', ':'))}")
-        if action == "kill_server":
+        self.mark(action, chaos_text(action, a, self))
+        if action == "decline_payment":
+            self.force_decline.add(int(a["rid"]))
+            fs = self.by_rid.get(int(a["rid"]))
+            if fs is not None:
+                self._trace(fs, "gateway", "presenter: decline the next payment attempt")
+        elif action == "kill_server":
             srv = self.servers[a["i"]]
             if not srv.alive:
                 return
@@ -1518,6 +1651,7 @@ class TwinEngine:
     def _prov_recover(self) -> None:
         if self.now >= self.prov_down_until:
             self.note("gateway recovered")
+            self.mark("gateway_recovered", "payment gateway recovered")
             self._prov_kick()
 
     def _spike_end(self) -> None:
@@ -1618,6 +1752,12 @@ class TwinEngine:
             "lost_pushes": self.lost_pushes,
             "series": m.series(),
             "chaos_log": list(self.chaos_log),
+            "calls_by_kind": self.calls_by_kind(),
+            "humans": self.human_counts(),
+            "refreshes": self.refreshes,
+            "forced_declines": self.forced_declines,
+            "timeline": list(self.timeline),
+            "gateway_series": {"completions": m.node_series("gateway", "completions")},
         }
 
     # ---------------------------------------------------------------- snapshot
@@ -1629,7 +1769,7 @@ class TwinEngine:
         keys = ["clients>edge", "edge>lb"]
         for srv in self.servers:
             keys += [f"lb>{srv.name}", f"{srv.name}>sale", f"{srv.name}>db", f"{srv.name}>clients"]
-        keys += ["sale>gateway", "gateway>sale", "sale>clients"]
+        keys += ["sale>gateway", "gateway>sale", "sale>clients", "sale>audit"]
         inflight: dict[str, int] = {"clients>edge": self.edge_transit,
                                     "sale>gateway": self.prov_busy + len(self.prov_q)}
         for srv in self.servers:
@@ -1666,8 +1806,11 @@ class TwinEngine:
         if s.phase == "paying":
             lg_mean = self.cfg.gateway.latency_mean_s
             t0 = s.pay_t0 if s.pay_t0 is not None else now
+            lg = self.logical.get(s.key) if s.key else None
             return {"id": s.rid, "edge": "sale>gateway", "progress": round(min(1.0, (now - t0) / lg_mean), 2),
-                    "status": "paying"}
+                    "status": "retry" if (lg is not None and lg.attempt > 1) else "paying"}
+        if s.phase == "refreshing":
+            return {"id": s.rid, "edge": "clients", "progress": 1.0, "status": "retry"}
         return None
 
     def _node_rows(self, win: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1692,7 +1835,123 @@ class TwinEngine:
         r = row("gateway", "provider", self.now >= self.prov_down_until, len(self.prov_q), self.prov_busy, self.G)
         r["breaker"] = self.br_state if self.cfg.gateway.breaker == "on" else "off"
         rows.append(r)
+        self._decorate(rows)
         return rows
+
+    # ---------------------------------------------------------------- stage view
+    def _last_drops(self, name: str) -> dict[str, int]:
+        cl = self.m.closed
+        return cl[-1][1][name].drops if cl else {}
+
+    def _decorate(self, rows: list[dict[str, Any]]) -> None:
+        """Tier, plain status and extra fields for the Twin Stage (additive keys only)."""
+        for r in rows:
+            nid = r["id"]
+            r["tier"] = TIERS.get(nid, "SERVICES")
+            st = "Healthy"
+            if nid.startswith("app"):
+                srv = self.servers[int(nid[3:])]
+                r["queue_cap"] = srv.cap
+                last = self._last_drops(nid)
+                hot = sum(last.get(k, 0) for k in (R.server_queue_full.value, R.shed.value, R.request_timeout.value))
+                if not srv.alive:
+                    st = "Down"
+                elif not r.get("healthy", True):
+                    st = "Restarting"
+                elif hot > 0 or len(srv.queue) >= 0.5 * srv.cap:
+                    st = "Overloaded"
+                elif r["util"] >= 0.85 or sum(r["drops"].values()) > 0 or len(srv.queue) > srv.slots:
+                    st = "Degraded"
+                span = (srv.last_t - srv.t_first) if srv.t_first is not None else 0.0
+                if span > 0 and srv.n_done:
+                    r["little"] = {"L": round(srv.area_n / span, 4), "lambda": round(srv.n_done / span, 4),
+                                   "W": round(srv.sum_soj / srv.n_done, 6)}
+                r["slow"] = srv.speed
+            elif nid == "lb":
+                if not self.lb_alive:
+                    st = "Down"
+                elif not all(self.healthy):
+                    st = "Degraded"
+            elif nid == "db":
+                st = "Healthy" if self.db_alive else "Down"
+            elif nid == "gateway":
+                r["queue_cap"] = None if self.prov_cap == INF else int(self.prov_cap)
+                last = self._last_drops(nid)
+                if self.now < self.prov_down_until:
+                    st = "Down"
+                elif self.br_state == "open" or last.get(R.payment_timeout.value, 0) > 0:
+                    st = "Overloaded"
+                elif self.now < self.slow_until or self.br_state == "half_open" or r["drops"]:
+                    st = "Degraded"
+            elif nid == "edge":
+                r["limiter"] = self.cfg.edge.rate_limiter
+            elif nid == "sale":
+                r["sold_out"] = (self.sold_out_t is not None) or (self.core.sold_out_t is not None)
+                r["inventory"] = self.cfg.inventory.mode
+            r["status"] = st
+        inv = self.invariants()
+        bad = sum(inv.values())
+        rows.append({"id": "audit", "kind": "ledger", "tier": "AUDIT", "up": True, "queue": self.outbox,
+                     "busy": 0, "slots": 0, "util": 0.0, "arrivals_per_s": 0.0, "completions_per_s": 0.0,
+                     "drops": {}, "p50": None, "p95": None, "p99": None,
+                     "status": "Degraded" if bad else "Healthy", "violations": bad,
+                     "bookings": len(self.bookings), "persisted": self.persisted})
+
+    def add_human(self, uid: str, decline: bool = False) -> Session:
+        """Inject one phone user at the current sim time; it takes the same path as trace users."""
+        n = len(self.humans) + 1
+        g = self.cfg.gateway
+        a = Arrival(rid=HUMAN_RID0 + n, t=self.now, pay_ok=not decline,
+                    pay_s=lognormal_sample(self.rng("humans"), g.latency_mean_s, g.latency_cv), user=uid)
+        s = Session(a, self.now)
+        s.human = True
+        s.tracked = True
+        s.trace = []
+        s.tag = f"P{n}"
+        s.tbase = f"H{n}"
+        self.humans.append(s)
+        self.sessions.append(s)
+        self.by_rid[a.rid] = s
+        self.m.arrive("clients")
+        self.m.gcur.sessions += 1
+        self._trace(s, "clients", "arrive (phone)" + (" with a declined card" if decline else ""))
+        s.phase = "joining"
+        self._send(s, "join")
+        return s
+
+    def human_counts(self) -> dict[str, int]:
+        hs = self.humans
+        conf = sum(1 for h in hs if h.outcome == "confirmed")
+        done = sum(1 for h in hs if h.outcome is not None)
+        return {"joined": len(hs), "active": len(hs) - done, "confirmed": conf, "failed": done - conf}
+
+    def calls_by_kind(self) -> dict[str, Any]:
+        out = {}
+        for k, lat in sorted(self.kind_lat.items()):
+            ok, err = self.kind_n[k]
+            out[k] = {"ok": ok, "errors": err, **pcts(lat)}
+        return out
+
+    def history(self) -> dict[str, Any]:
+        """Per-second series of every closed bucket, for scrubbing a finished run."""
+        m = self.m
+        rows = m.closed
+        conf = 0
+        seats_left = []
+        for _, _, g in rows:
+            conf += g.confirmed
+            seats_left.append(max(0, self.C - conf))
+        node_ids = [n for n in m.nodes if n not in ("clients",)]
+        p99 = []
+        for _, nb, _ in rows:
+            lat = nb["clients"].lat
+            p99.append(round(float(pcts(lat)["p99"]), 4) if lat else None)
+        return {"t": [t for t, _, _ in rows], "offered": [g.offered for _, _, g in rows],
+                "ok_calls": [g.ok_calls for _, _, g in rows], "confirmed": [g.confirmed for _, _, g in rows],
+                "errors": [dict(g.errors) for _, _, g in rows], "seats_left": seats_left, "p99": p99,
+                "util": {n: [round(nb[n].util, 3) for _, nb, _ in rows] for n in node_ids},
+                "queue": {n: [nb[n].queue for _, nb, _ in rows] for n in node_ids},
+                "timeline": list(self.timeline), "seats": self.C}
 
     def snapshot(self, clock: Optional[dict[str, Any]] = None) -> dict[str, Any]:
         win = self.m.window(10)
@@ -1713,8 +1972,29 @@ class TwinEngine:
                         "outcomes": dict(sorted(self.outcomes.items())),
                         "invariants": self.invariants()},
         }
+        # Stage extras (additive): recent endings of sampled/phone requests, timeline, phones.
+        t_min = self.now - 2.0
+        snap["ends"] = [list(e) for e in self.ends if e[0] >= t_min][-60:]
+        snap["timeline"] = self.timeline[-12:]
+        snap["humans"] = self.human_counts()
+        snap["metrics"]["refreshes"] = self.refreshes
         size = len(json.dumps(snap, separators=(",", ":")))
         dots = snap["dots"]
+        shown = 0
+        for s in self.humans:
+            if not s.alive or shown >= HUMAN_DOTS_MAX:
+                continue
+            d = self._dot(s)
+            if d is None:
+                d = {"id": s.rid, "edge": "clients", "progress": 1.0, "status": s.phase}
+            d["h"] = s.tag
+            add = len(json.dumps(d, separators=(",", ":"))) + 1
+            if size + add > SNAPSHOT_BUDGET:
+                snap["clock"]["dots_trimmed"] = True
+                break
+            dots.append(d)
+            size += add
+            shown += 1
         for s in self.sample.values():
             d = self._dot(s)
             if d is None:
@@ -1737,6 +2017,8 @@ class TwinEngine:
             return None
         t = self.core.tickets.get(s.tid) if s.tid else None
         return {**self._req_brief(s), "user": s.uid, "pay_ok_in_trace": s.a.pay_ok,
+                "human": s.human, "tag": s.tag, "fail_node": s.fail_node, "route": s.route,
+                "refreshes": s.refreshes,
                 "client_reason": s.client_reason, "ticket": t.public() if t is not None else None,
                 "sampled": s.trace is not None, "tracked": s.tracked,
                 "trace": [list(x) for x in s.trace] if s.trace is not None else None}

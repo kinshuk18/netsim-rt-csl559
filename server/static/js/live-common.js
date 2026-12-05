@@ -3,6 +3,7 @@
   "use strict";
 
   const PAGES = [
+    ["twin.html", "Twin Stage"],
     ["index.html", "Book"],
     ["control.html", "Control Room"],
     ["analysis.html", "Trace Analysis"],
