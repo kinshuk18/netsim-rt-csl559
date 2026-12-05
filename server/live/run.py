@@ -21,7 +21,9 @@ def main() -> None:
     import uvicorn
 
     uvicorn.run("server.main:app", host=args.host, port=args.port, workers=1,
-                log_level=args.log_level, timeout_keep_alive=30)
+                log_level=args.log_level, timeout_keep_alive=30,
+                # SSE streams never finish on their own; without a limit, shutdown waits forever.
+                timeout_graceful_shutdown=5)
 
 
 if __name__ == "__main__":

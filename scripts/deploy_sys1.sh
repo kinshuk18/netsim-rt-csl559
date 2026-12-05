@@ -91,10 +91,27 @@ for f in data/processed/hotel_requests.parquet data/processed/hotel_capacity.jso
   [ -f "$f" ] || die "required runtime file '$f' is missing after setup"
 done
 mkdir -p data/live
+command -v pgrep >/dev/null || die "pgrep not found; cannot confirm the old server has exited"
+old_server_pids() { pgrep -u "$(id -u)" -f "server\.live\.run" || true; }
+OLD_PIDS="$(old_server_pids)"
 pkill -f "server.live.run" 2>/dev/null || true
 pkill -f "uvicorn server.main:app" 2>/dev/null || true
 if command -v fuser >/dev/null; then fuser -k "$APP_PORT/tcp" 2>/dev/null || true; fi
 sleep 1
+# An old worker that has stopped listening can still hold the DuckDB lock: wait for it to exit.
+for i in $(seq 1 20); do
+  [ -n "$(old_server_pids)" ] || break
+  sleep 0.5
+done
+LEFT="$(old_server_pids)"
+if [ -n "$LEFT" ]; then
+  echo "Still running after 10 s, sending kill -9: $(echo $LEFT)"
+  kill -9 $LEFT 2>/dev/null || true
+  sleep 1
+  LEFT="$(old_server_pids)"
+  [ -z "$LEFT" ] || die "old server.live.run process(es) still running after kill -9: $(echo $LEFT). Not starting a second worker; stop them on the server, then redeploy."
+fi
+if [ -n "$OLD_PIDS" ]; then echo "Stopped old server PID(s): $(echo $OLD_PIDS)"; fi
 ulimit -n "$(ulimit -Hn)" 2>/dev/null || true
 # setsid: new session, so the server is not killed when this SSH session ends.
 setsid nohup .venv/bin/python -m server.live.run --host 0.0.0.0 --port "$APP_PORT" \

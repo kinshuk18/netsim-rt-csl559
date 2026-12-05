@@ -5,10 +5,13 @@ CSL559 Computer Systems Design - IIT Bhilai
 
 import json
 import hashlib
+import logging
 import threading
 from pathlib import Path
 from typing import Optional, Dict, Any
 import duckdb
+
+logger = logging.getLogger(__name__)
 
 
 class ResultCache:
@@ -16,10 +19,21 @@ class ResultCache:
     def __init__(self, db_path: str = "results/cache.duckdb"):
         self.db_path = Path(db_path)
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
-        self.conn = duckdb.connect(str(self.db_path))
+        self.conn = self._connect()
         # Request threads share this one connection; DuckDB refuses overlapping calls on it.
         self._lock = threading.Lock()
         self._init_schema()
+
+    def _connect(self):
+        try:
+            return duckdb.connect(str(self.db_path))
+        except duckdb.IOException as exc:
+            # IOException also covers unreadable or missing paths; only a held lock is tolerated.
+            if "Could not set lock on file" not in str(exc):
+                raise
+            logger.warning("Cache file %s is locked by another process; using an in-memory cache, "
+                           "results will not persist in that file. %s", self.db_path, exc)
+            return duckdb.connect(":memory:")
 
     def _init_schema(self):
         self.conn.execute("""
