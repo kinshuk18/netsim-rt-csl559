@@ -25,6 +25,13 @@
 
   function hdr() { return { "X-Admin-Token": token }; }
 
+  /* FastAPI validation errors carry a list in `detail`: show "field: message" for each. */
+  function errText(e) {
+    const d = e.body && e.body.detail;
+    if (!Array.isArray(d)) return e.message;
+    return d.map((x) => `${(x.loc || []).filter((p) => p !== "body").join(".") || "request"}: ${x.msg}`).join("; ");
+  }
+
   async function checkToken() {
     if (!token) { setAuth(false); return; }
     try { await RT.api("/api/live/admin/check", { method: "POST", headers: hdr() }); setAuth(true); }
@@ -150,7 +157,7 @@
       const s = await RT.api("/api/live/sales", { method: "POST", headers: hdr(), body: JSON.stringify(body) });
       $("admin-msg").textContent = "Started " + s.sale_id + ". Book page now shows it.";
       $("sale-select").value = ""; follow = true; connect();
-    } catch (e) { $("admin-msg").textContent = "Error: " + e.message; }
+    } catch (e) { $("admin-msg").textContent = "Error: " + errText(e); }
   }
 
   async function stopSale() {
@@ -158,18 +165,23 @@
     try {
       await RT.api(`/api/live/sales/${lastSaleId}/stop`, { method: "POST", headers: hdr() });
       $("admin-msg").textContent = "Stopped " + lastSaleId;
-    } catch (e) { $("admin-msg").textContent = "Error: " + e.message; }
+    } catch (e) { $("admin-msg").textContent = "Error: " + errText(e); }
   }
 
+  const surgeComp = () => 150 / Number($("r-surge").value);
+  /* "Compress to (s)" follows the surge; a value typed there replaces the surge. */
+  const customComp = () => Number($("r-comp").value) !== surgeComp();
+
   async function replay() {
-    const body = { source: $("r-src").value, mode: $("r-mode").value, compress_s: Number($("r-comp").value),
-      gateways: Number($("r-g").value) };
+    const body = { source: $("r-src").value, mode: $("r-mode").value, gateways: Number($("r-g").value) };
+    if (customComp()) body.compress_s = Number($("r-comp").value);
+    else body.surge = Number($("r-surge").value);
     if ($("r-seats").value) body.seats = Number($("r-seats").value);
     try {
       await RT.api("/api/live/replay", { method: "POST", headers: hdr(), body: JSON.stringify(body) });
       $("replay-msg").textContent = "Replay started — the new sale becomes current in a moment.";
       setTimeout(() => { $("sale-select").value = ""; follow = true; connect(); }, 2500);
-    } catch (e) { $("replay-msg").textContent = "Error: " + e.message; }
+    } catch (e) { $("replay-msg").textContent = "Error: " + errText(e); }
   }
 
   async function pollReplay() {
@@ -190,15 +202,26 @@
     $("stop-btn").onclick = stopSale;
     $("replay-btn").onclick = () => { $("replay-confirm").classList.add("hidden"); replay(); };
     $("replay-ask").onclick = () => {
-      const src = $("r-src");
-      $("replay-confirm-text").textContent = `${src.options[src.selectedIndex].text}, compressed to ${$("r-comp").value} s, mode ` +
-        `${$("r-mode").options[$("r-mode").selectedIndex].text}. This creates a new live sale that becomes the current sale ` +
-        "on the Book page.";
+      const chosen = (id) => $(id).options[$(id).selectedIndex].text;
+      const surge = customComp() ? `custom compression ${$("r-comp").value} s (replaces the surge setting)`
+        : `surge ${chosen("r-surge")}`;   // the option label already gives the seconds
+      $("replay-confirm-text").textContent = `${chosen("r-src")}, mode ${chosen("r-mode")}, ${surge}. ` +
+        "This creates a new live sale that becomes the current sale on the Book page.";
       $("replay-confirm").classList.remove("hidden");
     };
+    const hideConfirm = () => $("replay-confirm").classList.add("hidden");   // never show a stale choice
     $("r-src").onchange = () => {
-      $("replay-ask").textContent = $("r-src").value === "peak_day" ? "Replay real peak day" : "Replay real 7-day window";
+      const peak = $("r-src").value === "peak_day";
+      $("replay-ask").textContent = peak ? "Replay real peak day" : "Replay real 7-day window";
+      $("replay-note").textContent = `Same ${peak ? "2,509" : "1,796"} real requests; surge compresses the same ` +
+        `${peak ? "day" : "7-day window"} into less time. Payment latency is modelled. In ST3 the release interval ` +
+        "scales with surge (window / 40); hold time and modelled payment latency stay fixed.";
+      hideConfirm();
     };
+    $("r-surge").onchange = () => { $("r-comp").value = surgeComp(); hideConfirm(); };
+    $("r-mode").onchange = hideConfirm;
+    $("r-comp").oninput = hideConfirm;
+    $("r-comp").value = surgeComp();
     $("replay-cancel").onclick = () => $("replay-confirm").classList.add("hidden");
     $("sale-select").onchange = (e) => { saleId = e.target.value || null; follow = !saleId; lastSaleId = null; connect(); };
     const q = new URLSearchParams(location.search).get("sale");

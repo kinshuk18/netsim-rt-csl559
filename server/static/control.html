@@ -111,13 +111,6 @@
         <p class="small muted">Real hotel arrivals, customer types, room types and payment outcomes
           (is_canceled = 0 means the payment succeeds), compressed in time; requests within one day are spaced evenly,
           as in the simulator. People can book on the same sale during a replay.</p>
-        <div class="form-grid" style="margin-top:12px">
-          <label class="field">Mode<select id="r-mode">
-            <option value="virtual_queue">Virtual queue (ST1)</option>
-            <option value="payment_queue">Payment queue (ST2)</option>
-            <option value="leaky_bucket">Leaky bucket (ST3)</option>
-            <option value="baseline_race">Race (no queue)</option></select></label>
-        </div>
         <details class="disclosure" style="margin-top:12px">
           <summary>Advanced parameters</summary>
           <div class="form-grid">
@@ -129,6 +122,18 @@
             <label class="field">Rooms (rooms; blank = paying/2)<input id="r-seats" type="number"></label>
           </div>
         </details>
+        <div class="form-grid" style="margin-top:12px">
+          <label class="field">Mode<select id="r-mode" autocomplete="off">
+            <option value="st1" selected>Virtual queue (ST1)</option>
+            <option value="race">Race (no queue)</option>
+            <option value="st2">Payment queue (ST2)</option>
+            <option value="st3">Leaky bucket (ST3)</option></select></label>
+          <label class="field">Surge<select id="r-surge" autocomplete="off">
+            <option value="1" selected>1x (150 s)</option>
+            <option value="2">2x (75 s)</option>
+            <option value="4">4x (37.5 s)</option></select></label>
+        </div>
+        <p class="small muted" id="replay-note">Same 2,509 real requests; surge compresses the same day into less time. Payment latency is modelled. In ST3 the release interval scales with surge (window / 40); hold time and modelled payment latency stay fixed.</p>
         <div class="row" style="margin-top:12px">
           <button class="btn" id="replay-ask">Replay real peak day</button>
           <span id="replay-msg" class="small muted"></span>

@@ -155,13 +155,14 @@
     leaky_bucket: "Leaky bucket (ST3)",
   };
 
-  /* scripts/replay_live.py names its sales "Replay <source> · <mode>"; show readable labels for those ids. */
+  /* Replay sales are named "Replay <source> · <mode>", plus " · <n>x surge" when n is not 1 or " · custom <N> s"
+     for a custom compression; show readable labels. */
   const SOURCE_LABEL = { peak_day: "real peak day", default_window: "real 7-day window" };
   function saleName(name) {
-    const m = /^Replay (.+) · (\w+)$/.exec(name || "");
+    const m = /^Replay (.+) · (\w+)( · (?:\d+x surge|custom [\d.]+ s))?$/.exec(name || "");
     if (!m) return name;
     const src = SOURCE_LABEL[m[1]] || (m[1].startsWith("captured:") ? "captured trace" : m[1]);
-    return `Replay: ${src} · ${MODE_LABEL[m[2]] || m[2]}`;
+    return `Replay: ${src} · ${MODE_LABEL[m[2]] || m[2]}` + (m[3] || "");
   }
 
   /* One colour per mode on every page (matches --m-* in css/site.css). */

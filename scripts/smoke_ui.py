@@ -4,6 +4,7 @@ import json
 import os
 import secrets
 import tempfile
+from urllib.error import HTTPError
 from urllib.request import Request
 import socket
 import subprocess
@@ -171,6 +172,95 @@ def run_smoke() -> int:
                 print("FAIL: Control Room consistency panel or admin unlock")
                 return 1
             print("PASS: Control Room shows the booking live (sold 1/12), consistency counters all 0")
+            # Replay choices: both selects, their defaults, and the confirm text (nothing is started)
+            page.locator("#r-mode").wait_for(state="visible", timeout=5000)
+            page.locator("#r-surge").wait_for(state="visible", timeout=5000)
+            if (page.locator("#r-mode").input_value(), page.locator("#r-surge").input_value()) != ("st1", "1"):
+                print("FAIL: Replay defaults are not Virtual queue (ST1) at 1x")
+                return 1
+            page.locator("#r-mode").select_option("st2")
+            page.locator("#r-surge").select_option("2")
+            page.locator("#replay-ask").click()
+            confirm = page.locator("#replay-confirm-text").inner_text()
+            if not all(x in confirm for x in ("Payment queue (ST2)", "surge 2x", "75 s")):
+                print(f"FAIL: Replay confirm text does not repeat the choice: {confirm!r}")
+                return 1
+            page.locator("#replay-cancel").click()
+            print("PASS: Replay mode and surge selects; confirm step repeats the choice")
+            labels = page.locator("#r-surge option").all_inner_texts()
+            if labels != ["1x (150 s)", "2x (75 s)", "4x (37.5 s)"]:
+                print(f"FAIL: Surge labels are {labels!r}")
+                return 1
+            st3 = ("In ST3 the release interval scales with surge (window / 40); "
+                   "hold time and modelled payment latency stay fixed.")
+            note_before = page.locator("#replay-note").inner_text()
+            page.locator("details:has(#r-src) > summary").click()
+            page.locator("#r-src").select_option("default_window")
+            if st3 not in note_before or st3 not in page.locator("#replay-note").inner_text():
+                print("FAIL: ST3 sentence missing from the replay note")
+                return 1
+            print("PASS: Surge labels give seconds; ST3 sentence stays when the trace changes")
+
+            # Long mode names pass validation: only the out-of-bounds compress_s is rejected, nothing starts
+            req = Request(f"{base_url}/api/live/replay", method="POST",
+                          data=json.dumps({"mode": "leaky_bucket", "compress_s": 1}).encode(),
+                          headers={"Content-Type": "application/json", "X-Admin-Token": token})
+            try:
+                urlopen(req, timeout=10)
+                print("FAIL: Replay with compress_s=1 was accepted")
+                return 1
+            except HTTPError as exc:
+                locs = [d["loc"] for d in json.loads(exc.read())["detail"]]
+                if exc.code != 422 or locs != [["body", "compress_s"]]:
+                    print(f"FAIL: Long mode name: status {exc.code}, errors at {locs}")
+                    return 1
+            print("PASS: Replay accepts a long mode name")
+
+            # Custom-compression sale names are readable and do not repeat the mode
+            custom_name = "Replay peak_day · virtual_queue · custom 37.5 s"
+            readable = "Replay: real peak day · Virtual queue (ST1) · custom 37.5 s"
+            if page.evaluate("n => RT.saleName(n)", custom_name) != readable:
+                print("FAIL: RT.saleName does not make a custom replay name readable")
+                return 1
+            req = Request(f"{base_url}/api/live/sales", method="POST",
+                          data=json.dumps({"name": custom_name, "autostart": False}).encode(),
+                          headers={"Content-Type": "application/json", "X-Admin-Token": token})
+            custom_id = json.loads(urlopen(req, timeout=10).read())["sale_id"]
+            # Separate page without the console listener: the 422s below are expected and Chromium logs them
+            ep = context.new_page()
+            ep.on("pageerror", lambda err: page_errors.append(str(err)))
+            ep.goto(base_url + f"/analysis.html?sale={custom_id}", wait_until="networkidle")
+            option = ep.locator(f"#sale-select option[value='{custom_id}']").text_content()
+            if not option.startswith(readable + " · ") or option.count("Virtual queue (ST1)") != 1:
+                print(f"FAIL: Trace Analysis title for a custom replay: {option!r}")
+                return 1
+            print("PASS: Custom replay name is readable in Trace Analysis")
+
+            # Validation errors read as "field: message" on the replay and sale paths; nothing is started
+            ep.goto(base_url + "/control.html", wait_until="domcontentloaded")
+            ep.wait_for_function("document.getElementById('auth-state').innerText.includes('unlocked')", timeout=8000)
+            ep.locator("details:has(#r-comp) > summary").click()
+            ep.locator("#r-comp").fill("1")
+            ep.locator("#replay-ask").click()
+            confirm = ep.locator("#replay-confirm-text").inner_text()
+            if "custom compression 1 s" not in confirm:
+                print(f"FAIL: Replay confirm text for a custom compression: {confirm!r}")
+                return 1
+            with ep.expect_request("**/api/live/replay") as sent:
+                ep.locator("#replay-btn").click()
+            posted = sent.value.post_data_json
+            if "surge" in posted or posted.get("compress_s") != 1:
+                print(f"FAIL: Custom compression posted {posted!r}")
+                return 1
+            ep.wait_for_function("document.getElementById('replay-msg').innerText"
+                                 ".startsWith('Error: compress_s: ')", timeout=8000)
+            ep.locator("details:has(#f-seats) > summary").click()
+            ep.locator("#f-seats").fill("0")
+            ep.locator("#create-btn").click()
+            ep.wait_for_function("document.getElementById('admin-msg').innerText"
+                                 ".startsWith('Error: seats: ')", timeout=8000)
+            ep.close()
+            print("PASS: 422 errors read as 'field: message' for replay and sale")
             page.goto(base_url + f"/analysis.html?sale={sale_id}", wait_until="networkidle")
             page.wait_for_function("document.querySelectorAll('#audit .inv').length >= 10", timeout=8000)
             page.goto(base_url + "/compare.html", wait_until="networkidle")

@@ -12,11 +12,11 @@ import secrets
 import subprocess
 import sys
 import time
-from typing import Any, Optional
+from typing import Any, Literal, Optional
 
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse, StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from server.live.actor import SaleActor
 from server.live.core import MODES, SaleParams, normalize_mode
@@ -457,13 +457,22 @@ def live_results(name: str) -> Any:
 # --------------------------------------------------------------------- replay
 class ReplayBody(BaseModel):
     source: str = Field(default="peak_day")   # peak_day | default_window | captured:<file>
-    mode: str = Field(default="virtual_queue")
+    mode: Literal["race", "st1", "st2", "st3",   # or the long engine names, as older callers send
+                  "baseline_race", "virtual_queue", "payment_queue", "leaky_bucket"] = "st1"
+    surge: Literal[1, 2, 4] = 1                # when sent: compress_s = 150 / surge
     compress_s: float = Field(default=150.0, gt=5, le=3600)
     seats: Optional[int] = Field(default=None, ge=1)
     gateways: int = Field(default=8, ge=1)
     hold_timeout_s: float = Field(default=10.0, gt=0)
     pay_mean_s: float = Field(default=1.0, gt=0)
     pay_cv: float = Field(default=0.5, ge=0)
+
+    @field_validator("surge", mode="before")
+    @classmethod
+    def _surge_is_int(cls, v: Any) -> Any:
+        if type(v) is not int:                 # Literal alone would accept true and 2.0
+            raise ValueError("surge must be the integer 1, 2 or 4")
+        return v
 
 
 @router.post("/replay")
@@ -474,6 +483,15 @@ async def start_replay(body: ReplayBody, request: Request,
     m = get_manager()
     if m.replay_proc is not None and m.replay_proc.poll() is None:
         raise HTTPException(status_code=409, detail="a replay is already running")
+    mode = normalize_mode(body.mode)
+    compress_s = body.compress_s
+    surge: Optional[int] = body.surge
+    if "surge" in body.model_fields_set:
+        compress_s = 150.0 / body.surge
+        if "compress_s" in body.model_fields_set and body.compress_s != compress_s:
+            raise HTTPException(status_code=422, detail="send surge or compress_s, not conflicting values of both")
+    elif "compress_s" in body.model_fields_set:
+        surge = None                           # a custom compression is not a surge level
     # Talk to this very process over loopback: the external URL may be NAT-mapped
     # (e.g. 3507 -> 3000) and not reachable from inside the server.
     server_addr = request.scope.get("server")
@@ -482,12 +500,15 @@ async def start_replay(body: ReplayBody, request: Request,
     else:
         base = str(request.base_url).rstrip("/")
     args = [sys.executable, str(BASE_DIR / "scripts" / "replay_live.py"), "--base", base,
-            "--source", body.source, "--mode", normalize_mode(body.mode),
-            "--compress-s", str(body.compress_s), "--gateways", str(body.gateways),
+            "--source", body.source, "--mode", mode,
+            "--compress-s", str(compress_s), "--gateways", str(body.gateways),
             "--hold-timeout-s", str(body.hold_timeout_s), "--pay-mean-s", str(body.pay_mean_s),
             "--pay-cv", str(body.pay_cv), "--make-current", "--no-save"]
     if body.seats:
         args += ["--seats", str(body.seats)]
+    if surge != 1:
+        label = f"{surge}x surge" if surge else f"custom {str(compress_s).removesuffix('.0')} s"
+        args += ["--name", f"Replay {body.source} · {mode} · {label}"]
     env = dict(os.environ)
     env["BOOKING_ADMIN_TOKEN"] = ADMIN_TOKEN
     log_path = BASE_DIR / "data" / "live" / "replay_last.log"
@@ -497,7 +518,8 @@ async def start_replay(body: ReplayBody, request: Request,
     with open(log_path, "wb") as logf:
         m.replay_proc = subprocess.Popen(args, cwd=str(BASE_DIR), env=env,
                                          stdout=logf, stderr=subprocess.STDOUT)
-    m.replay_meta = {"started_wall": time.time(), **body.model_dump()}
+    m.replay_meta = {"started_wall": time.time(), **body.model_dump(), "mode": mode, "surge": surge,
+                     "compress_s": compress_s}
     return {"ok": True, "pid": m.replay_proc.pid, "replay": m.replay_meta}
 
 

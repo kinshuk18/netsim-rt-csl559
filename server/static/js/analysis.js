@@ -24,7 +24,8 @@
     };
     const title = (s) => {
       const name = RT.saleName(s.name), mode = RT.MODE_LABEL[s.mode] || s.mode;
-      return name.endsWith(mode) ? name : `${name} · ${mode}`;   // replay names already end with the mode
+      // replay names already carry the mode (last, or just before the surge or custom compression)
+      return name.endsWith(mode) || / · (\d+x surge|custom [\d.]+ s)$/.test(name) ? name : `${name} · ${mode}`;
     };
     sel.innerHTML = d.sales.map((s) =>
       `<option value="${s.sale_id}">${RT.esc(title(s))} · ${when(s)} (${s.sale_id})</option>`).join("");

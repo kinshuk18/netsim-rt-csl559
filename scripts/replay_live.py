@@ -331,6 +331,7 @@ def main() -> None:
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--max-inflight", type=int, default=3000)
     ap.add_argument("--make-current", action="store_true")
+    ap.add_argument("--name", default=None, help="sale name (default: 'Replay <source> · <mode>')")
     ap.add_argument("--no-save", action="store_true")
     ap.add_argument("--out", type=Path, default=None)
     a = ap.parse_args()
@@ -339,7 +340,8 @@ def main() -> None:
         raise SystemExit("set BOOKING_ADMIN_TOKEN (the server's admin token)")
     res = asyncio.run(run_replay(a.base.rstrip("/"), token, a.source, a.mode, a.compress_s, a.gateways,
                                  a.seats, a.hold_timeout_s, a.pay_mean_s, a.pay_cv, a.leak_dt_s, a.seed,
-                                 a.max_inflight, a.make_current, log=lambda s: print(s, flush=True)))
+                                 a.max_inflight, a.make_current, name=a.name,
+                                 log=lambda s: print(s, flush=True)))
     if not a.no_save:
         out = a.out or ADHOC_DIR / f"{a.source.replace(':', '_').replace('/', '_')}__{a.mode}.json"
         out.parent.mkdir(parents=True, exist_ok=True)

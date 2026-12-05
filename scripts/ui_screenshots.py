@@ -131,7 +131,7 @@ def main() -> int:
             bp.wait_for_timeout(400)
             shot(bp, "book_confirmed", True)
 
-            call(base, "/api/live/replay", {"source": "peak_day", "mode": "virtual_queue", "compress_s": 120}, token)
+            call(base, "/api/live/replay", {"source": "peak_day", "mode": "st1", "compress_s": 120}, token)
             for _ in range(120):                    # the replay creates its own sale and makes it current
                 if call(base, "/api/live/current").get("sale_id") not in (None, sid):
                     break
