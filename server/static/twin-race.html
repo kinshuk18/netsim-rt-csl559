@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A/B race - BookSim Live</title>
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/twin.css">
+</head>
+<body class="site">
+  <header id="site-nav"></header>
+  <div class="tw-banner"><b>Demand:</b> real Hotel Booking Demand trace. <b>Infrastructure:</b> simulated digital twin. <b>Latencies:</b> modelled.</div>
+  <main class="tw-page">
+    <div class="page-head"><h1>A/B race</h1>
+      <p>Two twins, the same real requests and the same seed, started together: only the design differs.
+        <a href="twin.html">Back to the Twin Stage</a>.</p></div>
+    <section class="tw-top" aria-label="Race controls">
+      <label class="field">Design A<select id="race-a-design"><option value="naive" selected>Naive</option><option value="ours">Our design</option></select></label>
+      <label class="field">Design B<select id="race-b-design"><option value="naive">Naive</option><option value="ours" selected>Our design</option></select></label>
+      <label class="field">Trace<select id="race-trace"><option value="peak_day">Real peak day (2,509 requests)</option><option value="default_window">Real 7-day window</option></select></label>
+      <label class="field">Surge<select id="race-surge"><option>1</option><option>2</option><option selected>4</option><option>6</option><option>8</option><option>10</option></select></label>
+      <label class="field">Speed<select id="race-speed"><option>1</option><option>2</option><option>4</option><option selected>8</option></select></label>
+      <button class="btn" id="race-start">Start race</button>
+      <span class="sep"></span>
+      <span class="pill" id="race-status">idle</span>
+    </section>
+    <div class="tw-msg" id="race-msg" role="status"></div>
+    <div class="race-grid">
+      <section class="race-col"><h2><span id="race-a-title">A: Naive</span><span class="pill" id="race-a-state">idle</span></h2><div id="race-a"></div></section>
+      <section class="race-col"><h2><span id="race-b-title">B: Our design</span><span class="pill" id="race-b-state">idle</span></h2><div id="race-b"></div></section>
+    </div>
+    <section class="panel" style="margin-top:10px">
+      <h2 class="panel-title">Scoreboard (live: 10 s window; final: whole run)</h2>
+      <div class="scroll-x"><table class="race-score" id="race-score">
+        <thead><tr><th>Measure</th><th id="race-h-a">A</th><th id="race-h-b">B</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <div class="race-verdict" id="race-verdict"></div>
+    </section>
+  </main>
+  <footer class="site-footer" id="site-footer"><p class="src">Demand: Hotel Booking Demand dataset (Antonio, de Almeida and Nunes, 2019). Infrastructure and latencies are modelled by the BookSim Twin.</p></footer>
+  <script src="js/live-common.js"></script>
+  <script src="js/twin-view.js"></script>
+  <script src="js/twin-race.js"></script>
+</body>
+</html>
