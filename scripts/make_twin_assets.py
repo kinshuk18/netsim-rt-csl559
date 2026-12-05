@@ -1,0 +1,126 @@
+#!/usr/bin/env python3
+"""Generate the BookSim Twin numbers of the report: report/tables/twin_numbers.tex.
+
+Every twin number in report/main.tex comes from here:
+  * Stage presets (naive vs our design) on the real peak day, surge 1 and 4: batch twin runs
+    with the default seed (deterministic), the same modelled user refresh as the Stage presets;
+  * challenges C1, C2, C3, C5: start and reference design, batch runs (server/twin/challenges.py);
+  * real-time cost on one worker: results/twin_load_test.json (scripts/twin_load_test.py).
+Demand is the real Hotel Booking Demand trace; infrastructure and latencies are modelled.
+
+Usage: .venv/bin/python scripts/make_twin_assets.py
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sys
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
+
+from server.twin import challenges as ch  # noqa: E402
+from server.twin.config import TwinConfig  # noqa: E402
+from server.twin.engine import TwinEngine  # noqa: E402
+
+OUT = ROOT / "report" / "tables" / "twin_numbers.tex"
+LOAD = ROOT / "results" / "twin_load_test.json"
+USERS = {"refresh_s": 1.0, "refresh_max": 20}
+PRESETS = {   # the Stage presets (server/static/js/twin.js)
+    "naive": {"app": {"servers": 1}, "lb": {"algorithm": "round_robin"}, "admission": {"mode": "none"},
+              "inventory": {"mode": "actor"}, "gateway": {"retry": "immediate", "retry_max": 3, "breaker": "off"}},
+    "ours": {"app": {"servers": 3}, "lb": {"algorithm": "p2c"}, "admission": {"mode": "st1"},
+             "inventory": {"mode": "actor"}, "gateway": {"retry": "exp_jitter", "breaker": "on"}},
+}
+
+
+def preset_run(name: str, surge: int) -> dict:
+    cfg = TwinConfig.model_validate({**PRESETS[name], "client": USERS,
+                                     "traffic": {"source": "peak_day", "surge": surge}})
+    e = TwinEngine(cfg)
+    e.run_until(float("inf"))
+    s = e.summary()
+    errs = sum(s["calls"]["errors"].values())
+    tot = s["calls"]["ok"] + errs
+    return {"requests": len(e.arrivals), "confirmed": s["confirmed"], "seats": s["seats"],
+            "errors": errs, "error_pct": 100.0 * errs / tot if tot else 0.0,
+            "violations": sum(s["invariants"].values())}
+
+
+def fmt_pct(x: float) -> str:
+    return f"{x:.2f}\\,\\%"
+
+
+def main() -> int:
+    out: dict[str, str] = {}
+    pr = {(n, sg): preset_run(n, sg) for n in PRESETS for sg in (1, 4)}
+    out["twinPeakN"] = f"{pr[('naive', 1)]['requests']:,}".replace(",", "{,}")
+    out["twinSeats"] = str(pr[("naive", 1)]["seats"])
+    for n, key in (("naive", "Naive"), ("ours", "Ours")):
+        for sg, w in ((1, "One"), (4, "Four")):
+            r = pr[(n, sg)]
+            out[f"twin{key}{w}Sold"] = str(r["confirmed"])
+            out[f"twin{key}{w}Err"] = fmt_pct(r["error_pct"])
+            out[f"twin{key}{w}Viol"] = str(r["violations"])
+    out["twinNaiveOneErrN"] = f"{pr[('naive', 1)]['errors']:,}".replace(",", "{,}")
+
+    rows = []
+    res = {}
+    for cid in ch.CHALLENGES:
+        for d in ("start", "reference"):
+            e = TwinEngine(ch.build_config(cid, d))
+            e.run_until(float("inf"))
+            res[(cid, d)] = ch.check(cid, e)
+    for cid, metric, unit in (("c1", "error_pct", "pct"), ("c2", "violations", "n"),
+                              ("c3", "recovery_s", "s"), ("c5", "error_pct", "pct")):
+        cells = []
+        for d in ("start", "reference"):
+            r = res[(cid, d)]
+            v = r["metrics"][metric]
+            if unit == "pct":
+                txt = fmt_pct(v) + " call errors"
+            elif unit == "s":
+                txt = "no recovery in the run" if v is None else f"recovered in {v:.0f}\\,s"
+            else:
+                txt = f"{v} violations"
+            cells.append(("pass: " if r["passed"] else "fail: ") + txt)
+        title = ch.CHALLENGES[cid]["title"]
+        rows.append(f"{title} & {cells[0]} & {cells[1]} \\\\")
+        key = {"c1": "COne", "c2": "CTwo", "c3": "CThree", "c5": "CFive"}[cid]
+        out[f"twin{key}Start"] = cells[0]
+        out[f"twin{key}Ref"] = cells[1]
+
+    load = json.loads(LOAD.read_text())
+    by_speed = {r["speed"]: r for r in load["runs"]}
+    s4 = by_speed[4.0]
+    out["twinTickMeanFour"] = f"{s4['ticks']['mean_ms']:.1f}"
+    out["twinTickPFour"] = f"{s4['ticks']['p99_ms']:.1f}"
+    out["twinTickMaxFour"] = f"{s4['ticks']['max_ms']:.1f}"
+    out["twinSnapMs"] = f"{s4['snapshot_build']['mean_ms']:.1f}"
+    out["twinSnapKB"] = f"{s4['snapshot_bytes'] / 1000:.1f}"
+    out["twinSseClients"] = str(s4["sse_clients"])
+    out["twinSseRate"] = f"{s4['sse_events_per_client_per_s']['mean']:.1f}"
+    out["twinPhones"] = str(s4["phones"].get("joined", 0))
+    out["twinLiveApiP"] = f"{s4['live_current_p95_ms']:.0f}"
+    out["twinPhoneApiP"] = f"{s4['phone_api_p95_ms']:.0f}"
+    out["twinLoadServers"] = str(load["config"]["servers"])
+
+    lines = ["% Generated by scripts/make_twin_assets.py; do not edit by hand.",
+             "% Batch twin runs on the real Hotel Booking Demand peak day (modelled infrastructure),",
+             "% and results/twin_load_test.json (one uvicorn worker)."]
+    for k, v in out.items():
+        lines.append(f"\\newcommand{{\\{k}}}{{{v}}}")
+    lines += ["\\newcommand{\\twinChallengeTable}{%",
+              "\\begin{tabular}{lll}", "\\toprule",
+              "Challenge (real peak day) & Start design & Reference design \\\\", "\\midrule",
+              *rows, "\\bottomrule", "\\end{tabular}}"]
+    OUT.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"wrote {OUT.relative_to(ROOT)}")
+    for k, v in out.items():
+        print(f"  {k} = {v}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

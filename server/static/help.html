@@ -31,11 +31,35 @@
     </section>
 
     <section class="panel">
+      <h2 class="panel-title">Twin Stage: the real-time digital twin</h2>
+      <p class="small">The twin replays the real trace through a simulated booking platform: load balancer, app servers,
+        waiting room, inventory, database, payment gateway and an audit ledger. Every dot is one real request.
+        The infrastructure, its latencies and its failures are modelled, not measured.</p>
+      <ol class="help-steps">
+        <li><b>Start.</b> Open <a href="twin.html">Twin Stage</a>. The stage run needs the admin token (the same one as the
+          Control Room); anyone can choose <i>Start my own sandbox</i> instead. Pick a design (Naive or Our design), the real
+          peak day, a surge and a speed (at most 4x on the stage), then press <i>Start</i>.</li>
+        <li><b>Watch.</b> Blue dots are requests in flight, amber are retries, red failed (with a burst where they failed),
+          grey were turned away, green confirmed. Click a card to see its queue, utilisation and a Little's law check;
+          click a dot to see that request's path.</li>
+        <li><b>Join from a phone.</b> Scan the QR code on the stage (or open <a href="twin-join.html">twin-join.html</a>) and press
+          <i>Join the twin</i>. Your phone becomes one more user inside the twin: it shows each step in plain words, the
+          failure if your request fails, or a twin ticket. Your dot is the ringed one with your tag (P1, P2, ...).</li>
+        <li><b>Break it.</b> With the admin token, the Chaos panel kills an app server, the load balancer or the database,
+          starts a gateway outage or slowdown, or declines one payment. The timeline marks every action.</li>
+        <li><b>Challenges and race.</b> The Challenges panel runs a broken start design (for example, a server crash with slow
+          health checks), says why it broke, and applies the reference design. The <a href="twin-race.html">A/B race</a> runs two
+          designs on the same real requests side by side.</li>
+      </ol>
+    </section>
+
+    <section class="panel">
       <h2 class="panel-title">Real, modelled and live</h2>
       <dl class="help-dl">
         <dt>Real</dt><dd>Hotel booking arrivals (by creation day, spaced evenly within a day), customer types (cohorts), room types,
           and payment outcomes taken from is_canceled in the Hotel Booking Demand dataset.</dd>
-        <dt>Modelled</dt><dd>Payment latency: a lognormal duration with the mean and cv set for the sale.</dd>
+        <dt>Modelled</dt><dd>Payment latency: a lognormal duration with the mean and cv set for the sale. In the Twin Stage, the whole
+          infrastructure (servers, load balancer, database, gateway), its latencies, failures and the users' refresh behaviour.</dd>
         <dt>Live</dt><dd>Everything people do on the Book page: joining, paying, retrying and leaving.</dd>
       </dl>
     </section>

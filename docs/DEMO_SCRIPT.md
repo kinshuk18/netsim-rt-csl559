@@ -1,16 +1,55 @@
-# Demo video script (≤ 5 min, no voice; on-screen captions)
+# Re-demo script: BookSim Twin (8 steps, about 6 minutes)
 
-Setup before recording: server running (`python -m server.live.run --port 3507`), admin token pasted in
-the Control Room on the laptop, a phone (or browser in phone mode) on the Book page. Screen recorder at 1080p.
-Captions: white text on a dark bar, bottom third, 2–3 s each.
+Site: `http://10.1.75.40:3507/` (campus network only). One uvicorn worker.
+Rule for every sentence we say: **demand is real** (Hotel Booking Demand trace), **the infrastructure is a
+simulated digital twin, latencies are modelled**. Never call a twin number "measured".
 
-| Time | Shot | On screen | Caption |
+## Before the session (10 minutes earlier)
+
+1. Laptop on the projector: open `/twin.html`. In the Chaos panel paste the admin token and press
+   *Unlock* (the tag changes from "viewer" to "presenter"). Keep `/twin-race.html` open in a second tab.
+2. Check `/api/health` returns 200 and the banner reads "Demand: real Hotel Booking Demand trace.
+   Infrastructure: simulated digital twin. Latencies: modelled."
+3. Open `/twin-join.html` on one team phone to confirm the campus Wi-Fi reaches the server.
+4. Batch check (optional, 20 s on the laptop): `.venv/bin/python scripts/make_twin_assets.py` prints the
+   numbers quoted below.
+
+## Presets (all on the real peak day, 2,509 requests, 92 rooms)
+
+| Step | Design | Surge | Speed | Wall time | What happens (batch check with 60 phones) |
+|---|---|---|---|---|---|
+| Act 1 | Naive | 4x | 1x | about 75 s | app-1 Overloaded; 53 of 60 phones fail with "app-1 is overloaded (HTTP 503)", 7 turned away; 10 of 92 rooms sold (7 without phones), 81.5 % call errors |
+| Act 2 | Our design | 2x | 2x | about 2 min (switch to 4x once phones confirm) | 60 of 60 phones confirmed; 92 of 92 rooms sold, 0 call errors |
+| Race | Naive vs Our design | 4x | 8x | about 40 s | Our design 92/92 rooms, 0.00 % errors; Naive 7/92, 81.54 % errors |
+| Challenge | C5 Server crash, "Instant result" ticked | 1x | n/a | about 3 s | start design FAIL (18.96 % call errors), reference PASS (0.13 %) |
+
+At 4x surge with Our design, phones that join late can meet "Sold out" (41 of 60 confirmed in the batch
+check): use 2x for the phone part.
+
+## The 8 steps
+
+| # | Time | Do | Say |
 |---|---|---|---|
-| 0:00–0:15 | Title | Book page on phone + Control Room on laptop side by side | "Real-Time Booking System — CSL559, sub-theme 5: booking simulator and trace analysis" |
-| 0:15–0:45 | 1. Real data | Simulator Lab → Trace Analysis tab (requests per week, cancellations); then Book page tier cards | "All load comes from 119,390 real hotel bookings (Antonio et al. 2019)" · "Tiers = real room types, prices = median real ADR" · "Payment latency is the only modelled quantity" |
-| 0:45–1:45 | 2. Phone booking | Control Room: create sale (virtual queue, 60 seats, G=4). Phone: Join → queue position → seat held with countdown → tick "make this payment fail" → Pay → failed, attempts left 2 → Pay → Confirmed ticket with booking id. Cut to Control Room: Sold 1/60 | "Join the queue" · "Seat held for 60 s" · "A seat is confirmed ONLY after successful payment" · "Failed payment: seat still held, 2 attempts left" · "Confirmed — the Control Room sees it live" |
-| 1:45–2:45 | 3. Surge replay | Control Room: "Replay real surge" (peak day, 2,509 real requests, 150 s). KPIs climb: queue, gateways busy 8/8, p95 wait, throughput chart; phone joins during the surge | "Replaying the real peak creation day through the live API" · "2,509 async clients, each a real booking" · "Humans can book during the surge" |
-| 2:45–3:15 | 4. Consistency zeros | Zoom on the consistency panel during and after the surge | "10 invariant counters: oversell, double booking, confirm without payment, late payment not refunded…" · "All stay 0" |
-| 3:15–4:05 | 5. Compare + validation | Compare page: table and bars for the 4 modes, headline sentence; validation table | "Same real trace, 4 modes, run live" · "DES prediction vs live replay" · "Identical per-request outcomes in virtual time (tested)" |
-| 4:05–4:45 | 6. Trace analysis | Trace Analysis page for the surge sale: requests over time, queue length, payment outcomes, fill curve, waits by cohort, Jain index, audit zeros; click events.csv | "Every chart is derived from the sale's event log" · "Fairness over real customer types" · "Download the trace as CSV" |
-| 4:45–5:00 | Close | Architecture diagram | "Actor per sale · SQLite event log · one worker by design · code: repository README" |
+| 1 | 0:00-0:30 | Stage open, banner visible, QR code in "Phones in the twin" (click it for the big QR). | "Every dot is one real booking request from the hotel dataset's busiest day. The servers, load balancer, database and gateway are a simulated twin; their latencies are modelled. Scan the QR and press Join: your phone becomes one more user inside the twin." |
+| 2 | 0:30-1:45 | Design Naive, Surge 4x, Speed 1x, **Start**. Audience joins. | "One server, no waiting room, immediate retries. Watch app-1 go Overloaded: its queue is 64 of 64, red bursts are requests failing there. Your phones say why: app-1 is overloaded, HTTP 503. Users who fail press refresh, which is modelled, and that makes it worse." |
+| 3 | 1:45-2:15 | Click the app-1 card (inspector), then click one dot. | "Utilisation 100 %, queue full, and Little's law holds: L equals lambda times W. This dot's path: routed to app-1, queue full, failed." |
+| 4 | 2:15-3:30 | Design Our design, Surge 2x, Speed 2x, **Restart**. Audience presses *Try again*. | "Waiting room, three servers with power of two choices, actor inventory, backoff with jitter and a circuit breaker. Your phone shows a waiting-room position and an ETA, then a twin ticket with a QR. Your dot is the ringed one with your tag." Switch speed to 4x once most phones confirmed. |
+| 5 | 3:30-4:15 | Chaos: **Kill app-1**, wait for the LB to remove it, **Restore app-1**. Click a phone's dot and press **Decline this payment**. | "The timeline marks the kill. The load balancer keeps sending to app-1 until two health checks fail, then removes it; the other two absorb the load. Declined payment: that phone now says the presenter declined it, and the room goes back." |
+| 6 | 4:15-5:00 | Challenges: C5 Server crash, tick *Instant result*, **Run start design**, read *Why it broke*, then **Apply reference design**. | "Start design: two servers, round robin, slow health checks. Why it broke: the LB kept sending requests to app-1 for 10 seconds, then the one survivor drowned. Reference design passes." |
+| 7 | 5:00-5:40 | Race tab: Naive vs Our design, Surge 4, Speed 8, **Start race**. | "Same real requests, same seed, only the design differs. Naive sells 7 of 92 with 81 % errors; ours sells all 92 with none." |
+| 8 | 5:40-6:00 | Back on the Stage, point at the invariants grid and the banner. | "Invariants stay at zero in our design. The live booking system from before still runs as it was; the twin adds the infrastructure we could not run for real. Numbers in the report come from scripts." |
+
+## Fallback plan
+
+| Problem | Do this |
+|---|---|
+| Campus Wi-Fi blocks phones | Show the phone page on the laptop in a narrow window (`/twin-join.html`); one team phone on mobile data cannot reach 10.1.75.40, so do not rely on it. |
+| Phones get "too many joins from this phone" (429) | Each phone may join twice at once, then once every 10 s; wait 10 s and press *Try again*. |
+| "the stage run is not live" (409) on phones | The run finished: press Start / Restart on the Stage. |
+| Stage freezes or the server restarts | Reload the page (the Stage re-attaches to the active stage run); if the server is down, run `bash scripts/restart_demo.sh` or the deploy script; meanwhile show `docs/screens/*.png`. |
+| Admin token lost | It is the server's `BOOKING_ADMIN_TOKEN`; without it use *Start my own sandbox* (same views, no phones). |
+| Anything else breaks | Run the A/B race (sandbox runs, no token needed) and the C5 challenge in sandbox mode with *Instant result*: both are deterministic. |
+| Projector too small | Browser zoom 80 %; the Stage fits 1366 px wide without horizontal scroll. |
+
+Screenshots for slides: `docs/screens/stage_running.png`, `node_overloaded.png`, `phone_failure.png`,
+`ab_race.png` (regenerate with `.venv/bin/python scripts/twin_screens.py`).
